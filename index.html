@@ -316,6 +316,9 @@ tr.clic{cursor:pointer}
 .tvr>b{font-size:34px;font-weight:800;color:#12295A;line-height:1.1}.tvr>b i{font-style:normal;font-size:15px;color:#5C6B80;font-weight:600}
 .tvr small{font-size:12.5px;color:#5C6B80}.tvr small strong{color:#12295A}
 .tvr.ok .tvbar i{background:#6E9F5A}.tvr.warn .tvbar i{background:#C9A04A}.tvr.bad .tvbar i{background:#B8645D}
+.rk{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-weight:800;background:#EEF1F5;color:#12295A}
+.rk.r1{background:#E8C766;color:#4A3A0A}.rk.r2{background:#CBD3DE;color:#2C3A50}.rk.r3{background:#D9A77A;color:#4A2A10}
+tr.rkult td{background:#FBF1F0}
 .tvbloque{flex:var(--n) 1 calc(var(--n) * 262px);min-width:250px;max-width:100%;display:flex;flex-direction:column;gap:8px}
 .tvbloque .tvcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
 .tvarea{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0;padding-bottom:5px;border-bottom:2px solid #E3E7ED}
@@ -562,6 +565,7 @@ tr.clic{cursor:pointer}
     </div>
     <div class="kpis" id="ekpis"></div>
     <div class="tarjeta ancho"><h3>Resumen de todas las áreas</h3><p class="pequeno">Lo hecho en el período en cada área, frente a su meta, y lo que está pendiente hoy en los pedidos abiertos. Todos los módulos cuentan como Confección. Toca un área para ver solo esa.</p><div class="tabla"><table id="eareas"></table></div></div>
+    <div class="tarjeta ancho"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Ranking de módulos</h3><div style="display:flex;gap:8px;align-items:center"><label style="margin:0">Ordenar por</label><select id="rkorden" style="width:auto"><option value="ef">Eficiencia</option><option value="cump">Cumplimiento de meta</option><option value="u">Unidades</option></select></div></div><p class="pequeno">Del mejor al peor en las fechas elegidas. Eficiencia = minutos producidos ÷ minutos disponibles; cumplimiento = unidades ÷ meta de los días con meta.</p><div class="tabla"><table id="eranking"></table></div></div>
     <div class="graficos">
       <div class="tarjeta"><h3>Eficiencia por centro</h3><canvas id="gefic"></canvas></div>
       <div class="tarjeta"><h3>Unidades reales frente a la meta</h3><canvas id="gmeta"></canvas></div>
@@ -1263,6 +1267,32 @@ function rangoRapido(r) {
   const i = Logica.inicioPeriodo(sumarDias(mes, -1), 'mes'); return [i, Logica.finPeriodo(i, 'mes'), 'semana'];
 }
 const marcarRapido = (r) => $('erapidos').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.r === r));
+let RANK = [];
+function pintarRanking() {
+  const por = $('rkorden').value || 'ef';
+  const val = (x) => por === 'u' ? x.u : por === 'cump' ? x.cump : x.ef;
+  const l = [...RANK].sort((a, b) => (val(b) ?? -1) - (val(a) ?? -1));
+  const conVal = l.filter(x => val(x) != null).length;
+  $('eranking').innerHTML = '<tr><th>#</th><th>Módulo</th><th class="n">Eficiencia</th><th class="n">Unidades</th><th class="n">Meta</th><th class="n">Cumplimiento</th><th class="n">Días</th><th class="n">Personas prom.</th><th class="n">Min improductivos</th></tr>' +
+    (l.length ? l.map((x, i) => { const pos = val(x) == null ? '' : i + 1;
+      return `<tr class="${pos && conVal > 3 && pos === conVal ? 'rkult' : ''}"><td>${pos ? `<span class="rk ${pos <= 3 ? 'r' + pos : ''}">${pos}</span>` : ''}</td><td><b>${esc(nombreCentro(x.c))}</b></td><td class="n">${pill(x.ef)}</td><td class="n">${fmt(x.u)}</td><td class="n">${x.meta ? fmt(x.meta) : '—'}</td><td class="n">${x.cump == null ? '—' : pill(x.cump, 1, 0.9)}</td><td class="n">${fmt(x.dias)}</td><td class="n">${x.pers == null ? '—' : fmt(x.pers, 1)}</td><td class="n">${fmt(x.perd)}</td></tr>`; }).join('')
+      : '<tr><td colspan="9">No hay registros de módulos en estas fechas.</td></tr>');
+}
+function armarRanking(regs, metas, desde, hasta) {
+  const mods = new Set(CENTROS.filter(c => c.es_modulo).map(c => c.nombre));
+  const cs = [...new Set(regs.map(r => r.centro))].filter(c => mods.has(c));
+  RANK = cs.map(c => {
+    const rs = regs.filter(r => r.centro === c), cs2 = rs.filter(r => r.sam != null);
+    const prod = cs2.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0), disp = cs2.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
+    const md = metas.filter(m => m.centro === c && (m.periodo || 'dia') === 'dia' && m.fecha >= desde && m.fecha <= hasta);
+    const diasM = new Set(md.map(m => m.fecha)), meta = md.reduce((a, m) => a + m.unidades, 0);
+    const uM = rs.filter(r => diasM.has(r.fecha)).reduce((a, r) => a + (r.unidades || 0), 0);
+    const pers = rs.length ? rs.reduce((a, r) => a + Number(r.personas || 0), 0) / rs.length : null;
+    return { c, ef: disp > 0 ? prod / disp : null, u: rs.reduce((a, r) => a + (r.unidades || 0), 0), meta, cump: meta ? uM / meta : null, dias: new Set(rs.map(r => r.fecha)).size, pers, perd: rs.reduce((a, r) => a + (r.minutos_perdidos || 0), 0) };
+  });
+  pintarRanking();
+}
+$('rkorden').onchange = pintarRanking;
 async function verReportes() {
   if (!$('edesde').value) { const [a, b, e] = rangoRapido('semana'); $('edesde').value = a; $('ehasta').value = b; $('eescala').value = e; marcarRapido('semana'); }
   const ea = $('earea'); if (ea.options.length <= 1) AREAS.filter(a => CENTROS.some(c => c.medir && areaDe(c.nombre) === a)).forEach(a => ea.insertAdjacentHTML('beforeend', `<option>${esc(a)}</option>`));
@@ -1334,6 +1364,7 @@ async function verReportes() {
   const mot = {}; for (const r of regs) if (r.minutos_perdidos) mot[r.motivo_perdida || 'Sin motivo'] = (mot[r.motivo_perdida || 'Sin motivo'] || 0) + r.minutos_perdidos;
   $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos improductivos.</td></tr>');
   const planCon = plan.filter(p => p.task_id).map(p => ({ ...p, categoria_padre: de(p, 'categoria_padre'), cliente: de(p, 'cliente') }));
+  armarRanking(regs, metas, desde, hasta);
   pintarGraficos({ regs, plan, metas: cumpl, cumpl, t, mot, orden, linea, planCon, escala });
   const enMod = ESTADO.hechas;
   const peds = PEDIDOS.filter(p => enMod[p.task_id] && regs.some(r => r.task_id === p.task_id)).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
