@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medición de planta</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script src="logica.js"></script>
+<style>
+:root{--grafito:#23262D;--grafito2:#3A3F49;--bronce:#A68A5B;--crema:#F4F0E8;--blanco:#fff;--rojo:#B24A3A;--verde:#4F7A4A;--ambar:#C08A2E;--linea:#DDD6C8}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--crema);color:var(--grafito);font-size:15px}
+header{background:var(--grafito);color:var(--crema);padding:10px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+header h1 span{color:var(--bronce)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--crema);border:1px solid transparent;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:14px}
+nav button.activo{border-color:var(--bronce);color:var(--bronce)}
+#quien{margin-left:auto;font-size:13px;opacity:.85}
+#quien button{margin-left:8px}
+main{padding:16px;max-width:1300px;margin:0 auto}
+section{display:none}section.activo{display:block}
+.tarjeta{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15px;margin:14px 0 8px}
+label{display:block;font-size:13px;color:var(--grafito2);margin:8px 0 3px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid var(--linea);border-radius:6px;background:#fff;width:100%}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--grafito);color:var(--crema);border:none;padding:9px 16px;border-radius:6px}
+.btn.bronce{background:var(--bronce);color:var(--grafito)}
+.btn.claro{background:#fff;color:var(--grafito);border:1px solid var(--linea)}
+.btn.peligro{background:var(--rojo);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.fila{display:flex;gap:12px;flex-wrap:wrap}.fila>*{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:middle}
+th{background:#EFE9DD;font-weight:600;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tabla{max-height:65vh;overflow:auto;border:1px solid var(--linea);border-radius:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:12px}
+.kpi b{display:block;font-size:26px;margin-top:4px}
+.kpi small{color:var(--grafito2)}
+.bueno{color:var(--verde)}.medio{color:var(--ambar)}.malo{color:var(--rojo)}
+.aviso{background:#FBF3E2;border:1px solid #EBD9B0;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
+.error{background:#F8E3DF;border:1px solid #E8B9AF;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
+.ok{background:#E6EFE3;border:1px solid #BCD3B5;padding:10px;border-radius:8px;margin:8px 0;font-size:14px}
+.foto{width:46px;height:46px;object-fit:cover;border-radius:6px;background:#EEE}
+.fotog{width:140px;height:140px;object-fit:cover;border-radius:8px;background:#EEE}
+.lista-pedidos{max-height:260px;overflow:auto;border:1px solid var(--linea);border-radius:8px;margin-top:6px}
+.lista-pedidos div{padding:8px 10px;border-bottom:1px solid var(--linea);cursor:pointer;display:flex;gap:10px;align-items:center}
+.lista-pedidos div:hover{background:#F6F1E6}
+.elegido{display:flex;gap:14px;align-items:center;background:#F6F1E6;border-radius:8px;padding:10px;margin-top:8px}
+.pequeno{font-size:12.5px;color:var(--grafito2)}
+.chip{display:inline-block;padding:2px 8px;border-radius:12px;background:#EFE9DD;font-size:12px}
+#login{max-width:380px;margin:60px auto}
+.barra{height:8px;background:#EEE;border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;background:var(--bronce)}
+input.sam{width:80px;padding:5px 6px;text-align:right}
+input.sam.guardado{border-color:var(--verde)}
+@media (max-width:700px){main{padding:10px}.kpi b{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Medición de <span>planta</span></h1>
+  <nav id="menu"></nav>
+  <div id="quien"></div>
+</header>
+<main>
+  <div id="login" class="tarjeta" style="display:none">
+    <h2>Entrar</h2>
+    <label>Correo</label><input id="lcorreo" type="email" autocomplete="username">
+    <label>Contraseña</label><input id="lclave" type="password" autocomplete="current-password">
+    <div style="margin-top:14px;display:flex;gap:8px">
+      <button class="btn" id="bentrar">Entrar</button>
+      <button class="btn claro" id="bcrear">Crear mi cuenta</button>
+    </div>
+    <p class="pequeno">Si es tu primera vez, pon tu correo y una contraseña y pulsa Crear mi cuenta. La administradora te asigna el permiso.</p>
+    <div id="lmsg"></div>
+  </div>
+  <div id="pendiente" class="tarjeta" style="display:none">
+    <h2>Tu cuenta está creada</h2>
+    <p>Falta que la administradora te dé permiso. Cuando lo haga, vuelve a entrar.</p>
+  </div>
+
+  <!-- REGISTRO -->
+  <section id="s-registro">
+    <div class="tarjeta">
+      <h2>Registrar producción</h2>
+      <div class="fila">
+        <div><label>Fecha</label><input id="rfecha" type="date"></div>
+        <div><label>Centro o módulo</label><select id="rcentro"></select></div>
+      </div>
+      <label>Pedido (busca por W, estilo, OC o cliente)</label>
+      <input id="rbuscar" placeholder="Ej.: 29849, 4278, PRICE CLUB">
+      <div id="rlista" class="lista-pedidos" style="display:none"></div>
+      <div id="relegido"></div>
+      <div class="fila">
+        <div><label>Hora de inicio</label><div style="display:flex;gap:6px"><input id="rinicio" type="time"><button class="btn claro" data-ahora="rinicio">Ahora</button></div></div>
+        <div><label>Hora de fin</label><div style="display:flex;gap:6px"><input id="rfin" type="time"><button class="btn claro" data-ahora="rfin">Ahora</button></div></div>
+        <div><label>Pausas y comida (min)</label><input id="rpausa" type="number" min="0" value="0"></div>
+      </div>
+      <div style="margin-top:6px"><button class="btn claro" id="rdia">Día completo 7:50 a 16:20 con 30 min de comida</button></div>
+      <div class="fila">
+        <div><label>Personas trabajando</label><input id="rpersonas" type="number" min="0" step="0.5"></div>
+        <div><label>Unidades buenas</label><input id="runidades" type="number" min="0"></div>
+        <div><label>Minutos perdidos (paros)</label><input id="rperdidos" type="number" min="0" value="0"></div>
+        <div><label>Motivo de los minutos perdidos</label><select id="rmotivo"><option value="">Ninguno</option><option>Falta de material</option><option>Máquina dañada</option><option>Falta de personal</option><option>Cambio de estilo</option><option>Espera de corte</option><option>Reproceso o calidad</option><option>Reunión o capacitación</option><option>Otro</option></select></div>
+      </div>
+      <label>Notas</label><input id="rnotas">
+      <div id="rcalc" class="aviso" style="display:none"></div>
+      <div style="margin-top:12px"><button class="btn bronce" id="rguardar">Guardar registro</button></div>
+      <div id="rmsg"></div>
+    </div>
+    <div class="tarjeta">
+      <h3>Registros del día</h3>
+      <div class="tabla"><table id="rtabla"></table></div>
+    </div>
+  </section>
+
+  <!-- PEDIDOS -->
+  <section id="s-pedidos">
+    <div class="tarjeta">
+      <h2>Pedidos</h2>
+      <div class="fila">
+        <div><label>Buscar</label><input id="pbuscar" placeholder="W, estilo, OC, cliente"></div>
+        <div><label>Mostrar</label><select id="pfiltro"><option value="abiertos">Abiertos con W</option><option value="todos">Todos</option><option value="sinw">Sin W</option></select></div>
+      </div>
+      <p class="pequeno" id="pcuenta"></p>
+      <div class="tabla"><table id="ptabla"></table></div>
+    </div>
+    <div class="tarjeta" id="pdetalle" style="display:none"></div>
+  </section>
+
+  <!-- SAM -->
+  <section id="s-sam">
+    <div class="tarjeta">
+      <h2>Tiempos estándar (SAM, minutos por prenda)</h2>
+      <p class="pequeno">Un SAM por estilo y proceso. Todos los módulos usan el SAM de CONFECCION. Se guarda al salir de la casilla.</p>
+      <div class="fila">
+        <div><label>Buscar estilo</label><input id="sbuscar"></div>
+        <div><label>Mostrar</label><select id="sfiltro"><option value="falta">Estilos abiertos con algún SAM faltante</option><option value="abiertos">Todos los estilos abiertos</option><option value="todos">Todos los estilos</option></select></div>
+      </div>
+      <div class="tabla" style="margin-top:10px"><table id="stabla"></table></div>
+    </div>
+  </section>
+
+  <!-- CARGAR -->
+  <section id="s-cargar">
+    <div class="tarjeta">
+      <h2>1. Tareas de Odoo (pedidos)</h2>
+      <p class="pequeno">Exportación de Tarea (project.task) con tu plantilla. Se une por el ID de la tarea: lo nuevo se agrega y lo que ya existe se actualiza. Si trae la foto (Avatar), se achica y se guarda.</p>
+      <input type="file" id="ctareas" accept=".csv">
+      <label><input type="checkbox" id="cfotos_todas" style="width:auto"> Reemplazar también las fotos que ya existen</label>
+      <div id="ctareas_msg"></div>
+    </div>
+    <div class="tarjeta">
+      <h2>2. Órdenes de trabajo de Odoo</h2>
+      <p class="pequeno">Exportación de Orden de trabajo (mrp.workorder). Se une por la W. Cada carga reemplaza las órdenes de trabajo de esas W; tus registros y correcciones no se tocan. Las bodegas no se cargan.</p>
+      <input type="file" id="cots" accept=".csv">
+      <div id="cots_msg"></div>
+    </div>
+    <div class="tarjeta">
+      <h2>3. SAM en lote (opcional)</h2>
+      <p class="pequeno">Archivo con columnas estilo, centro, sam. En centro usa CONFECCION para los módulos, o CORTE, EMPAQUE, etc.</p>
+      <input type="file" id="csam" accept=".csv">
+      <div id="csam_msg"></div>
+    </div>
+    <div class="tarjeta">
+      <h2>4. Plan (para la eficacia)</h2>
+      <p class="pequeno">Columnas: fecha, centro o módulo, unidades, y si quieres W o estilo. Las fechas que subas reemplazan el plan anterior de esas fechas.</p>
+      <input type="file" id="cplan" accept=".csv">
+      <div id="cplan_msg"></div>
+    </div>
+    <div class="tarjeta">
+      <h3>Últimas cargas</h3>
+      <div class="tabla"><table id="ctabla"></table></div>
+    </div>
+  </section>
+
+  <!-- REPORTES -->
+  <section id="s-reportes">
+    <div class="tarjeta">
+      <h2>Reportes</h2>
+      <div class="fila">
+        <div><label>Desde</label><input id="edesde" type="date"></div>
+        <div><label>Hasta</label><input id="ehasta" type="date"></div>
+        <div><label>Centro</label><select id="ecentro"><option value="">Todos</option><option value="__modulos">Solo módulos</option></select></div>
+        <div style="align-self:end"><button class="btn" id="ever">Ver</button></div>
+      </div>
+    </div>
+    <div class="kpis" id="ekpis"></div>
+    <div class="tarjeta"><h3>Por centro</h3><div class="tabla"><table id="ecentros"></table></div></div>
+    <div class="tarjeta"><h3>Por día</h3><div class="tabla"><table id="edias"></table></div></div>
+    <div class="tarjeta"><h3>Minutos perdidos por motivo</h3><div class="tabla"><table id="emotivos"></table></div></div>
+    <div class="tarjeta"><h3>Avance de pedidos</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
+    <div class="tarjeta"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
+  </section>
+
+  <!-- USUARIOS -->
+  <section id="s-usuarios">
+    <div class="tarjeta">
+      <h2>Usuarios y permisos</h2>
+      <p class="pequeno">Administradora: todo, incluido anular y dar permisos. Gerencia: solo ve reportes y pedidos. Operativo: ve todo, sube archivos, pone SAM y registra; no anula ni borra.</p>
+      <div class="tabla"><table id="utabla"></table></div>
+    </div>
+    <div class="tarjeta">
+      <h3>Centros</h3>
+      <p class="pequeno">Medir = aparece para registrar. Grupo de SAM = qué SAM usa (los módulos usan CONFECCION).</p>
+      <div class="tabla"><table id="uctabla"></table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const URL_SB = 'https://xetdvabosuvehertywgo.supabase.co';
+const CLAVE_SB = 'sb_publishable_kVOYZvQfSVT5viTFFz0btA_si1iN4Za';
+const sb = supabase.createClient(URL_SB, CLAVE_SB);
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 0) => n == null || isNaN(n) ? '' : Number(n).toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maximumFractionDigits: 1 }) + ' %';
+const tono = (x) => x == null ? '' : x >= 0.85 ? 'bueno' : x >= 0.7 ? 'medio' : 'malo';
+const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+const msg = (id, clase, texto) => { $(id).innerHTML = `<div class="${clase}">${texto}</div>`; };
+
+let YO = null, ROL = 'ninguno';
+let PEDIDOS = [], CENTROS = [], SAM = {}, FOTOS = {};
+let ELEGIDO = null;
+
+const PANTALLAS = {
+  registro: { nombre: 'Registrar', roles: ['admin', 'operativo'] },
+  pedidos: { nombre: 'Pedidos', roles: ['admin', 'operativo', 'gerencia'] },
+  sam: { nombre: 'SAM', roles: ['admin', 'operativo'] },
+  cargar: { nombre: 'Cargar archivos', roles: ['admin', 'operativo'] },
+  reportes: { nombre: 'Reportes', roles: ['admin', 'operativo', 'gerencia'] },
+  usuarios: { nombre: 'Usuarios', roles: ['admin'] }
+};
+
+async function traerTodo(tabla, columnas = '*', filtro) {
+  let out = [], desde = 0;
+  while (true) {
+    let q = sb.from(tabla).select(columnas).range(desde, desde + 999);
+    if (filtro) q = filtro(q);
+    const { data, error } = await q;
+    if (error) throw error;
+    out = out.concat(data);
+    if (data.length < 1000) return out;
+    desde += 1000;
+  }
+}
+
+// ---------- Sesión ----------
+async function iniciar() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { mostrarLogin(); return; }
+  YO = data.session.user;
+  const r = await sb.rpc('mi_rol');
+  ROL = r.data || 'ninguno';
+  $('quien').innerHTML = `${esc(YO.email)} <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  $('bsalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  if (!['admin', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
+  await cargarBase();
+  armarMenu();
+}
+function nombreRol(r) { return { admin: 'Administradora', operativo: 'Operativo', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
+function mostrarLogin() {
+  $('login').style.display = 'block';
+  $('bentrar').onclick = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: $('lcorreo').value.trim(), password: $('lclave').value });
+    if (error) msg('lmsg', 'error', 'No se pudo entrar: ' + esc(error.message)); else location.reload();
+  };
+  $('bcrear').onclick = async () => {
+    const { data, error } = await sb.auth.signUp({ email: $('lcorreo').value.trim(), password: $('lclave').value, options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) msg('lmsg', 'error', 'No se pudo crear: ' + esc(error.message));
+    else if (data.session) location.reload();
+    else msg('lmsg', 'ok', 'Cuenta creada. Revisa tu correo y confirma con el enlace que te llega; luego entra aquí.');
+  };
+}
+function armarMenu() {
+  const m = $('menu'); m.innerHTML = '';
+  const visibles = Object.entries(PANTALLAS).filter(([, p]) => p.roles.includes(ROL));
+  for (const [id, p] of visibles) {
+    const b = document.createElement('button'); b.textContent = p.nombre; b.dataset.p = id;
+    b.onclick = () => ir(id); m.appendChild(b);
+  }
+  ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0][0]);
+}
+function ir(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('activo', s.id === 's-' + id));
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
+  location.hash = id;
+  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, cargar: verCargas, reportes: verReportes, usuarios: verUsuarios })[id]();
+}
+
+async function cargarBase() {
+  [PEDIDOS, CENTROS] = await Promise.all([
+    traerTodo('pedidos', 'task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria,color,estado,etapa,puntadas,tecnica,cantidad,foto_path'),
+    traerTodo('centros', '*', q => q.order('orden'))
+  ]);
+  const sams = await traerTodo('sam', 'estilo,centro,sam');
+  SAM = {}; for (const s of sams) SAM[s.estilo + '|' + s.centro] = Number(s.sam);
+}
+const grupoDe = (centro) => (CENTROS.find(c => c.nombre === centro) || {}).grupo_sam || centro;
+const abierto = (p) => p.w && p.estado !== 'done' && p.estado !== 'cancel';
+
+async function urlsFotos(paths) {
+  const faltan = [...new Set(paths.filter(p => p && !FOTOS[p]))];
+  for (let i = 0; i < faltan.length; i += 100) {
+    const { data } = await sb.storage.from('fotos').createSignedUrls(faltan.slice(i, i + 100), 3600);
+    for (const d of data || []) if (d.signedUrl) FOTOS[d.path] = d.signedUrl;
+  }
+}
+const imgFoto = (p, clase = 'foto') => p && FOTOS[p] ? `<img class="${clase}" src="${FOTOS[p]}" loading="lazy">` : `<div class="${clase}"></div>`;
+function buscarPedidos(texto, lista) {
+  const t = texto.trim().toLowerCase(); if (!t) return lista;
+  return lista.filter(p => [p.w, p.estilo, p.oc, p.cliente, p.nombre].some(x => x && String(x).toLowerCase().includes(t)));
+}
+
+// ---------- Registro ----------
+function verRegistro() {
+  if (!$('rfecha').value) $('rfecha').value = hoy();
+  const c = $('rcentro'); const actual = c.value;
+  c.innerHTML = CENTROS.filter(x => x.medir && x.activo).map(x => `<option>${esc(x.nombre)}</option>`).join('');
+  if (actual) c.value = actual;
+  listarRegistrosDia();
+}
+$('rbuscar').oninput = async () => {
+  const lista = buscarPedidos($('rbuscar').value, PEDIDOS.filter(abierto)).slice(0, 30);
+  const l = $('rlista');
+  if (!$('rbuscar').value.trim()) { l.style.display = 'none'; return; }
+  await urlsFotos(lista.map(p => p.foto_path));
+  l.style.display = 'block';
+  l.innerHTML = lista.length ? lista.map(p => `<div data-id="${esc(p.task_id)}">${imgFoto(p.foto_path)}<span><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente)}<br><span class="pequeno">OC ${esc(p.oc)} · ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}</span></span></div>`).join('') : '<div>No hay pedidos abiertos con ese dato.</div>';
+  l.querySelectorAll('[data-id]').forEach(d => d.onclick = () => elegir(d.dataset.id));
+};
+async function elegir(id) {
+  ELEGIDO = PEDIDOS.find(p => p.task_id === id);
+  $('rlista').style.display = 'none'; $('rbuscar').value = '';
+  await urlsFotos([ELEGIDO.foto_path]);
+  const { data: hechos } = await sb.from('registros').select('unidades,centro').eq('task_id', id).eq('anulado', false);
+  const enCentro = (hechos || []).filter(h => h.centro === $('rcentro').value).reduce((a, h) => a + h.unidades, 0);
+  pintarElegido(enCentro);
+  calcular();
+}
+function pintarElegido(enCentro) {
+  const p = ELEGIDO; if (!p) { $('relegido').innerHTML = ''; return; }
+  const g = grupoDe($('rcentro').value); const sam = SAM[p.estilo + '|' + g];
+  $('relegido').innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
+    <b>${esc(p.w)}</b> · estilo <b>${esc(p.estilo)}</b> · ${esc(p.cliente)}<br>
+    <span class="pequeno">OC ${esc(p.oc)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas</span><br>
+    Pedido ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')} · ya registradas en este centro ${fmt(enCentro)} u<br>
+    SAM ${esc(g)}: ${sam ? `<b>${fmt(sam, 2)} min</b>` : `<span class="malo">falta</span> <input class="sam" id="rsamnuevo" type="number" step="0.01" placeholder="min"> <button class="btn claro" id="rsamguardar">Guardar SAM</button>`}
+  </div></div>`;
+  if (!sam) $('rsamguardar').onclick = async () => {
+    const v = parseFloat($('rsamnuevo').value); if (!(v > 0)) return;
+    const { error } = await sb.from('sam').upsert({ estilo: p.estilo, centro: g, sam: v, actualizado: new Date().toISOString(), por: YO.id });
+    if (error) return msg('rmsg', 'error', esc(error.message));
+    SAM[p.estilo + '|' + g] = v; pintarElegido(enCentro); calcular();
+  };
+}
+$('rcentro').onchange = () => { if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
+$('rfecha').onchange = listarRegistrosDia;
+document.querySelectorAll('[data-ahora]').forEach(b => b.onclick = () => { const d = new Date(Date.now() - 5 * 3600e3); $(b.dataset.ahora).value = d.toISOString().slice(11, 16); calcular(); });
+$('rdia').onclick = () => { $('rinicio').value = '07:50'; $('rfin').value = '16:20'; $('rpausa').value = 30; calcular(); };
+['rinicio', 'rfin', 'rpausa', 'rpersonas', 'runidades'].forEach(id => $(id).oninput = calcular);
+function calcular() {
+  const hi = $('rinicio').value, hf = $('rfin').value, pausa = +$('rpausa').value || 0, per = +$('rpersonas').value, u = +$('runidades').value;
+  if (!hi || !hf || !ELEGIDO) { $('rcalc').style.display = 'none'; return; }
+  const min = Logica.minutosEntre(hi, hf) - pausa;
+  const sam = SAM[ELEGIDO.estilo + '|' + grupoDe($('rcentro').value)];
+  let t = `Minutos trabajados: <b>${fmt(min)}</b>`;
+  if (per > 0) t += ` · disponibles: <b>${fmt(per * min)}</b>`;
+  if (per > 0 && sam && u >= 0 && min > 0) { const e = (u * sam) / (per * min); t += ` · eficiencia: <b class="${tono(e)}">${pct(e)}</b>`; }
+  if (min <= 0) t = '<span class="malo">La hora de fin tiene que ser después del inicio, contando las pausas.</span>';
+  $('rcalc').innerHTML = t; $('rcalc').style.display = 'block';
+}
+$('rguardar').onclick = async () => {
+  const centro = $('rcentro').value;
+  const r = { task_id: ELEGIDO?.task_id, centro, fecha: $('rfecha').value, hora_inicio: $('rinicio').value, hora_fin: $('rfin').value, minutos_pausa: +$('rpausa').value || 0, personas: +$('rpersonas').value, unidades: +$('runidades').value, minutos_perdidos: +$('rperdidos').value || 0, motivo_perdida: $('rmotivo').value || null, notas: $('rnotas').value.trim() || null };
+  const faltan = [];
+  if (!r.task_id) faltan.push('el pedido'); if (!r.fecha) faltan.push('la fecha'); if (!r.hora_inicio || !r.hora_fin) faltan.push('las horas');
+  if (!(r.personas > 0)) faltan.push('las personas'); if ($('runidades').value === '') faltan.push('las unidades');
+  if (faltan.length) return msg('rmsg', 'error', 'Falta ' + faltan.join(', ') + '.');
+  if (Logica.minutosEntre(r.hora_inicio, r.hora_fin) - r.minutos_pausa <= 0) return msg('rmsg', 'error', 'Revisa las horas y las pausas.');
+  if (r.minutos_perdidos > 0 && !r.motivo_perdida) return msg('rmsg', 'error', 'Pon el motivo de los minutos perdidos.');
+  r.sam_usado = SAM[ELEGIDO.estilo + '|' + grupoDe(centro)] || null;
+  $('rguardar').disabled = true;
+  const { error } = await sb.from('registros').insert(r);
+  $('rguardar').disabled = false;
+  if (error) return msg('rmsg', 'error', 'No se guardó: ' + esc(error.message));
+  msg('rmsg', 'ok', `Guardado: ${esc(ELEGIDO.w)}, ${fmt(r.unidades)} u en ${esc(centro)}.${r.sam_usado ? '' : ' Falta el SAM de este estilo; la eficiencia se calcula cuando lo pongas.'}`);
+  ['runidades', 'rnotas'].forEach(id => $(id).value = ''); $('rperdidos').value = 0; $('rmotivo').value = '';
+  ELEGIDO = null; $('relegido').innerHTML = ''; $('rcalc').style.display = 'none';
+  listarRegistrosDia();
+};
+async function listarRegistrosDia() {
+  const { data, error } = await sb.from('v_registros').select('*').eq('fecha', $('rfecha').value).order('centro').order('hora_inicio');
+  if (error) return;
+  const { data: anulados } = await sb.from('registros').select('id,task_id,centro,unidades,motivo_anulacion').eq('fecha', $('rfecha').value).eq('anulado', true);
+  $('rtabla').innerHTML = '<tr><th>Centro</th><th>W</th><th>Estilo</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Perdidos</th><th></th></tr>' +
+    (data.length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${esc(r.centro)}</td><td>${esc(r.w)}</td><td>${esc(r.estilo)}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` (−${r.minutos_pausa})` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n ${tono(e)}">${pct(e)}</td><td>${r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : ''}</td><td>${ROL === 'admin' ? `<button class="btn claro" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="10">Sin registros este día.</td></tr>') +
+    (anulados?.length ? `<tr><td colspan="10" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
+  $('rtabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.anular));
+}
+async function anular(id) {
+  const motivo = prompt('¿Por qué se anula este registro?');
+  if (!motivo || !motivo.trim()) return;
+  const { error } = await sb.from('registros').update({ anulado: true, motivo_anulacion: motivo.trim(), anulado_por: YO.id }).eq('id', id);
+  if (error) alert(error.message); listarRegistrosDia();
+}
+
+// ---------- Pedidos ----------
+async function verPedidos() {
+  const f = $('pfiltro').value;
+  let lista = PEDIDOS.filter(p => f === 'todos' ? true : f === 'sinw' ? !p.w : abierto(p));
+  lista = buscarPedidos($('pbuscar').value, lista).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
+  $('pcuenta').textContent = `${lista.length} pedidos`;
+  const vista = lista.slice(0, 300);
+  await urlsFotos(vista.map(p => p.foto_path));
+  $('ptabla').innerHTML = '<tr><th></th><th>W</th><th>Estilo</th><th>Cliente</th><th>OC</th><th class="n">Cantidad</th><th>Entrega</th><th>Técnica</th><th>Etapa</th></tr>' +
+    vista.map(p => `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td>${esc(p.w || '—')}</td><td>${esc(p.estilo)}</td><td>${esc(p.cliente)}</td><td>${esc(p.oc)}</td><td class="n">${fmt(p.cantidad)}</td><td>${esc(p.fecha_entrega || '')}</td><td>${esc(p.tecnica || '')}</td><td>${esc(p.etapa || '')}</td></tr>`).join('') +
+    (lista.length > 300 ? `<tr><td colspan="9" class="pequeno">Se muestran 300; usa el buscador.</td></tr>` : '');
+  $('ptabla').querySelectorAll('[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
+}
+$('pbuscar').oninput = verPedidos; $('pfiltro').onchange = verPedidos;
+async function detallePedido(id) {
+  const p = PEDIDOS.find(x => x.task_id === id);
+  const [{ data: ots }, { data: rutas }, { data: regs }] = await Promise.all([
+    p.w ? sb.from('ots').select('*').eq('w', p.w).order('fecha_inicio') : { data: [] },
+    sb.from('rutas').select('*').eq('task_id', id).order('orden'),
+    sb.from('v_registros').select('*').eq('task_id', id).order('fecha')
+  ]);
+  const porCentro = {}; for (const r of regs || []) porCentro[r.centro] = (porCentro[r.centro] || 0) + r.unidades;
+  const puedeEditar = ROL !== 'gerencia';
+  const d = $('pdetalle'); d.style.display = 'block';
+  d.innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><h2 style="margin:0">${esc(p.w || 'Sin W')} · estilo ${esc(p.estilo)}</h2>${esc(p.cliente)} · OC ${esc(p.oc)} · ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}<br><span class="pequeno">${esc(p.nombre)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas · ${esc(p.etapa || '')}</span></div></div>
+  <h3>Ruta del pedido</h3>
+  <p class="pequeno">Viene de las órdenes de trabajo de Odoo. Si Odoo está mal, quita o agrega centros aquí; las cargas nuevas no lo cambian.</p>
+  <table><tr><th>Centro</th><th>Origen</th><th class="n">Unidades registradas</th><th class="n">SAM</th><th></th></tr>
+  ${(rutas || []).map(r => `<tr style="${r.anulado ? 'opacity:.45;text-decoration:line-through' : ''}"><td>${esc(r.centro)}</td><td>${r.origen === 'odoo' ? 'Odoo' : 'Corregido'}</td><td class="n">${fmt(porCentro[r.centro] || 0)}</td><td class="n">${SAM[p.estilo + '|' + grupoDe(r.centro)] ? fmt(SAM[p.estilo + '|' + grupoDe(r.centro)], 2) : '<span class="malo">falta</span>'}</td><td>${puedeEditar ? `<button class="btn claro" data-ruta="${r.id}" data-anulado="${r.anulado}">${r.anulado ? 'Volver a poner' : 'Quitar'}</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5">Sin ruta todavía. Carga las órdenes de trabajo o agrega centros.</td></tr>'}
+  </table>
+  ${puedeEditar ? `<div style="display:flex;gap:8px;margin-top:8px;max-width:420px"><select id="pnuevocentro">${CENTROS.map(c => `<option>${esc(c.nombre)}</option>`).join('')}</select><button class="btn claro" id="pagregar">Agregar centro</button></div>` : ''}
+  <h3>Órdenes de trabajo en Odoo (${(ots || []).length})</h3>
+  <div class="tabla" style="max-height:260px"><table><tr><th>Centro</th><th>Inicio</th><th>Fin</th><th class="n">Duración (min)</th><th class="n">Empleados</th><th class="n">Producción</th></tr>
+  ${(ots || []).map(o => `<tr><td>${esc(o.centro)}</td><td>${o.fecha_inicio ? new Date(o.fecha_inicio).toLocaleString('es-EC') : ''}</td><td>${o.fecha_fin ? new Date(o.fecha_fin).toLocaleString('es-EC') : ''}</td><td class="n">${fmt(o.duracion_real, 1)}</td><td class="n">${fmt(o.empleados)}</td><td class="n">${fmt(o.produccion_total)}</td></tr>`).join('')}</table></div>`;
+  d.scrollIntoView({ behavior: 'smooth' });
+  d.querySelectorAll('[data-ruta]').forEach(b => b.onclick = async () => { await sb.from('rutas').update({ anulado: b.dataset.anulado !== 'true' }).eq('id', b.dataset.ruta); detallePedido(id); });
+  if ($('pagregar')) $('pagregar').onclick = async () => {
+    const c = $('pnuevocentro').value; const orden = (CENTROS.find(x => x.nombre === c) || {}).orden || 100;
+    const { error } = await sb.from('rutas').upsert({ task_id: id, centro: c, orden, origen: 'manual', anulado: false }, { onConflict: 'task_id,centro' });
+    if (error) alert(error.message); detallePedido(id);
+  };
+}
+
+// ---------- SAM ----------
+function gruposSAM() { return [...new Set(CENTROS.filter(c => c.medir && c.activo).map(c => c.grupo_sam || c.nombre))]; }
+function verSAM() {
+  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase();
+  const base = f === 'todos' ? PEDIDOS : PEDIDOS.filter(abierto);
+  const estilos = {};
+  for (const p of base) { if (!p.estilo) continue; (estilos[p.estilo] = estilos[p.estilo] || { estilo: p.estilo, clientes: new Set(), cat: p.categoria, n: 0 }); estilos[p.estilo].clientes.add(p.cliente); estilos[p.estilo].n++; }
+  let lista = Object.values(estilos).filter(e => !t || e.estilo.toLowerCase().includes(t));
+  if (f === 'falta') lista = lista.filter(e => grupos.some(g => ['CORTE', 'CONFECCION', 'EMPAQUE'].includes(g) && !SAM[e.estilo + '|' + g]));
+  lista.sort((a, b) => a.estilo.localeCompare(b.estilo, 'es', { numeric: true }));
+  const vista = lista.slice(0, 200);
+  $('stabla').innerHTML = `<tr><th>Estilo</th><th>Categoría</th><th class="n">Pedidos</th>${grupos.map(g => `<th class="n">${esc(g)}</th>`).join('')}</tr>` +
+    vista.map(e => `<tr><td><b>${esc(e.estilo)}</b><br><span class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}</span></td><td>${esc(e.cat || '')}</td><td class="n">${e.n}</td>${grupos.map(g => `<td class="n"><input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}"></td>`).join('')}</tr>`).join('') +
+    (lista.length > 200 ? `<tr><td colspan="${grupos.length + 3}" class="pequeno">Se muestran 200 de ${lista.length}; usa el buscador.</td></tr>` : '') +
+    (!lista.length ? `<tr><td colspan="${grupos.length + 3}">Nada que mostrar.</td></tr>` : '');
+  $('stabla').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
+    const v = parseFloat(i.value); const k = i.dataset.e + '|' + i.dataset.g;
+    if (!(v > 0)) { i.value = SAM[k] ?? ''; return; }
+    const { error } = await sb.from('sam').upsert({ estilo: i.dataset.e, centro: i.dataset.g, sam: v, actualizado: new Date().toISOString(), por: YO.id });
+    if (error) { alert(error.message); return; }
+    SAM[k] = v; i.classList.add('guardado');
+  });
+}
+$('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM;
+
+// ---------- Cargas ----------
+function leerCSV(archivo) {
+  return new Promise((ok, mal) => Papa.parse(archivo, { header: true, skipEmptyLines: true, complete: r => ok({ filas: r.data, cabecera: r.meta.fields }), error: mal }));
+}
+async function nuevaCarga(tipo, archivo, datos) {
+  const { data, error } = await sb.from('cargas').insert({ tipo, archivo, ...datos }).select('id').single();
+  if (error) throw error; return data.id;
+}
+async function enLotes(lista, n, fn, avance) {
+  for (let i = 0; i < lista.length; i += n) { await fn(lista.slice(i, i + n)); if (avance) avance(Math.min(i + n, lista.length), lista.length); }
+}
+const barra = (id, txt, a, t) => $(id).innerHTML = `<div class="aviso">${txt} ${a} de ${t}<div class="barra"><i style="width:${t ? 100 * a / t : 0}%"></i></div></div>`;
+const nombreArchivo = (id) => id.replace(/[^A-Za-z0-9_.-]/g, '_') + '.jpg';
+function achicar(b64, max = 500) {
+  return new Promise((ok, mal) => {
+    const tipo = b64.startsWith('/9j/') ? 'jpeg' : b64.startsWith('iVBOR') ? 'png' : b64.startsWith('UklG') ? 'webp' : 'png';
+    const img = new Image();
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? ok(b) : mal(new Error('imagen')), 'image/jpeg', 0.75); };
+    img.onerror = () => mal(new Error('imagen no válida'));
+    img.src = b64.startsWith('data:') ? b64 : `data:image/${tipo};base64,${b64}`;
+  });
+}
+$('ctareas').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    msg('ctareas_msg', 'aviso', 'Leyendo el archivo…');
+    const { filas, cabecera } = await leerCSV(f);
+    const r = Logica.leerTareas(filas, cabecera);
+    const existentes = new Map(PEDIDOS.map(p => [p.task_id, p]));
+    const nuevas = r.pedidos.filter(p => !existentes.has(p.task_id)).length;
+    const carga = await nuevaCarga('tareas', f.name, { filas: r.pedidos.length, nuevas, actualizadas: r.pedidos.length - nuevas });
+    const ahora = new Date().toISOString();
+    await enLotes(r.pedidos.map(p => ({ ...p, carga_id: carga, actualizado: ahora })), 200, async lote => { const { error } = await sb.from('pedidos').upsert(lote, { onConflict: 'task_id' }); if (error) throw error; }, (a, t) => barra('ctareas_msg', 'Guardando pedidos', a, t));
+    let subidas = 0, fallidas = 0;
+    const ids = Object.keys(r.fotos).filter(id => $('cfotos_todas').checked || !existentes.get(id)?.foto_path);
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      try {
+        const blob = await achicar(r.fotos[id]); const path = nombreArchivo(id);
+        const { error } = await sb.storage.from('fotos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+        if (error) throw error;
+        await sb.from('pedidos').update({ foto_path: path }).eq('task_id', id); subidas++;
+      } catch (e) { fallidas++; }
+      if (i % 5 === 0 || i === ids.length - 1) barra('ctareas_msg', 'Guardando fotos', i + 1, ids.length);
+    }
+    await sb.from('cargas').update({ detalle: { columnas: r.columnas, fotos: subidas, fotos_fallidas: fallidas, avisos: r.avisos.slice(0, 50) } }).eq('id', carga);
+    await cargarBase();
+    const conW = r.pedidos.filter(p => p.w).length;
+    msg('ctareas_msg', 'ok', `Listo: ${r.pedidos.length} tareas (${nuevas} nuevas, ${r.pedidos.length - nuevas} actualizadas), ${conW} con W. Fotos guardadas: ${subidas}${fallidas ? `, ${fallidas} no se pudieron leer` : ''}.${r.columnas.includes('tecnica') ? '' : ' El archivo no trae Técnica.'}${Object.keys(r.fotos).length ? '' : ' El archivo no trae fotos.'}${r.avisos.length ? ' Avisos: ' + esc(r.avisos.slice(0, 5).join('; ')) : ''}`);
+  } catch (e) { msg('ctareas_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+  ev.target.value = ''; verCargas();
+};
+$('cots').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    msg('cots_msg', 'aviso', 'Leyendo el archivo…');
+    const { filas, cabecera } = await leerCSV(f);
+    let ots = Logica.leerOTs(filas, cabecera);
+    const bodegas = ots.filter(o => (CENTROS.find(c => c.nombre === o.centro) || {}).tipo === 'bodega' || o.centro.startsWith('BODEGA'));
+    ots = ots.filter(o => !bodegas.includes(o));
+    const nuevos = [...new Set(ots.map(o => o.centro))].filter(c => !CENTROS.some(x => x.nombre === c));
+    if (nuevos.length) { const { error } = await sb.from('centros').insert(nuevos.map(n => ({ nombre: n, grupo_sam: n }))); if (error) throw error; }
+    const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
+    const ws = [...new Set(ots.map(o => o.w))];
+    const sinPedido = ws.filter(w => !porW.has(w));
+    const carga = await nuevaCarga('ots', f.name, { filas: ots.length, omitidas: bodegas.length });
+    await enLotes(ws, 200, async lote => { const { error } = await sb.rpc('reemplazar_ots', { p_ws: lote }); if (error) throw error; });
+    await enLotes(ots.map(o => ({ ...o, carga_id: carga })), 500, async lote => { const { error } = await sb.from('ots').insert(lote); if (error) throw error; }, (a, t) => barra('cots_msg', 'Guardando órdenes de trabajo', a, t));
+    await cargarBase();
+    const rutas = []; const vistos = new Set();
+    for (const o of ots) { const p = porW.get(o.w); if (!p) continue; const k = p.task_id + '|' + o.centro; if (vistos.has(k)) continue; vistos.add(k); rutas.push({ task_id: p.task_id, centro: o.centro, orden: (CENTROS.find(c => c.nombre === o.centro) || {}).orden || 100, origen: 'odoo' }); }
+    await enLotes(rutas, 500, async lote => { const { error } = await sb.from('rutas').upsert(lote, { onConflict: 'task_id,centro', ignoreDuplicates: true }); if (error) throw error; });
+    await sb.from('cargas').update({ detalle: { w: ws.length, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
+    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W. Bodegas omitidas: ${fmt(bodegas.length)}. W sin tarea cargada: ${sinPedido.length}${sinPedido.length ? ' (quedan guardadas aparte; se enlazan cuando subas sus tareas)' : ''}.${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
+  } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+  ev.target.value = ''; verCargas();
+};
+$('csam').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    const { filas, cabecera } = await leerCSV(f);
+    const lista = Logica.leerSAM(filas, cabecera).map(s => ({ ...s, actualizado: new Date().toISOString(), por: YO.id }));
+    await nuevaCarga('sam', f.name, { filas: lista.length });
+    await enLotes(lista, 500, async lote => { const { error } = await sb.from('sam').upsert(lote); if (error) throw error; });
+    await cargarBase();
+    msg('csam_msg', 'ok', `Listo: ${lista.length} SAM guardados.`);
+  } catch (e) { msg('csam_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+  ev.target.value = ''; verCargas();
+};
+$('cplan').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    const { filas, cabecera } = await leerCSV(f);
+    const lista = Logica.leerPlan(filas, cabecera);
+    const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
+    const fechas = [...new Set(lista.map(p => p.fecha))];
+    const carga = await nuevaCarga('plan', f.name, { filas: lista.length });
+    await sb.rpc('reemplazar_plan', { p_fechas: fechas });
+    await enLotes(lista.map(p => ({ fecha: p.fecha, centro: p.centro, task_id: p.w && porW.get(p.w)?.task_id || null, estilo: p.estilo || (p.w && porW.get(p.w)?.estilo) || null, unidades: p.unidades, carga_id: carga })), 500, async lote => { const { error } = await sb.from('plan').insert(lote); if (error) throw error; });
+    msg('cplan_msg', 'ok', `Listo: plan de ${fechas.length} días, ${lista.length} filas.`);
+  } catch (e) { msg('cplan_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+  ev.target.value = ''; verCargas();
+};
+async function verCargas() {
+  const { data } = await sb.from('cargas').select('*').order('en', { ascending: false }).limit(15);
+  const tipo = { tareas: 'Tareas', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos' };
+  $('ctabla').innerHTML = '<tr><th>Cuándo</th><th>Qué</th><th>Archivo</th><th class="n">Filas</th><th class="n">Nuevas</th><th class="n">Omitidas</th></tr>' +
+    (data || []).map(c => `<tr><td>${new Date(c.en).toLocaleString('es-EC')}</td><td>${tipo[c.tipo]}</td><td>${esc(c.archivo)}</td><td class="n">${fmt(c.filas)}</td><td class="n">${fmt(c.nuevas)}</td><td class="n">${fmt(c.omitidas)}</td></tr>`).join('');
+}
+
+// ---------- Reportes ----------
+let ULTIMOS = [];
+async function verReportes() {
+  if (!$('edesde').value) { const d = new Date(Date.now() - 5 * 3600e3); $('ehasta').value = d.toISOString().slice(0, 10); d.setDate(d.getDate() - 6); $('edesde').value = d.toISOString().slice(0, 10); }
+  const ec = $('ecentro'); if (ec.options.length <= 2) CENTROS.filter(c => c.medir).forEach(c => ec.insertAdjacentHTML('beforeend', `<option>${esc(c.nombre)}</option>`));
+  const desde = $('edesde').value, hasta = $('ehasta').value, cen = $('ecentro').value;
+  let regs = await traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta));
+  let plan = await traerTodo('plan', '*', q => q.gte('fecha', desde).lte('fecha', hasta));
+  const pasa = (c) => !cen || (cen === '__modulos' ? (CENTROS.find(x => x.nombre === c) || {}).es_modulo : c === cen);
+  regs = regs.filter(r => pasa(r.centro)); plan = plan.filter(p => pasa(p.centro)); ULTIMOS = regs;
+  const [tot] = Logica.resumir(regs, plan, () => 'total');
+  const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, sinSam: 0, plan: 0 };
+  $('ekpis').innerHTML = `
+    <div class="kpi"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small></div>
+    <div class="kpi"><small>Eficacia</small><b class="${tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small></div>
+    <div class="kpi"><small>Unidades buenas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
+    <div class="kpi"><small>Minutos perdidos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
+  const filaRes = (a, nombre) => `<tr><td>${esc(nombre)}</td><td class="n">${fmt(a.unidades)}</td><td class="n">${fmt(a.plan)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n ${tono(a.eficiencia)}">${pct(a.eficiencia)}</td><td class="n ${tono(a.eficacia)}">${pct(a.eficacia)}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td></tr>`;
+  const cab = (x) => `<tr><th>${x}</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Eficacia</th><th class="n">Min perdidos</th><th class="n">U sin SAM</th></tr>`;
+  const orden = (c) => (CENTROS.find(x => x.nombre === c) || {}).orden || 999;
+  $('ecentros').innerHTML = cab('Centro') + Logica.resumir(regs, plan, x => x.centro).sort((a, b) => orden(a.clave) - orden(b.clave)).map(a => filaRes(a, a.clave)).join('');
+  $('edias').innerHTML = cab('Día') + Logica.resumir(regs, plan, x => x.fecha).sort((a, b) => a.clave.localeCompare(b.clave)).map(a => filaRes(a, a.clave)).join('');
+  const mot = {}; for (const r of regs) if (r.minutos_perdidos) mot[r.motivo_perdida || 'Sin motivo'] = (mot[r.motivo_perdida || 'Sin motivo'] || 0) + r.minutos_perdidos;
+  $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos perdidos.</td></tr>');
+  const todos = await traerTodo('registros', 'task_id,centro,unidades', q => q.eq('anulado', false));
+  const enMod = {}; for (const r of todos) if ((CENTROS.find(c => c.nombre === r.centro) || {}).es_modulo) enMod[r.task_id] = (enMod[r.task_id] || 0) + r.unidades;
+  const peds = PEDIDOS.filter(p => enMod[p.task_id] || (abierto(p) && regs.some(r => r.task_id === p.task_id))).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
+  const h = hoy();
+  $('epedidos').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Cliente</th><th>Entrega</th><th class="n">Pedido</th><th class="n">Confeccionadas</th><th class="n">Avance</th><th>Estado</th></tr>' +
+    (peds.map(p => { const u = enMod[p.task_id] || 0; const av = p.cantidad ? u / p.cantidad : null; const tarde = p.fecha_entrega && p.fecha_entrega < h && (av ?? 0) < 1; return `<tr><td>${esc(p.w)}</td><td>${esc(p.estilo)}</td><td>${esc(p.cliente)}</td><td>${esc(p.fecha_entrega || '')}</td><td class="n">${fmt(p.cantidad)}</td><td class="n">${fmt(u)}</td><td class="n">${pct(av)}</td><td>${(av ?? 0) >= 1 ? '<span class="bueno">Completo</span>' : tarde ? '<span class="malo">Atrasado</span>' : 'En curso'}</td></tr>`; }).join('') || '<tr><td colspan="8">Sin registros en módulos.</td></tr>');
+}
+$('ever').onclick = verReportes;
+$('eexcel').onclick = () => {
+  const cols = ['fecha', 'centro', 'w', 'estilo', 'cliente', 'hora_inicio', 'hora_fin', 'minutos_pausa', 'personas', 'unidades', 'sam', 'minutos_producidos', 'minutos_disponibles', 'minutos_perdidos', 'motivo_perdida', 'notas'];
+  const csv = '﻿' + cols.join(';') + '\n' + ULTIMOS.map(r => cols.map(c => { const v = r[c] ?? ''; return typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `registros_${$('edesde').value}_${$('ehasta').value}.csv`; a.click();
+};
+
+// ---------- Usuarios y centros ----------
+async function verUsuarios() {
+  const { data } = await sb.from('perfiles').select('*').order('creado');
+  $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td></tr>`).join('');
+  $('utabla').querySelectorAll('[data-u]').forEach(el => el.onchange = async () => {
+    const v = el.type === 'checkbox' ? el.checked : el.value;
+    const { error } = await sb.from('perfiles').update({ [el.dataset.c]: v }).eq('id', el.dataset.u);
+    if (error) alert(error.message);
+  });
+  $('uctabla').innerHTML = '<tr><th>Centro</th><th>Tipo</th><th>Módulo</th><th>Medir</th><th>Grupo de SAM</th></tr>' + CENTROS.map(c => `<tr><td>${esc(c.nombre)}</td><td>${esc(c.tipo)}</td><td>${c.es_modulo ? 'Sí' : ''}</td><td><input type="checkbox" style="width:auto" data-cen="${c.id}" data-c="medir" ${c.medir ? 'checked' : ''}></td><td><input data-cen="${c.id}" data-c="grupo_sam" value="${esc(c.grupo_sam || '')}" style="max-width:200px"></td></tr>`).join('');
+  $('uctabla').querySelectorAll('[data-cen]').forEach(el => el.onchange = async () => {
+    const v = el.type === 'checkbox' ? el.checked : el.value.trim().toUpperCase();
+    const { error } = await sb.from('centros').update({ [el.dataset.c]: v }).eq('id', el.dataset.cen);
+    if (error) alert(error.message); else await cargarBase();
+  });
+}
+
+iniciar();
+</script>
+</body>
+</html>
