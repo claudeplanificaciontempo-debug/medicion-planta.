@@ -43,7 +43,7 @@ let ok2 = 0, mal2 = 0;
 function igual2(a, b, txt) { if (JSON.stringify(a) === JSON.stringify(b)) ok2++; else { mal2++; console.log('FALLA', txt, JSON.stringify(a), JSON.stringify(b)); } }
 igual2(L.normCentro('M3'), 'MODULO 3', 'M3'); igual2(L.normCentro('Módulo 11'), 'MODULO 11', 'Módulo 11'); igual2(L.normCentro('corte y bodega'), 'CORTE Y BODEGA', 'otro centro');
 igual2(L.leerMetas([{ Fecha: '17/12/2026', 'Mód.': 'M1', Meta: '960', 'Efic. meta': '75' }, { Fecha: '17/12/2026', 'Mód.': 'M2', Meta: '1.190', 'Efic. meta': '0,8' }], ['Fecha', 'Mód.', 'Meta', 'Efic. meta']),
-  [{ fecha: '2026-12-17', centro: 'MODULO 1', unidades: 960, eficiencia: 75 }, { fecha: '2026-12-17', centro: 'MODULO 2', unidades: 1190, eficiencia: 80 }], 'metas');
+  [{ fecha: '2026-12-17', centro: 'MODULO 1', periodo: 'dia', unidades: 960, eficiencia: 75 }, { fecha: '2026-12-17', centro: 'MODULO 2', periodo: 'dia', unidades: 1190, eficiencia: 80 }], 'metas');
 const base = { task_id: 'a', hora_inicio: '07:50', hora_fin: '16:20', minutos_trabajados: 480, personas: 10, unidades: 1100, sam: 3.5, minutos_perdidos: 0, minutos_ausentismo: 0 };
 igual2(L.revisarRegistro(base, [], { cantidad: 2000 }, 0), { bloqueos: [], avisos: [] }, 'registro normal sin avisos');
 igual2(L.revisarRegistro(base, [{ task_id: 'a', hora_inicio: '07:50:00', hora_fin: '16:20:00', unidades: 1100, personas: 10 }], null, 0).bloqueos.length, 1, 'repetido se bloquea');
@@ -52,5 +52,8 @@ igual2(L.revisarRegistro({ ...base, minutos_perdidos: 3000, minutos_ausentismo: 
 igual2(L.revisarRegistro({ ...base, hora_inicio: '12:00', minutos_trabajados: 230, unidades: 500 }, [{ task_id: 'b', hora_inicio: '07:50:00', hora_fin: '12:30:00', unidades: 300, personas: 9 }], null, 0).avisos.length, 2, 'cruce de horas y personas distintas');
 igual2(L.avanceJornada('07:50'), 0, 'ritmo inicio'); igual2(L.avanceJornada('16:20'), 1, 'ritmo fin');
 igual2(Math.round(L.avanceJornada('12:15') * 480), 250, 'ritmo en la comida'); igual2(Math.round(L.avanceJornada('14:00') * 480), 340, 'ritmo 14:00');
+igual2(L.leerMetas([{ Fecha: '16/12/2026', Centro: 'CORTE Y BODEGA', Meta: '5000', Periodo: 'Semanal' }], ['Fecha', 'Centro', 'Meta', 'Periodo']),
+  [{ fecha: '2026-12-14', centro: 'CORTE Y BODEGA', periodo: 'semana', unidades: 5000, eficiencia: null }], 'metas semanales');
+console.log('períodos:', L.inicioPeriodo('2026-12-16', 'semana') === '2026-12-14' && L.finPeriodo('2026-12-01', 'mes') === '2026-12-31' ? 'ok' : 'FALLA');
 console.log(`metas y controles: ok ${ok2}, fallas ${mal2}`);
 process.exit(mal || mal2 ? 1 : 0);

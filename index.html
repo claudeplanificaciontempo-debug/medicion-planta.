@@ -234,10 +234,99 @@ input.sam.guardado{border-color:#7FAF6B;background:#F3F8F0}
 img.foto,img.fotog,img.fotosam{cursor:zoom-in}
 #zoom{position:fixed;z-index:999;pointer-events:none;display:none;background:#fff;padding:6px;border-radius:12px;box-shadow:0 10px 30px rgba(16,24,40,.25)}
 #zoom img{display:block;max-width:340px;max-height:340px;border-radius:8px}
+/* ===== 16-dic tarde: aspecto más sobrio y profesional ===== */
+.ch.ok{background:#E3EFDC;color:#2F5D1E}.ch.warn{background:#FAEBC8;color:#6B4E0E}.ch.bad{background:#F5DCD9;color:#8A2F27}.ch.nd{background:#EEF1F5;color:#5C6B80}
+.ch{font-weight:700}
+.kpi.k-bad{border-top-color:#C46A63}.kpi.k-warn{border-top-color:#D9B45A}
+.kpi b.bueno{color:#3F6B2E}.kpi b.medio{color:#8A6414}.kpi b.malo{color:#9C3A32}
+.bueno{color:#3F6B2E}.medio{color:#8A6414}.malo{color:#9C3A32}
+.btn.chico{min-height:32px;padding:5px 12px;font-size:13px}
+#toast{position:fixed;right:20px;bottom:20px;z-index:1000;display:flex;flex-direction:column;gap:8px;max-width:420px}
+.tst{background:#1F3B66;color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(16,24,40,.25);font-size:14px;font-weight:600}
+.tst.err{background:#9C3A32}
+/* Agrupar como en Odoo */
+.agr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.agrt{font-size:13px;font-weight:700;color:#5C6B80;margin-right:2px}
+.faceta{display:inline-flex;align-items:center;gap:4px;background:#E8EDF5;color:#12295A;border-radius:8px;padding:4px 4px 4px 10px;font-size:13px;font-weight:700}
+.faceta button{border:0;background:transparent;color:#5C6B80;font-size:15px;line-height:1;padding:0 6px;cursor:pointer}
+.faceta button:hover{color:#9C3A32}
+.agr .sep{color:#8494AB;font-weight:700}
+.agr select{width:auto;min-height:32px;padding:4px 8px;font-size:13px}
+tr.grupo td{font-weight:600}
+tr.grupo.n0 td{background:#EEF2F7!important}
+tr.grupo.n1 td{background:#F5F7FA!important}
+tr.grupo.n2 td,tr.grupo.n3 td{background:#FAFBFC!important}
+.sang{display:inline-block}
+.gcuenta{color:#5C6B80;font-weight:500}
+tr.total td{background:#E8EDF5!important;font-weight:800}
+tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+/* Recuadros de procesos en Pedidos */
+.procs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+.proc{text-align:left;background:#fff;border:1px solid #E3E7ED;border-left:4px solid #B8C2D0;border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.proc:hover{border-color:#9FB0C7}
+.proc.activo{border-color:#12295A;border-left-color:#12295A;background:#F3F6FB}
+.proc small{color:#5C6B80;font-size:13px}.proc small:first-child{font-size:14px;font-weight:800;color:#12295A}
+.proc b{font-size:28px;font-weight:800;color:#12295A;line-height:1.1}
+.proc .ver{font-size:12px;color:#3E5A82;font-weight:700;margin-top:4px}
+/* Registro por pasos */
+.paso{display:flex;align-items:center;gap:8px;font-weight:800;color:#12295A;font-size:14.5px;margin:16px 0 2px;padding-top:12px;border-top:1px solid #EDF0F4}
+.paso.primero{border-top:0;padding-top:0;margin-top:4px}
+.paso .num{width:22px;height:22px;border-radius:50%;background:#12295A;color:#fff;display:grid;place-items:center;font-size:12px;flex:none}
+.paso .pequeno{font-weight:500}
+.check{display:flex;gap:8px;align-items:flex-start;background:#F7F9FB;border:1px solid #E3E7ED;border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600;color:#12295A;font-size:14px;cursor:pointer}
+.check input{width:18px;height:18px;min-height:0;margin-top:2px;flex:none}
+.check span small{display:block;font-weight:500;color:#5C6B80;font-size:12.5px;margin-top:2px}
+.terminado{font-size:11.5px;font-weight:700;background:#E3EFDC;color:#2F5D1E;border-radius:6px;padding:1px 6px;margin-left:4px}
+/* Estado de los datos (Cargar) */
+.estdatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.estdatos>div{border:1px solid #E3E7ED;border-radius:12px;padding:12px 14px;background:#FAFBFC}
+.estdatos b{display:block;font-size:26px;font-weight:800;color:#12295A}
+.estdatos small{display:block;color:#5C6B80;font-size:12.5px;margin-top:2px}
+.estdatos .t{font-weight:800;color:#12295A;font-size:14px}
+/* SAM: guardado y edición masiva */
+.estsam{font-size:11.5px;font-weight:700;color:#3F6B2E;min-height:14px}
+.estsam.err{color:#9C3A32}
+.samsel{margin-left:auto;align-self:flex-start}
+.samsel input{width:18px;height:18px;min-height:0}
+.samcard.elegida{border-color:#12295A;box-shadow:0 0 0 2px #C9D6EA}
+.masivo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#F7F9FB;border:1px solid #E3E7ED;border-radius:12px;padding:10px 12px;margin-top:10px}
+.masivo b{color:#12295A}
+.masivo select,.masivo input{width:auto;min-height:34px;padding:4px 8px}
+.masivo label{display:flex;align-items:center;gap:6px;margin:0;font-size:13px}
+.masivo label input{width:16px;height:16px;min-height:0}
+/* Metas */
+.estmeta{font-size:12px;font-weight:700;color:#3F6B2E;white-space:nowrap}
+/* Reportes */
+.rapidos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rapidos button.activo{background:#12295A;color:#fff;border-color:#12295A}
+tr.clic{cursor:pointer}
+/* TV nueva */
+#s-tv .tvtot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#s-tv .tvtot div{background:#fff;border:1px solid #E3E7ED;border-radius:12px;padding:12px 16px;font-size:12.5px;font-weight:700;color:#5C6B80;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+#s-tv .tvtot b{display:block;font-size:38px;font-weight:800;color:#12295A;text-transform:none;letter-spacing:0;margin-top:2px}
+#s-tv .tvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.tvc{background:#fff;border:1px solid #E3E7ED;border-left:5px solid #B8C2D0;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.tvc.ok{border-left-color:#6E9F5A}.tvc.warn{border-left-color:#D9B45A}.tvc.bad{border-left-color:#C46A63}
+.tvh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tvn{font-size:22px;font-weight:800;color:#12295A}
+.tvnum{margin:6px 0 4px;display:flex;align-items:baseline;gap:8px}
+.tvnum b{font-size:44px;font-weight:800;color:#12295A;line-height:1}
+.tvnum span{font-size:16px;color:#5C6B80;font-weight:600}
+.tvbar{display:flex;align-items:center;gap:10px}
+.tvbar div{flex:1;height:10px;background:#E6EAF0;border-radius:6px;overflow:hidden}
+.tvbar i{display:block;height:100%;background:#3E5A82}
+.tvc.ok .tvbar i{background:#6E9F5A}.tvc.warn .tvbar i{background:#C9A04A}.tvc.bad .tvbar i{background:#B8645D}
+.tvbar em{font-style:normal;font-weight:800;color:#12295A;font-size:15px;min-width:44px;text-align:right}
+.tvdat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #EDF0F4}
+.tvdat small{display:block;font-size:11.5px;font-weight:700;color:#8494AB;text-transform:uppercase;letter-spacing:.04em}
+.tvdat b{font-size:18px;font-weight:800;color:#12295A}
+.tvpie{font-size:13px;color:#5C6B80;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:900px){#s-tv .tvtot{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
 <div id="zoom"><img alt=""></div>
+<div id="toast"></div>
 <header>
   <h1>Medición de <span>planta</span></h1>
   <nav id="menu"></nav>
@@ -264,6 +353,7 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
   <section id="s-registro">
     <div class="tarjeta">
       <h2>Registrar producción</h2>
+      <div class="paso primero"><span class="num">1</span> Qué se hizo</div>
       <div class="fila">
         <div><label>Fecha</label><input id="rfecha" type="date"></div>
         <div><label>Centro o módulo</label><select id="rcentro"></select></div>
@@ -272,27 +362,34 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
       <input id="rbuscar" placeholder="Ej.: 29849, 4278, PRICE CLUB">
       <div id="rlista" class="lista-pedidos" style="display:none"></div>
       <div id="relegido"></div>
+      <div class="paso"><span class="num">2</span> Horario <span class="pequeno">de este tramo de trabajo</span></div>
       <div class="fila">
         <div><label>Hora de inicio</label><div style="display:flex;gap:6px"><input id="rinicio" type="time"><button class="btn claro" data-ahora="rinicio">Ahora</button></div></div>
         <div><label>Hora de fin</label><div style="display:flex;gap:6px"><input id="rfin" type="time"><button class="btn claro" data-ahora="rfin">Ahora</button></div></div>
-        <div><label>Pausas y comida (min)</label><input id="rpausa" type="number" min="0" value="0"></div>
+        <div style="max-width:170px"><label>Pausas y comida (min)</label><input id="rpausa" type="number" min="0" value="0"></div>
       </div>
-      <div style="margin-top:6px"><button class="btn claro" id="rdia">Día completo 7:50 a 16:20 con 30 min de comida</button></div>
+      <div style="margin-top:8px"><button class="btn claro chico" id="rdia">Día completo: 7:50 a 16:20 con 30 min de comida</button></div>
+      <div class="paso"><span class="num">3</span> Producción</div>
       <div class="fila">
         <div><label>Personas trabajando</label><input id="rpersonas" type="number" min="0" step="0.5"></div>
-        <div><label>Unidades buenas</label><input id="runidades" type="number" min="0"></div>
+        <div><label>Unidades buenas hechas en este horario</label><input id="runidades" type="number" min="0"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="rtermino"><span>Ya terminaron este pedido en este centro<small>Déjalo sin marcar si el pedido sigue mañana: registra solo lo que hicieron hoy y el avance se va sumando solo.</small></span></label>
+      <div class="paso"><span class="num">4</span> Tiempo perdido <span class="pequeno">solo si hubo</span></div>
+      <div class="fila">
         <div><label>Minutos improductivos (paros)</label><input id="rperdidos" type="number" min="0" value="0"></div>
-        <div><label>Motivo de los minutos improductivos</label><select id="rmotivo"><option value="">Ninguno</option><option>Falta de material</option><option>Máquina dañada</option><option>Falta de personal</option><option>Cambio de estilo</option><option>Espera de corte</option><option>Reproceso o calidad</option><option>Reunión o capacitación</option><option>Otro</option></select></div>
+        <div><label>Motivo</label><select id="rmotivo"><option value="">Ninguno</option><option>Falta de material</option><option>Máquina dañada</option><option>Falta de personal</option><option>Cambio de estilo</option><option>Espera de corte</option><option>Reproceso o calidad</option><option>Reunión o capacitación</option><option>Otro</option></select></div>
         <div><label>Minutos de ausentismo</label><input id="rausentes" type="number" min="0" value="0" title="Minutos de las personas que faltaron o salieron antes"></div>
       </div>
       <label>Notas</label><input id="rnotas">
       <div id="rcalc" class="aviso" style="display:none"></div>
       <div id="rrevision"></div>
-      <div style="margin-top:12px"><button class="btn bronce" id="rguardar">Guardar registro</button></div>
+      <div style="margin-top:14px"><button class="btn bronce" id="rguardar">Guardar registro</button></div>
       <div id="rmsg"></div>
     </div>
     <div class="tarjeta">
       <h3>Registros del día</h3>
+      <p class="pequeno" id="rresumen"></p>
       <div class="tabla"><table id="rtabla"></table></div>
     </div>
   </section>
@@ -304,15 +401,14 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
       <div class="fila">
         <div style="flex:2"><label>Buscar</label><input id="pbuscar" placeholder="W, estilo, OC o cliente"></div>
         <div><label>Mostrar</label><select id="pfiltro"><option value="abiertos">Abiertos con W</option><option value="todos">Todos</option><option value="sinw">Sin W</option></select></div>
-        <div><label>Avance</label><select id="pavance"><option value="">Todos</option><option value="cortar">Falta cortar</option><option value="confeccion">Falta confeccionar</option><option value="listo">Confección terminada</option></select></div>
-        <div><label>Agrupar por</label><select id="pagrupar"><option value="">Sin agrupar</option><option value="siguiente">Dónde está ahora</option><option value="cliente">Cliente</option><option value="categoria_padre">Línea de prenda</option><option value="categoria">Categoría</option><option value="departamento">Departamento</option><option value="tecnica">Técnica</option><option value="etapa">Etapa en Odoo</option><option value="mes">Mes de entrega</option></select></div>
       </div>
-      <p class="pequeno">Corte, bordado, serigrafía, empaque y demás salen de las órdenes de trabajo de Odoo (terminada cuando tiene fecha final). La confección sale solo de lo registrado aquí por módulo.</p>
+      <div id="pgrupos"></div>
+      <p class="pequeno" style="margin-top:8px">Corte, estampado, bordado y empaque salen de las órdenes de trabajo de Odoo (terminada cuando tiene fecha final). La confección sale solo de lo registrado aquí por módulo.</p>
     </div>
-    <div class="kpis" id="pkpis"></div>
-    <div class="tarjeta">
-      <p class="pequeno" id="pcuenta"></p>
-      <div class="tabla" style="max-height:70vh"><table id="ptabla"></table></div>
+    <div class="procs" id="pkpis"></div>
+    <div class="tarjeta" id="ptarjeta">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><p class="pequeno" id="pcuenta" style="margin:0"></p><label class="check" id="plistoscaja" style="display:none;margin:0;padding:6px 10px"><input type="checkbox" id="plistos"><span>Solo los que ya pueden entrar</span></label></div>
+      <div class="tabla" style="max-height:72vh;margin-top:8px"><table id="ptabla"></table></div>
     </div>
     <div class="tarjeta" id="pdetalle" style="display:none"></div>
   </section>
@@ -321,19 +417,36 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
   <section id="s-sam">
     <div class="tarjeta">
       <h2>Tiempos estándar (SAM, minutos por prenda)</h2>
-      <p class="pequeno">Un SAM por estilo y proceso. Todos los módulos usan el SAM de CONFECCION. Se guarda al salir de la casilla. Pasa el mouse por la foto para verla grande.</p>
+      <p class="pequeno">Un SAM por estilo y proceso. Todos los módulos usan el de Confección. Se guarda al salir de la casilla y aparece ✓ Guardado debajo. Pasa el mouse por la foto para verla grande.</p>
       <div class="fila">
         <div style="flex:2"><label>Buscar</label><input id="sbuscar" placeholder="Estilo, W, cliente o línea"></div>
         <div><label>Mostrar</label><select id="sfiltro"><option value="falta">Estilos abiertos con algún SAM faltante</option><option value="abiertos">Todos los estilos abiertos</option><option value="todos">Todos los estilos</option></select></div>
         <div><label>Línea de prenda</label><select id="slinea"><option value="">Todas</option></select></div>
+        <div><label>Categoría</label><select id="scat"><option value="">Todas</option></select></div>
       </div>
-      <p class="pequeno" id="scuenta"></p>
+      <div class="masivo">
+        <b>Edición masiva</b>
+        <span class="pequeno" id="ssel">Marca los estilos en sus tarjetas, o elige todos los del filtro.</span>
+        <button class="btn claro chico" id="stodos">Elegir todos los del filtro</button>
+        <button class="btn claro chico" id="sninguno">Quitar selección</button>
+        <span style="flex:1"></span>
+        <select id="smgrupo" title="Proceso o centro"></select>
+        <input id="smvalor" type="number" step="0.01" min="0" placeholder="SAM en min" style="width:120px">
+        <label><input type="checkbox" id="smsolo" checked> Solo donde falta</label>
+        <button class="btn chico" id="smaplicar">Aplicar</button>
+      </div>
+      <p class="pequeno" id="scuenta" style="margin-top:8px"></p>
     </div>
     <div class="samgrid" id="sgrid"></div>
   </section>
 
   <!-- CARGAR -->
   <section id="s-cargar">
+    <div class="tarjeta ancho">
+      <h3>Así están tus datos</h3>
+      <p class="pequeno">Cada vez que subas un archivo verás aquí cuándo se cargó, cuántas filas y si terminó bien. Mientras carga aparece una barra de avance debajo del archivo.</p>
+      <div class="estdatos" id="cestado"></div>
+    </div>
     <div class="tarjeta">
       <h2>1. Tareas de Odoo (pedidos)</h2>
       <p class="pequeno">Exportación de Tarea (project.task) con tu plantilla. Se une por el ID de la tarea: lo nuevo se agrega y lo que ya existe se actualiza. Si trae la foto (Avatar), se achica y se guarda.</p>
@@ -360,8 +473,8 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
       <div id="cplan_msg"></div>
     </div>
     <div class="tarjeta">
-      <h2>5. Metas diarias de Ingeniería</h2>
-      <p class="pequeno">Columnas: fecha, módulo (sirve M1 o MODULO 1), meta en unidades, y si quieres eficiencia meta. Si ya había meta para ese módulo y día, se reemplaza.</p>
+      <h2>5. Metas</h2>
+      <p class="pequeno">Columnas: fecha, centro o módulo (sirve M1 o MODULO 1), meta en unidades, y si quieres eficiencia meta y periodo (diaria, semanal o mensual; si no viene, es diaria). Si ya había meta para ese centro y período, se reemplaza.</p>
       <input type="file" id="cmetas" accept=".csv">
       <div id="cmetas_msg"></div>
     </div>
@@ -374,13 +487,15 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
   <!-- METAS -->
   <section id="s-metas">
     <div class="tarjeta">
-      <h2>Metas diarias de Ingeniería</h2>
-      <p class="pequeno">Meta en unidades de cada módulo para el día, y si la tienes, la eficiencia meta. Se guarda al cambiar cada casilla. También puedes subir un archivo en Cargar archivos.</p>
-      <div class="fila" style="max-width:520px">
+      <h2>Metas</h2>
+      <p class="pequeno">Meta en unidades de cada centro y, si la tienes, la eficiencia meta. Puede ser del día, de la semana o del mes. Se guarda al salir de cada casilla y aparece ✓ Guardado en la fila. La TV usa las metas diarias de los módulos.</p>
+      <div class="fila" style="max-width:900px">
+        <div><label>Tipo de meta</label><select id="mperiodo"><option value="dia">Diaria</option><option value="semana">Semanal</option><option value="mes">Mensual</option></select></div>
         <div><label>Fecha</label><input id="mfecha" type="date"></div>
-        <div style="align-self:end"><button class="btn claro" id="mcopiar">Copiar las metas del día anterior</button></div>
+        <div style="align-self:end"><button class="btn claro" id="mcopiar">Copiar las del período anterior</button></div>
       </div>
-      <div class="tabla" style="margin-top:10px"><table id="mtabla"></table></div>
+      <h3 id="mnombre" style="margin-top:14px"></h3>
+      <div class="tabla"><table id="mtabla"></table></div>
       <div id="mmsg"></div>
     </div>
   </section>
@@ -397,7 +512,7 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
     </div>
     <div class="tvtot" id="tvtot"></div>
     <div class="tvgrid" id="tvgrid"></div>
-    <p class="pequeno" style="color:#C9C2B4;margin-top:12px">Verde: va al ritmo de su meta o la cumplió. Ámbar: va entre 90 % y 100 % del ritmo. Rojo: va por debajo. Gris azulado: sin meta cargada. Se actualiza sola cada 2 minutos.</p>
+    <p class="pequeno" style="margin-top:12px">La franja de color de cada módulo: verde va al ritmo de su meta diaria o la cumplió, ámbar va entre 90 % y 100 % del ritmo, rojo va por debajo, gris no tiene meta. Se actualiza sola cada 2 minutos.</p>
   </section>
 
   <!-- REPORTES -->
@@ -407,27 +522,31 @@ img.foto,img.fotog,img.fotosam{cursor:zoom-in}
       <div class="fila">
         <div><label>Desde</label><input id="edesde" type="date"></div>
         <div><label>Hasta</label><input id="ehasta" type="date"></div>
-        <div><label>Centro</label><select id="ecentro"><option value="">Todos</option><option value="__modulos">Solo módulos</option></select></div>
-        <div style="align-self:end"><button class="btn" id="ever">Ver</button></div>
+        <div><label>Área</label><select id="earea"><option value="">Todas</option></select></div>
+        <div><label>Centro</label><select id="ecentro"><option value="">Todos</option></select></div>
+        <div><label>Ver por</label><select id="eescala"><option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option></select></div>
+      </div>
+      <div class="rapidos" id="erapidos">
+        <button class="btn claro chico" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button>
+        <button class="btn claro chico" data-r="semana">Esta semana</button><button class="btn claro chico" data-r="semanap">Semana pasada</button>
+        <button class="btn claro chico" data-r="mes">Este mes</button><button class="btn claro chico" data-r="mesp">Mes pasado</button>
       </div>
     </div>
     <div class="kpis" id="ekpis"></div>
+    <div class="tarjeta ancho"><h3>Resumen de todas las áreas</h3><p class="pequeno">Lo hecho en el período en cada área, frente a su meta, y lo que está pendiente hoy en los pedidos abiertos. Todos los módulos cuentan como Confección. Toca un área para ver solo esa.</p><div class="tabla"><table id="eareas"></table></div></div>
     <div class="graficos">
-      <div class="tarjeta"><h3>Eficiencia por módulo</h3><canvas id="gefic"></canvas></div>
+      <div class="tarjeta"><h3>Eficiencia por centro</h3><canvas id="gefic"></canvas></div>
       <div class="tarjeta"><h3>Unidades reales frente a la meta</h3><canvas id="gmeta"></canvas></div>
-      <div class="tarjeta"><h3>Unidades y eficiencia por día</h3><canvas id="gdias"></canvas></div>
+      <div class="tarjeta"><h3 id="gdiastit">Unidades y eficiencia por día</h3><canvas id="gdias"></canvas></div>
       <div class="tarjeta"><h3>¿En qué se fue el tiempo?</h3><canvas id="gtiempo"></canvas></div>
       <div class="tarjeta"><h3>Unidades por línea de prenda</h3><canvas id="glineas"></canvas></div>
       <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><canvas id="gmotivos"></canvas></div>
     </div>
-    <div class="tarjeta ancho"><h3>Cumplimiento de la meta de Ingeniería por módulo</h3><p class="pequeno">Días con meta cargada en el período. Verde: llegó a la meta; rojo: no llegó.</p><div class="tabla"><table id="ecumple"></table></div></div>
-    <div class="tarjeta"><h3>Meta y real por día</h3><div class="tabla"><table id="ecumpledia"></table></div></div>
-    <div class="tarjeta"><h3>Por centro</h3><div class="tabla"><table id="ecentros"></table></div></div>
-    <div class="tarjeta"><h3>Por línea de prenda</h3><div class="tabla"><table id="elineas"></table></div></div>
-    <div class="tarjeta"><h3>Por cliente</h3><div class="tabla"><table id="eclientes"></table></div></div>
-    <div class="tarjeta"><h3>Por día</h3><div class="tabla"><table id="edias"></table></div></div>
+    <div class="tarjeta ancho"><h3>Detalle agrupado</h3><p class="pequeno">Como en Odoo: elige uno o varios niveles para agrupar y toca cada grupo para abrirlo. Al final de cada grupo están los registros.</p><div id="egrupos"></div><div class="tabla" style="margin-top:10px;max-height:75vh"><table id="edetalle"></table></div></div>
+    <div class="tarjeta ancho"><h3>Cumplimiento de metas por centro</h3><p class="pequeno">Metas diarias, semanales y mensuales del período.</p><div class="tabla"><table id="ecumple"></table></div></div>
+    <div class="tarjeta"><h3>Cada meta y su resultado</h3><div class="tabla"><table id="ecumpledia"></table></div></div>
     <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><div class="tabla"><table id="emotivos"></table></div></div>
-    <div class="tarjeta ancho"><h3>Avance de pedidos</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
+    <div class="tarjeta ancho"><h3>Avance de pedidos en confección</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
     <div class="tarjeta ancho"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
   </section>
 
@@ -469,6 +588,51 @@ const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maxim
 const tono = (x) => x == null ? '' : x >= 0.85 ? 'bueno' : x >= 0.7 ? 'medio' : 'malo';
 const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 const msg = (id, clase, texto) => { $(id).innerHTML = `<div class="${clase}">${texto}</div>`; };
+function aviso(texto, error) { const t = document.createElement('div'); t.className = 'tst' + (error ? ' err' : ''); t.innerHTML = texto; $('toast').appendChild(t); setTimeout(() => t.remove(), error ? 7000 : 3500); }
+const horaCorta = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(11, 16);
+const sumarDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+// ---------- Agrupar como en Odoo: varios niveles, cada grupo se abre y se cierra, con totales ----------
+const claveNivel = (N, x) => { const v = N.clave(x); return v == null || v === '' ? 'Sin dato' : String(v); };
+function filasAgrupadas(lista, niveles, op, ruta = '', nivel = 0, cuenta = { hojas: 0 }) {
+  if (nivel >= niveles.length) {
+    const hojas = op.filtroHoja ? lista.filter(op.filtroHoja) : lista;
+    const libre = op.max - cuenta.hojas; if (libre <= 0) return '';
+    const v = hojas.slice(0, libre); cuenta.hojas += v.length;
+    return v.map(x => op.hoja(x, nivel)).join('') + (hojas.length > v.length ? `<tr><td colspan="${op.cols}" class="pequeno"><span class="sang" style="width:${nivel * 18 + 18}px"></span>… y ${fmt(hojas.length - v.length)} más. Agrupa por otro nivel o usa el buscador.</td></tr>` : '');
+  }
+  const N = niveles[nivel]; const g = new Map();
+  for (const x of lista) { const k = claveNivel(N, x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); }
+  const orden = [...g.entries()].sort(N.ordenar || ((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])));
+  let html = '';
+  for (const [k, l] of orden) {
+    const r = ruta + '\u0001' + k; const ab = op.abiertos.has(r);
+    const n = op.cuenta ? op.cuenta(l) : l.length;
+    html += `<tr class="grupo n${nivel}" data-ruta="${esc(r)}">${op.grupo(`<span class="sang" style="width:${nivel * 18}px"></span><span class="flecha">${ab ? '▾' : '▸'}</span> ${esc(N.etiqueta ? N.etiqueta(k) : k)} <span class="gcuenta">(${fmt(n)})</span>`, l, nivel)}</tr>`;
+    if (ab) html += filasAgrupadas(l, niveles, op, r, nivel + 1, cuenta);
+  }
+  return html;
+}
+function abrirTodo(lista, niveles, abiertos, ruta = '', nivel = 0) {
+  if (nivel >= niveles.length) return;
+  const g = new Map(); for (const x of lista) { const k = claveNivel(niveles[nivel], x); if (!g.has(k)) g.set(k, []); g.get(k).push(x); }
+  for (const [k, l] of g) { const r = ruta + '\u0001' + k; abiertos.add(r); abrirTodo(l, niveles, abiertos, r, nivel + 1); }
+}
+function activarGrupos(tabla, abiertos, repintar) {
+  tabla.querySelectorAll('tr.grupo').forEach(tr => tr.onclick = () => { const r = tr.dataset.ruta; abiertos.has(r) ? abiertos.delete(r) : abiertos.add(r); repintar(); });
+}
+function selectorGrupos(id, opciones, sel, cambio) {
+  const c = $(id);
+  const pinta = () => {
+    c.innerHTML = `<div class="agr"><span class="agrt">Agrupar por</span>${sel.map((k, i) => `<span class="faceta">${esc(opciones[k])}<button data-q="${i}" title="Quitar este nivel">×</button></span>${i < sel.length - 1 ? '<span class="sep">›</span>' : ''}`).join('')}
+      <select><option value="">${sel.length ? '+ Agregar otro nivel' : '+ Elegir cómo agrupar'}</option>${Object.entries(opciones).filter(([k]) => !sel.includes(k)).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
+      ${sel.length ? '<button class="btn claro chico" data-todo="1">Abrir todo</button><button class="btn claro chico" data-todo="0">Cerrar todo</button>' : ''}</div>`;
+    c.querySelector('select').onchange = (e) => { if (e.target.value) { sel.push(e.target.value); pinta(); cambio('niveles'); } };
+    c.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { sel.splice(+b.dataset.q, 1); pinta(); cambio('niveles'); });
+    c.querySelectorAll('[data-todo]').forEach(b => b.onclick = () => cambio(b.dataset.todo === '1' ? 'abrir' : 'cerrar'));
+  };
+  pinta();
+}
 
 let YO = null, ROL = 'ninguno';
 let PEDIDOS = [], CENTROS = [], SAM = {}, FOTOS = {};
@@ -552,6 +716,12 @@ async function cargarBase() {
 }
 const grupoDe = (centro) => (CENTROS.find(c => c.nombre === centro) || {}).grupo_sam || centro;
 const abierto = (p) => p.w && p.estado !== 'done' && p.estado !== 'cancel';
+const AREAS = ['Corte', 'Estampado', 'Bordado', 'Confección', 'Maquila', 'Acabados', 'Empaque', 'Otros'];
+const areaDe = (c) => { const x = CENTROS.find(y => y.nombre === c) || {}; if (x.es_modulo || /^MODULO \d+/.test(c || '')) return 'Confección'; return { corte: 'Corte', estampado: 'Estampado', bordado: 'Bordado', confeccion: 'Confección', acabado: 'Acabados', empaque: 'Empaque', maquila: 'Maquila' }[x.tipo] || 'Otros'; };
+const ordenArea = (a) => { const i = AREAS.indexOf(a); return i < 0 ? 99 : i; };
+const ordenCentro = (c) => (CENTROS.find(x => x.nombre === c) || {}).orden || 999;
+const nombreCentro = (c) => String(c || '').replace(/^MODULO /, 'Módulo ');
+const nombreGrupo = (g) => g.charAt(0) + g.slice(1).toLowerCase().replace('confeccion', 'confección');
 
 async function urlsFotos(paths) {
   const faltan = [...new Set(paths.filter(p => p && !FOTOS[p]))];
@@ -598,7 +768,7 @@ function pintarElegido(enCentro) {
   $('relegido').innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
     <b>${esc(p.w)}</b> · estilo <b>${esc(p.estilo)}</b> · ${esc(p.cliente)}<br>
     <span class="pequeno">OC ${esc(p.oc)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas</span><br>
-    Pedido ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')} · ya registradas en este centro ${fmt(enCentro)} u<br>
+    Pedido ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}<br><b>Ya registradas en este centro: ${fmt(enCentro)} u · faltan ${fmt(Math.max(0, (Number(p.cantidad) || 0) - enCentro))}</b><br>
     SAM ${esc(g)}: ${sam ? `<b>${fmt(sam, 2)} min</b>` : `<span class="malo">falta</span> <input class="sam" id="rsamnuevo" type="number" step="0.01" placeholder="min"> <button class="btn claro" id="rsamguardar">Guardar SAM</button>`}
   </div></div>`;
   if (!sam) $('rsamguardar').onclick = async () => {
@@ -630,7 +800,7 @@ function calcular() {
 }
 $('rguardar').onclick = async () => {
   const centro = $('rcentro').value;
-  const r = { task_id: ELEGIDO?.task_id, centro, fecha: $('rfecha').value, hora_inicio: $('rinicio').value, hora_fin: $('rfin').value, minutos_pausa: +$('rpausa').value || 0, personas: +$('rpersonas').value, unidades: +$('runidades').value, minutos_perdidos: +$('rperdidos').value || 0, motivo_perdida: $('rmotivo').value || null, minutos_ausentismo: +$('rausentes').value || 0, notas: $('rnotas').value.trim() || null };
+  const r = { task_id: ELEGIDO?.task_id, centro, fecha: $('rfecha').value, hora_inicio: $('rinicio').value, hora_fin: $('rfin').value, minutos_pausa: +$('rpausa').value || 0, personas: +$('rpersonas').value, unidades: +$('runidades').value, minutos_perdidos: +$('rperdidos').value || 0, motivo_perdida: $('rmotivo').value || null, minutos_ausentismo: +$('rausentes').value || 0, notas: $('rnotas').value.trim() || null, termino: $('rtermino').checked };
   const faltan = [];
   if (!r.task_id) faltan.push('el pedido'); if (!r.fecha) faltan.push('la fecha'); if (!r.hora_inicio || !r.hora_fin) faltan.push('las horas');
   if (!(r.personas > 0)) faltan.push('las personas'); if ($('runidades').value === '') faltan.push('las unidades');
@@ -656,18 +826,23 @@ $('rguardar').onclick = async () => {
   $('rguardar').disabled = false;
   if (error) return msg('rmsg', 'error', 'No se guardó: ' + esc(error.message));
   CONFIRMAR = false; $('rguardar').textContent = 'Guardar registro'; $('rrevision').innerHTML = '';
-  msg('rmsg', 'ok', `Guardado: ${esc(ELEGIDO.w)}, ${fmt(r.unidades)} u en ${esc(centro)}.${r.sam_usado ? '' : ' Falta el SAM de este estilo; la eficiencia se calcula cuando lo pongas.'}`);
-  ['runidades', 'rnotas'].forEach(id => $(id).value = ''); $('rperdidos').value = 0; $('rausentes').value = 0; $('rmotivo').value = '';
+  msg('rmsg', 'ok', `Guardado: ${esc(ELEGIDO.w)}, ${fmt(r.unidades)} u en ${esc(centro)}${r.termino ? ', pedido terminado en este centro' : ''}.${r.sam_usado ? '' : ' Falta el SAM de este estilo; la eficiencia se calcula cuando lo pongas.'}`);
+  aviso(`Registro guardado: ${fmt(r.unidades)} u en ${esc(centro)}`); ESTADO = null;
+  ['runidades', 'rnotas'].forEach(id => $(id).value = ''); $('rtermino').checked = false; $('rperdidos').value = 0; $('rausentes').value = 0; $('rmotivo').value = '';
   ELEGIDO = null; $('relegido').innerHTML = ''; $('rcalc').style.display = 'none';
   listarRegistrosDia();
 };
 async function listarRegistrosDia() {
   const { data, error } = await sb.from('v_registros').select('*').eq('fecha', $('rfecha').value).order('centro').order('hora_inicio');
   if (error) return;
-  const { data: anulados } = await sb.from('registros').select('id,task_id,centro,unidades,motivo_anulacion').eq('fecha', $('rfecha').value).eq('anulado', true);
-  $('rtabla').innerHTML = '<tr><th>Centro</th><th>W</th><th>Estilo</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Improductivos y ausentismo</th><th></th></tr>' +
-    (data.length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${esc(r.centro)}</td><td>${esc(r.w)}</td><td>${esc(r.estilo)}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` (−${r.minutos_pausa})` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n">${pill(e)}</td><td>${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${ROL === 'admin' ? `<button class="btn claro" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="10">Sin registros este día.</td></tr>') +
-    (anulados?.length ? `<tr><td colspan="10" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
+  const { data: anulados } = await sb.from('registros').select('id').eq('fecha', $('rfecha').value).eq('anulado', true);
+  const PID = new Map(PEDIDOS.map(p => [p.task_id, p]));
+  await urlsFotos(data.map(r => (PID.get(r.task_id) || {}).foto_path));
+  const tot = data.reduce((a, r) => a + (r.unidades || 0), 0);
+  $('rresumen').textContent = data.length ? `${data.length} registros · ${fmt(tot)} unidades · ${new Set(data.map(r => r.centro)).size} centros` : '';
+  $('rtabla').innerHTML = '<tr><th></th><th>Centro</th><th>W</th><th>Estilo y categoría</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Tiempo perdido</th><th></th></tr>' +
+    (data.length ? data.map(r => { const p = PID.get(r.task_id) || {}; const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${imgFoto(p.foto_path)}</td><td>${esc(r.centro.replace('MODULO ', 'Módulo '))}</td><td>${esc(r.w || '')}</td><td><b>${esc(r.estilo || '')}</b><br><span class="pequeno">${esc(r.categoria || r.categoria_padre || '')}</span></td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` <span class="pequeno">(−${r.minutos_pausa})</span>` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n">${pill(e)}</td><td class="pequeno">${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${ROL === 'admin' ? `<button class="btn claro chico" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="11">Sin registros este día.</td></tr>') +
+    (anulados?.length ? `<tr><td colspan="11" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
   $('rtabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.anular));
 }
 async function anular(id) {
@@ -684,87 +859,96 @@ async function cargarEstado() {
   const [ots, rutas, regs] = await Promise.all([
     traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin'),
     traerTodo('rutas', 'task_id,centro,orden,anulado'),
-    traerTodo('registros', 'task_id,centro,unidades', q => q.eq('anulado', false))
+    traerTodo('registros', 'task_id,centro,unidades,termino', q => q.eq('anulado', false))
   ]);
   const porW = {}; for (const o of ots) (porW[o.w] = porW[o.w] || {})[o.centro] = o;
   const porTask = {}; for (const r of rutas) (porTask[r.task_id] = porTask[r.task_id] || []).push(r);
-  const hechas = {}; for (const r of regs) if (esModulo(r.centro)) hechas[r.task_id] = (hechas[r.task_id] || 0) + r.unidades;
-  ESTADO = { t: Date.now(), porW, porTask, hechas };
+  const hechas = {}, terminado = {};
+  for (const r of regs) if (esModulo(r.centro)) { hechas[r.task_id] = (hechas[r.task_id] || 0) + r.unidades; if (r.termino) terminado[r.task_id] = true; }
+  ESTADO = { t: Date.now(), porW, porTask, hechas, terminado };
   return ESTADO;
 }
 const esModulo = (c) => !!(CENTROS.find(x => x.nombre === c) || {}).es_modulo || /^MODULO \d+/.test(c || '');
 const nombreEtapa = (c) => c === 'CORTE Y BODEGA' ? 'Corte' : c.charAt(0) + c.slice(1).toLowerCase();
+const PROCESOS = [['cortar', 'Por cortar'], ['estampar', 'Por estampar'], ['bordar', 'Por bordar'], ['confeccionar', 'Por confeccionar'], ['empacar', 'Por empacar']];
+const procesoDe = (c) => { if (esModulo(c)) return 'confeccionar'; const t = (CENTROS.find(x => x.nombre === c) || {}).tipo; return { corte: 'cortar', estampado: 'estampar', bordado: 'bordar', empaque: 'empacar' }[t] || null; };
 function estadoPedido(p) {
   const E = ESTADO; const cant = Number(p.cantidad) || 0;
   const otsW = (p.w && E.porW[p.w]) || {};
   let ruta = (E.porTask[p.task_id] || []).filter(r => !r.anulado).sort((a, b) => a.orden - b.orden).map(r => r.centro);
   if (!ruta.length) ruta = Object.keys(otsW).sort((a, b) => ((CENTROS.find(c => c.nombre === a) || {}).orden || 100) - ((CENTROS.find(c => c.nombre === b) || {}).orden || 100));
   const etapas = []; let conf = false;
-  const hechas = E.hechas[p.task_id] || 0;
-  const ponConf = () => { if (conf) return; conf = true; const e = hechas >= cant && cant > 0 ? 'ok' : hechas > 0 ? 'proc' : 'pend'; etapas.push({ nombre: 'Confección', estado: e, texto: `${fmt(hechas)} de ${fmt(cant)}`, falta: Math.max(0, cant - hechas), conf: true }); };
+  const hechas = E.hechas[p.task_id] || 0; const term = !!E.terminado[p.task_id];
+  const ponConf = () => { if (conf) return; conf = true; const e = term || (hechas >= cant && cant > 0) ? 'ok' : hechas > 0 ? 'proc' : 'pend'; etapas.push({ nombre: 'Confección', estado: e, proceso: 'confeccionar', texto: term && hechas < cant ? `Terminado (${fmt(hechas)} de ${fmt(cant)})` : `${fmt(hechas)} de ${fmt(cant)}`, falta: e === 'ok' ? 0 : Math.max(0, cant - hechas), conf: true }); };
   for (const c of ruta) {
     if (esModulo(c)) { ponConf(); continue; }
     const o = otsW[c]; const e = o && o.fecha_fin ? 'ok' : o && o.fecha_inicio ? 'proc' : 'pend';
-    etapas.push({ nombre: nombreEtapa(c), centro: c, estado: e, texto: e === 'ok' ? 'Terminado' : e === 'proc' ? 'En proceso' : 'Pendiente', falta: e === 'ok' ? 0 : cant });
+    etapas.push({ nombre: nombreEtapa(c), centro: c, proceso: procesoDe(c), estado: e, texto: e === 'ok' ? 'Terminado' : e === 'proc' ? 'En proceso' : 'Pendiente', falta: e === 'ok' ? 0 : cant });
   }
   if (!conf && (hechas > 0 || !ruta.length)) {
     const iCorte = etapas.findIndex(x => /CORTE/.test(x.centro || ''));
     const tmp = etapas.splice(iCorte + 1); ponConf(); etapas.push(...tmp);
   }
+  const pend = {}; let previas = true;
+  for (const e of etapas) {
+    if (e.estado !== 'ok' && e.proceso) { const ya = pend[e.proceso]; pend[e.proceso] = { u: Math.max(ya ? ya.u : 0, e.falta), listo: (ya && ya.listo) || previas }; }
+    if (e.estado !== 'ok') previas = false;
+  }
   const corte = etapas.find(x => /CORTE/.test(x.centro || ''));
   const confe = etapas.find(x => x.conf);
   const sig = etapas.find(x => x.estado !== 'ok');
-  return { etapas, hechas, faltaCortar: corte ? corte.falta : null, faltaConf: confe ? confe.falta : 0, siguiente: sig ? (sig.estado === 'pend' ? 'Por ' + sig.nombre.toLowerCase() : 'En ' + sig.nombre.toLowerCase()) : 'Terminado' };
+  return { etapas, hechas, pend, confOk: !!(confe && confe.estado === 'ok'), faltaCortar: corte ? corte.falta : null, faltaConf: confe ? confe.falta : 0, siguiente: sig ? (sig.estado === 'pend' ? 'Por ' + sig.nombre.toLowerCase() : 'En ' + sig.nombre.toLowerCase()) : 'Terminado' };
 }
 const chipEtapa = (e) => `<span class="et et-${e.estado}" title="${esc(e.nombre)}: ${esc(e.texto)}">${esc(e.nombre)}${e.conf ? ' ' + esc(e.texto) : ''}</span>`;
 function filaPedido(p, st) {
-  const cant = Number(p.cantidad) || 0; const av = cant ? Math.min(1, st.hechas / cant) : 0;
-  return `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '—')}</b><br><span class="pequeno">OC ${esc(p.oc || '')}</span></td><td>${esc(p.estilo)}<br><span class="pequeno">${esc(p.categoria_padre || '')}</span></td><td>${esc(p.cliente)}</td><td class="n">${fmt(cant)}</td><td>${esc(p.fecha_entrega || '')}</td>
+  const cant = Number(p.cantidad) || 0; const av = st.confOk ? 1 : cant ? Math.min(1, st.hechas / cant) : 0;
+  return `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '—')}</b><br><span class="pequeno">OC ${esc(p.oc || '')}</span></td><td>${esc(p.estilo)}<br><span class="pequeno">${esc(p.categoria || p.categoria_padre || '')}</span></td><td>${esc(p.cliente)}</td><td class="n">${fmt(cant)}</td><td>${esc(p.fecha_entrega || '')}</td>
     <td class="n">${st.faltaCortar == null ? '<span class="pequeno">sin OT</span>' : st.faltaCortar ? `<b>${fmt(st.faltaCortar)}</b>` : '<span class="ch ok">Cortado</span>'}</td>
-    <td style="min-width:150px"><div class="mini"><i style="width:${Math.round(av * 100)}%"></i></div><span class="pequeno">${fmt(st.hechas)} de ${fmt(cant)} · faltan ${fmt(st.faltaConf)}</span></td>
+    <td style="min-width:150px"><div class="mini"><i style="width:${Math.round(av * 100)}%"></i></div><span class="pequeno">${fmt(st.hechas)} de ${fmt(cant)}${st.confOk ? ' · terminado' : ' · faltan ' + fmt(st.faltaConf)}</span></td>
     <td><div class="etapas">${st.etapas.map(chipEtapa).join('')}</div></td></tr>`;
 }
-async function verPedidos() {
-  $('ptabla').innerHTML = '<tr><td class="pequeno">Cargando…</td></tr>';
-  await cargarEstado();
-  const f = $('pfiltro').value, av = $('pavance').value, g = $('pagrupar').value;
-  let lista = PEDIDOS.filter(p => f === 'todos' ? true : f === 'sinw' ? !p.w : abierto(p));
-  lista = buscarPedidos($('pbuscar').value, lista).map(p => ({ p, st: estadoPedido(p) }));
-  if (av === 'cortar') lista = lista.filter(x => x.st.faltaCortar > 0);
-  if (av === 'confeccion') lista = lista.filter(x => x.st.faltaConf > 0);
-  if (av === 'listo') lista = lista.filter(x => x.st.faltaConf === 0 && x.st.hechas > 0);
-  lista.sort((a, b) => (a.p.fecha_entrega || '9').localeCompare(b.p.fecha_entrega || '9'));
-  const suma = (l, k) => l.reduce((a, x) => a + (k(x) || 0), 0);
-  const tot = { n: lista.length, u: suma(lista, x => Number(x.p.cantidad)), cortar: suma(lista, x => x.st.faltaCortar), conf: suma(lista, x => x.st.faltaConf), hechas: suma(lista, x => x.st.hechas) };
-  $('pkpis').innerHTML = `<div class="kpi"><small>Pedidos</small><b>${fmt(tot.n)}</b><small>${fmt(tot.u)} unidades pedidas</small></div>
-    <div class="kpi k-warn"><small>Por cortar</small><b>${fmt(tot.cortar)}</b><small>unidades con corte sin terminar en Odoo</small></div>
-    <div class="kpi k-nd"><small>Por confeccionar</small><b>${fmt(tot.conf)}</b><small>unidades que faltan registrar en módulos</small></div>
-    <div class="kpi"><small>Confeccionadas</small><b>${fmt(tot.hechas)}</b><small>registradas en módulos</small></div>`;
-  const cab = '<tr><th></th><th>W</th><th>Estilo</th><th>Cliente</th><th class="n">Cantidad</th><th>Entrega</th><th class="n">Falta cortar</th><th>Confección</th><th>Avance por proceso</th></tr>';
-  let filas = ''; let mostrados = 0; const MAX = 300;
-  const fotos = [];
-  if (!g) { const v = lista.slice(0, MAX); v.forEach(x => fotos.push(x.p.foto_path)); await urlsFotos(fotos); filas = v.map(x => filaPedido(x.p, x.st)).join(''); mostrados = v.length; }
-  else {
-    const clave = (x) => g === 'siguiente' ? x.st.siguiente : g === 'mes' ? (x.p.fecha_entrega || '').slice(0, 7) || 'Sin fecha' : (x.p[g] || 'Sin dato');
-    const grupos = {}; for (const x of lista) (grupos[clave(x)] = grupos[clave(x)] || []).push(x);
-    const orden = Object.entries(grupos).sort((a, b) => g === 'mes' ? a[0].localeCompare(b[0]) : suma(b[1], x => Number(x.p.cantidad)) - suma(a[1], x => Number(x.p.cantidad)));
-    const abiertos = ABIERTOS[g] || (ABIERTOS[g] = new Set());
-    for (const [k, l] of orden) {
-      const ab = abiertos.has(k);
-      filas += `<tr class="grupo" data-g="${esc(k)}"><td colspan="9"><span class="flecha">${ab ? '▾' : '▸'}</span> <b>${esc(k)}</b> <span class="gdato">${l.length} pedidos</span><span class="gdato">${fmt(suma(l, x => Number(x.p.cantidad)))} u</span><span class="gdato">por cortar ${fmt(suma(l, x => x.st.faltaCortar))}</span><span class="gdato">por confeccionar ${fmt(suma(l, x => x.st.faltaConf))}</span></td></tr>`;
-      if (ab && mostrados < MAX) { const v = l.slice(0, MAX - mostrados); v.forEach(x => fotos.push(x.p.foto_path)); filas += '\u0000' + v.map(x => x.p.task_id).join('\u0001') + '\u0000'; mostrados += v.length; }
-    }
-    await urlsFotos(fotos);
-    const porId = new Map(lista.map(x => [x.p.task_id, x]));
-    filas = filas.replace(/\u0000([^\u0000]*)\u0000/g, (_, ids) => ids.split('\u0001').map(id => { const x = porId.get(id); return filaPedido(x.p, x.st); }).join(''));
-  }
-  $('pcuenta').textContent = g ? `${lista.length} pedidos. Toca un grupo para ver sus pedidos.` : `${lista.length} pedidos${lista.length > MAX ? `; se muestran ${MAX}, usa el buscador` : ''}.`;
-  $('ptabla').innerHTML = cab + filas + (!lista.length ? '<tr><td colspan="9">Nada que mostrar.</td></tr>' : '');
-  $('ptabla').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
-  $('ptabla').querySelectorAll('tr.grupo').forEach(tr => tr.onclick = () => { const s = ABIERTOS[g]; s.has(tr.dataset.g) ? s.delete(tr.dataset.g) : s.add(tr.dataset.g); verPedidos(); });
+const PGRUPOS = []; const PABIERTOS = new Set(); let PPROC = ''; let PLISTA = []; let PSELECTOR = false;
+const OPC_PED = { siguiente: 'Dónde está ahora', cliente: 'Cliente', categoria_padre: 'Línea de prenda', categoria: 'Categoría', departamento: 'Departamento', tecnica: 'Técnica', estilo: 'Estilo', oc: 'OC', etapa: 'Etapa en Odoo', semana: 'Semana de entrega', mes: 'Mes de entrega' };
+function nivelPed(k) {
+  if (k === 'siguiente') return { clave: x => x.st.siguiente };
+  if (k === 'mes' || k === 'semana') return { clave: x => x.p.fecha_entrega ? Logica.inicioPeriodo(x.p.fecha_entrega, k) : 'Sin fecha', etiqueta: v => v === 'Sin fecha' ? v : Logica.nombrePeriodo(v, k), ordenar: (a, b) => a[0].localeCompare(b[0]) };
+  return { clave: x => x.p[k] };
 }
-const ABIERTOS = {};
-$('pbuscar').oninput = verPedidos; $('pfiltro').onchange = verPedidos; $('pavance').onchange = verPedidos; $('pagrupar').onchange = verPedidos;
+const sumaL = (l, k) => l.reduce((a, x) => a + (k(x) || 0), 0);
+const resumenProc = (l) => PROCESOS.map(([k, n]) => { const c = l.filter(x => x.st.pend[k]).length; return c ? `${c} ${n.toLowerCase()}` : ''; }).filter(Boolean).join(' · ');
+async function verPedidos() {
+  if (!PSELECTOR) { PSELECTOR = true; selectorGrupos('pgrupos', OPC_PED, PGRUPOS, (que) => { if (que !== 'abrir') PABIERTOS.clear(); else abrirTodo(PLISTA, PGRUPOS.map(nivelPed), PABIERTOS); verPedidos(); }); }
+  if (!$('ptabla').innerHTML) $('ptabla').innerHTML = '<tr><td class="pequeno">Cargando…</td></tr>';
+  await cargarEstado();
+  const f = $('pfiltro').value;
+  let base = PEDIDOS.filter(p => f === 'todos' ? true : f === 'sinw' ? !p.w : abierto(p));
+  base = buscarPedidos($('pbuscar').value, base).map(p => ({ p, st: estadoPedido(p) }));
+  base.sort((a, b) => (a.p.fecha_entrega || '9').localeCompare(b.p.fecha_entrega || '9'));
+  const listos = base.filter(x => x.st.confOk);
+  $('pkpis').innerHTML = PROCESOS.map(([k, n]) => { const l = base.filter(x => x.st.pend[k]); const ya = l.filter(x => x.st.pend[k].listo).length;
+    return `<button class="proc ${PPROC === k ? 'activo' : ''}" data-proc="${k}"><small>${n}</small><b>${fmt(l.length)}</b><small>pedidos · ${fmt(sumaL(l, x => x.st.pend[k].u))} u</small><small>${fmt(ya)} ya pueden entrar</small><span class="ver">${PPROC === k ? 'Mostrando estos · tocar para quitar' : 'Ver estos pedidos'}</span></button>`; }).join('') +
+    `<button class="proc ${PPROC === 'listo' ? 'activo' : ''}" data-proc="listo"><small>Confección terminada</small><b>${fmt(listos.length)}</b><small>pedidos · ${fmt(sumaL(listos, x => Number(x.p.cantidad)))} u</small><small>según lo registrado en módulos</small><span class="ver">${PPROC === 'listo' ? 'Mostrando estos · tocar para quitar' : 'Ver estos pedidos'}</span></button>`;
+  $('pkpis').querySelectorAll('[data-proc]').forEach(b => b.onclick = async () => { PPROC = PPROC === b.dataset.proc ? '' : b.dataset.proc; $('plistos').checked = false; PABIERTOS.clear(); await verPedidos(); $('ptarjeta').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  let lista = PPROC === 'listo' ? listos : PPROC ? base.filter(x => x.st.pend[PPROC]) : base;
+  $('plistoscaja').style.display = PPROC && PPROC !== 'listo' ? 'flex' : 'none';
+  if (PPROC && PPROC !== 'listo' && $('plistos').checked) lista = lista.filter(x => x.st.pend[PPROC].listo);
+  PLISTA = lista;
+  const niveles = PGRUPOS.map(nivelPed);
+  const cab = '<tr><th></th><th>W</th><th>Estilo y categoría</th><th>Cliente</th><th class="n">Cantidad</th><th>Entrega</th><th class="n">Falta cortar</th><th>Confección</th><th>Avance por proceso</th></tr>';
+  const celdas = (et, l) => `<td colspan="4">${et}</td><td class="n">${fmt(sumaL(l, x => Number(x.p.cantidad)))}</td><td></td><td class="n">${fmt(sumaL(l, x => x.st.faltaCortar))}</td><td><span class="pequeno">faltan ${fmt(sumaL(l, x => x.st.faltaConf))}</span></td><td><span class="pequeno">${esc(resumenProc(l))}</span></td>`;
+  const fotos = [];
+  const op = { cols: 9, max: 300, abiertos: PABIERTOS, grupo: celdas, hoja: (x) => { fotos.push(x.p.foto_path); return ''; } };
+  filasAgrupadas(lista, niveles, op);
+  await urlsFotos(fotos);
+  op.hoja = (x) => filaPedido(x.p, x.st);
+  const total = `<tr class="total">${celdas(`Total · ${fmt(lista.length)} pedidos`, lista)}</tr>`;
+  const nombreProc = PPROC === 'listo' ? 'con confección terminada' : PPROC ? (PROCESOS.find(x => x[0] === PPROC) || [])[1].toLowerCase() : '';
+  $('pcuenta').textContent = `${fmt(lista.length)} pedidos${nombreProc ? ' ' + nombreProc : ''}.${niveles.length ? ' Toca un grupo para abrirlo.' : lista.length > 300 ? ' Se muestran 300; agrupa o usa el buscador.' : ''}`;
+  $('ptabla').innerHTML = cab + (lista.length ? total + filasAgrupadas(lista, niveles, op) : '<tr><td colspan="9">Nada que mostrar.</td></tr>');
+  $('ptabla').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
+  activarGrupos($('ptabla'), PABIERTOS, verPedidos);
+}
+$('pbuscar').oninput = () => { PABIERTOS.clear(); verPedidos(); }; $('pfiltro').onchange = verPedidos; $('plistos').onchange = verPedidos;
 async function detallePedido(id) {
   const p = PEDIDOS.find(x => x.task_id === id);
   const [{ data: ots }, { data: rutas }, { data: regs }] = await Promise.all([
@@ -799,8 +983,9 @@ async function detallePedido(id) {
 
 // ---------- SAM ----------
 function gruposSAM() { return [...new Set(CENTROS.filter(c => c.medir && c.activo).map(c => c.grupo_sam || c.nombre))]; }
+const SELSAM = new Set(); let LISTA_SAM = [];
 async function verSAM() {
-  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value;
+  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value, cat = $('scat').value;
   const base = f === 'todos' ? PEDIDOS : PEDIDOS.filter(abierto);
   const estilos = {};
   for (const p of base) {
@@ -810,45 +995,71 @@ async function verSAM() {
     if (!e.foto && p.foto_path) e.foto = p.foto_path; e.u += Number(p.cantidad) || 0; e.n++;
   }
   const sl = $('slinea'); if (sl.options.length <= 1) { const ls = [...new Set(PEDIDOS.map(p => p.categoria_padre).filter(Boolean))].sort(); sl.innerHTML = '<option value="">Todas</option>' + ls.map(l => `<option>${esc(l)}</option>`).join(''); sl.value = lin; }
-  let lista = Object.values(estilos).filter(e => !t || [e.estilo, ...e.ws, ...e.clientes, ...e.lineas].some(x => x && String(x).toLowerCase().includes(t)));
+  const sc = $('scat'); if (sc.options.length <= 1) { const cs = [...new Set(PEDIDOS.map(p => p.categoria).filter(Boolean))].sort(); sc.innerHTML = '<option value="">Todas</option>' + cs.map(l => `<option>${esc(l)}</option>`).join(''); sc.value = cat; }
+  const sg = $('smgrupo'); if (!sg.options.length) sg.innerHTML = grupos.map(g => `<option value="${esc(g)}">SAM de ${esc(nombreGrupo(g))}</option>`).join('');
+  let lista = Object.values(estilos).filter(e => !t || [e.estilo, ...e.ws, ...e.clientes, ...e.lineas, ...e.cats].some(x => x && String(x).toLowerCase().includes(t)));
   if (lin) lista = lista.filter(e => e.lineas.has(lin));
+  if (cat) lista = lista.filter(e => e.cats.has(cat));
   const clave = ['CORTE', 'CONFECCION', 'EMPAQUE'].filter(g => grupos.includes(g));
   if (f === 'falta') lista = lista.filter(e => clave.some(g => !SAM[e.estilo + '|' + g]));
   lista.sort((a, b) => b.u - a.u);
+  LISTA_SAM = lista;
   const vista = lista.slice(0, 120);
   await urlsFotos(vista.map(e => e.foto));
-  $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador' : ''}.`;
+  $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador. La edición masiva sí toma todos los del filtro' : ''}.`;
+  textoSel();
   $('sgrid').innerHTML = vista.map(e => {
     const falta = clave.filter(g => !SAM[e.estilo + '|' + g]).length;
-    return `<div class="samcard ${falta ? 'falta' : ''}">
-      <div class="samtop">${imgFoto(e.foto, 'fotosam')}<div>
+    return `<div class="samcard ${falta ? 'falta' : ''} ${SELSAM.has(e.estilo) ? 'elegida' : ''}">
+      <div class="samtop">${imgFoto(e.foto, 'fotosam')}<div style="flex:1;min-width:0">
         <div class="samest">Estilo ${esc(e.estilo)}</div>
         <div class="pequeno">${esc([...e.lineas].join(', '))}${e.cats.size ? ' · ' + esc([...e.cats].join(', ')) : ''}</div>
         <div class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}${e.clientes.size > 2 ? ` y ${e.clientes.size - 2} más` : ''}</div>
         <div class="samws">${e.ws.slice(0, 4).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 4 ? `<span class="pequeno">+${e.ws.length - 4}</span>` : ''}</div>
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
-      </div></div>
-      <div class="samins">${grupos.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(g.charAt(0) + g.slice(1).toLowerCase())}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"></label>`).join('')}</div>
+      </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
+      <div class="samins">${grupos.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"><span class="estsam"></span></label>`).join('')}</div>
     </div>`;
   }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
+  $('sgrid').querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? SELSAM.add(c.dataset.sel) : SELSAM.delete(c.dataset.sel); c.closest('.samcard').classList.toggle('elegida', c.checked); textoSel(); });
   $('sgrid').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
-    const v = parseFloat(i.value); const k = i.dataset.e + '|' + i.dataset.g;
-    if (!(v > 0)) { i.value = SAM[k] ?? ''; return; }
+    const v = parseFloat(i.value); const k = i.dataset.e + '|' + i.dataset.g; const est = i.nextElementSibling;
+    if (!(v > 0)) { i.value = SAM[k] ?? ''; est.className = 'estsam err'; est.textContent = 'Pon un número mayor que 0'; return; }
+    est.className = 'estsam'; est.textContent = 'Guardando…';
     const { error } = await sb.from('sam').upsert({ estilo: i.dataset.e, centro: i.dataset.g, sam: v, actualizado: new Date().toISOString(), por: YO.id });
-    if (error) { alert(error.message); return; }
-    SAM[k] = v; i.classList.add('guardado'); i.parentElement.classList.remove('vacio');
+    if (error) { est.className = 'estsam err'; est.textContent = 'No se guardó'; aviso('No se guardó el SAM: ' + esc(error.message), true); return; }
+    SAM[k] = v; i.parentElement.classList.remove('vacio'); est.textContent = '✓ Guardado ' + horaCorta();
+    aviso(`✓ SAM guardado: estilo ${esc(i.dataset.e)}, ${esc(nombreGrupo(i.dataset.g))} ${fmt(v, 2)} min`);
   });
 }
-$('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM; $('slinea').onchange = verSAM;
+function textoSel() { $('ssel').textContent = SELSAM.size ? `${fmt(SELSAM.size)} estilos elegidos.` : 'Marca los estilos en sus tarjetas, o elige todos los del filtro.'; }
+$('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM; $('slinea').onchange = verSAM; $('scat').onchange = verSAM;
+$('stodos').onclick = () => { LISTA_SAM.forEach(e => SELSAM.add(e.estilo)); verSAM(); };
+$('sninguno').onclick = () => { SELSAM.clear(); verSAM(); };
+$('smaplicar').onclick = async () => {
+  const g = $('smgrupo').value, v = parseFloat($('smvalor').value);
+  if (!SELSAM.size) return aviso('Primero elige los estilos: márcalos en sus tarjetas o usa Elegir todos los del filtro.', true);
+  if (!(v > 0)) return aviso('Pon el SAM en minutos.', true);
+  let est = [...SELSAM]; if ($('smsolo').checked) est = est.filter(e => !SAM[e + '|' + g]);
+  if (!est.length) return aviso('Todos los estilos elegidos ya tienen ese SAM. Quita «Solo donde falta» si quieres reemplazarlos.', true);
+  if (!confirm(`¿Poner ${v} min como SAM de ${nombreGrupo(g)} a ${est.length} estilos?`)) return;
+  const ahora = new Date().toISOString();
+  try {
+    await enLotes(est.map(e => ({ estilo: e, centro: g, sam: v, actualizado: ahora, por: YO.id })), 500, async lote => { const { error } = await sb.from('sam').upsert(lote); if (error) throw error; });
+  } catch (e) { return aviso('No se guardó: ' + esc(e.message), true); }
+  est.forEach(e => SAM[e + '|' + g] = v); SELSAM.clear(); $('smvalor').value = '';
+  aviso(`✓ Guardado: SAM de ${esc(nombreGrupo(g))} en ${fmt(est.length)} estilos`); verSAM();
+};
 
 // ---------- Cargas ----------
 function leerCSV(archivo) {
   return new Promise((ok, mal) => Papa.parse(archivo, { header: true, skipEmptyLines: true, complete: r => ok({ filas: r.data, cabecera: r.meta.fields }), error: mal }));
 }
 async function nuevaCarga(tipo, archivo, datos) {
-  const { data, error } = await sb.from('cargas').insert({ tipo, archivo, ...datos }).select('id').single();
+  const { data, error } = await sb.from('cargas').insert({ tipo, archivo, detalle: { estado: 'cargando' }, ...datos }).select('id').single();
   if (error) throw error; return data.id;
 }
+async function cerrarCarga(id, detalle) { if (id) await sb.from('cargas').update({ detalle }).eq('id', id); }
 async function enLotes(lista, n, fn, avance) {
   for (let i = 0; i < lista.length; i += n) { await fn(lista.slice(i, i + n)); if (avance) avance(Math.min(i + n, lista.length), lista.length); }
 }
@@ -864,14 +1075,14 @@ function achicar(b64, max = 500) {
   });
 }
 $('ctareas').onchange = async (ev) => {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     msg('ctareas_msg', 'aviso', 'Leyendo el archivo…');
     const { filas, cabecera } = await leerCSV(f);
     const r = Logica.leerTareas(filas, cabecera);
     const existentes = new Map(PEDIDOS.map(p => [p.task_id, p]));
     const nuevas = r.pedidos.filter(p => !existentes.has(p.task_id)).length;
-    const carga = await nuevaCarga('tareas', f.name, { filas: r.pedidos.length, nuevas, actualizadas: r.pedidos.length - nuevas });
+    carga = await nuevaCarga('tareas', f.name, { filas: r.pedidos.length, nuevas, actualizadas: r.pedidos.length - nuevas });
     const ahora = new Date().toISOString();
     await enLotes(r.pedidos.map(p => ({ ...p, carga_id: carga, actualizado: ahora })), 200, async lote => { const { error } = await sb.from('pedidos').upsert(lote, { onConflict: 'task_id' }); if (error) throw error; }, (a, t) => barra('ctareas_msg', 'Guardando pedidos', a, t));
     let subidas = 0, fallidas = 0;
@@ -886,12 +1097,13 @@ $('ctareas').onchange = async (ev) => {
       } catch (e) { fallidas++; }
       if (i % 5 === 0 || i === ids.length - 1) barra('ctareas_msg', 'Guardando fotos', i + 1, ids.length);
     }
-    await sb.from('cargas').update({ detalle: { columnas: r.columnas, fotos: subidas, fotos_fallidas: fallidas, avisos: r.avisos.slice(0, 50) } }).eq('id', carga);
+    await sb.from('cargas').update({ detalle: { estado: 'completa', columnas: r.columnas, fotos: subidas, fotos_fallidas: fallidas, avisos: r.avisos.slice(0, 50) } }).eq('id', carga);
     await cargarBase();
     await armarRutas(); ESTADO = null;
     const conW = r.pedidos.filter(p => p.w).length;
     msg('ctareas_msg', 'ok', `Listo: ${r.pedidos.length} tareas (${nuevas} nuevas, ${r.pedidos.length - nuevas} actualizadas), ${conW} con W. Fotos guardadas: ${subidas}${fallidas ? `, ${fallidas} no se pudieron leer` : ''}.${r.columnas.includes('tecnica') ? '' : ' El archivo no trae Técnica.'}${Object.keys(r.fotos).length ? '' : ' El archivo no trae fotos.'}${r.avisos.length ? ' Avisos: ' + esc(r.avisos.slice(0, 5).join('; ')) : ''}`);
-  } catch (e) { msg('ctareas_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+    aviso(`✓ Tareas cargadas: ${fmt(r.pedidos.length)} (${fmt(nuevas)} nuevas)`);
+  } catch (e) { msg('ctareas_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de tareas', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
 async function armarRutas() {
@@ -902,7 +1114,7 @@ async function armarRutas() {
   await enLotes(rutas, 500, async lote => { const { error } = await sb.from('rutas').upsert(lote, { onConflict: 'task_id,centro', ignoreDuplicates: true }); if (error) throw error; });
 }
 $('cots').onchange = async (ev) => {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     msg('cots_msg', 'aviso', 'Leyendo el archivo…');
     const { filas, cabecera } = await leerCSV(f);
@@ -915,118 +1127,190 @@ $('cots').onchange = async (ev) => {
     const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
     const ws = [...new Set(ots.map(o => o.w))];
     const sinPedido = ws.filter(w => !porW.has(w));
-    const carga = await nuevaCarga('ots', f.name, { filas: ots.length, omitidas: bodegas.length });
+    carga = await nuevaCarga('ots', f.name, { filas: ots.length, omitidas: bodegas.length });
     await enLotes(ws, 200, async lote => { const { error } = await sb.rpc('reemplazar_ots', { p_ws: lote }); if (error) throw error; });
     await enLotes(ots.map(o => ({ ...o, carga_id: carga })), 500, async lote => { const { error } = await sb.from('ots').insert(lote); if (error) throw error; }, (a, t) => barra('cots_msg', 'Guardando órdenes de trabajo', a, t));
     await cargarBase();
     await armarRutas();
     ESTADO = null;
-    await sb.from('cargas').update({ detalle: { w: ws.length, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
+    await sb.from('cargas').update({ detalle: { estado: 'completa', w: ws.length, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
     msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W. Bodegas omitidas: ${fmt(bodegas.length)}. W sin tarea cargada: ${sinPedido.length}${sinPedido.length ? ' (quedan guardadas aparte; se enlazan cuando subas sus tareas)' : ''}.${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
-  } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+    aviso(`✓ Órdenes de trabajo cargadas: ${fmt(ots.length)} de ${fmt(ws.length)} W`);
+  } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de órdenes de trabajo', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
 $('csam').onchange = async (ev) => {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     const { filas, cabecera } = await leerCSV(f);
     const lista = Logica.leerSAM(filas, cabecera).map(s => ({ ...s, actualizado: new Date().toISOString(), por: YO.id }));
-    await nuevaCarga('sam', f.name, { filas: lista.length });
+    if (!lista.length) throw new Error('no encontré filas con estilo, centro y sam.');
+    carga = await nuevaCarga('sam', f.name, { filas: lista.length });
     await enLotes(lista, 500, async lote => { const { error } = await sb.from('sam').upsert(lote); if (error) throw error; });
+    await cerrarCarga(carga, { estado: 'completa' });
     await cargarBase();
-    msg('csam_msg', 'ok', `Listo: ${lista.length} SAM guardados.`);
-  } catch (e) { msg('csam_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+    msg('csam_msg', 'ok', `Listo: ${lista.length} SAM guardados.`); aviso(`✓ SAM cargados: ${fmt(lista.length)}`);
+  } catch (e) { msg('csam_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de SAM', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
 $('cplan').onchange = async (ev) => {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     const { filas, cabecera } = await leerCSV(f);
     const lista = Logica.leerPlan(filas, cabecera);
+    if (!lista.length) throw new Error('no encontré filas con fecha, centro y unidades.');
     const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
     const fechas = [...new Set(lista.map(p => p.fecha))];
-    const carga = await nuevaCarga('plan', f.name, { filas: lista.length });
-    await sb.rpc('reemplazar_plan', { p_fechas: fechas });
+    carga = await nuevaCarga('plan', f.name, { filas: lista.length });
+    { const { error } = await sb.rpc('reemplazar_plan', { p_fechas: fechas }); if (error) throw error; }
     await enLotes(lista.map(p => ({ fecha: p.fecha, centro: p.centro, task_id: p.w && porW.get(p.w)?.task_id || null, estilo: p.estilo || (p.w && porW.get(p.w)?.estilo) || null, unidades: p.unidades, carga_id: carga })), 500, async lote => { const { error } = await sb.from('plan').insert(lote); if (error) throw error; });
-    msg('cplan_msg', 'ok', `Listo: plan de ${fechas.length} días, ${lista.length} filas.`);
-  } catch (e) { msg('cplan_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+    await cerrarCarga(carga, { estado: 'completa', dias: fechas.length });
+    msg('cplan_msg', 'ok', `Listo: plan de ${fechas.length} días, ${lista.length} filas.`); aviso(`✓ Plan cargado: ${fechas.length} días`);
+  } catch (e) { msg('cplan_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el plan', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
 $('cmetas').onchange = async (ev) => {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     const { filas, cabecera } = await leerCSV(f);
     const lista = Logica.leerMetas(filas, cabecera);
     if (!lista.length) throw new Error('no encontré filas con fecha, módulo y meta.');
     const desconocidos = [...new Set(lista.map(m => m.centro))].filter(c => !CENTROS.some(x => x.nombre === c));
-    const carga = await nuevaCarga('metas', f.name, { filas: lista.length });
+    carga = await nuevaCarga('metas', f.name, { filas: lista.length });
     const ahora = new Date().toISOString();
-    await enLotes(lista.map(m => ({ ...m, carga_id: carga, por: YO.id, actualizado: ahora })), 500, async lote => { const { error } = await sb.from('metas').upsert(lote, { onConflict: 'fecha,centro' }); if (error) throw error; });
+    await enLotes(lista.map(m => ({ ...m, carga_id: carga, por: YO.id, actualizado: ahora })), 500, async lote => { const { error } = await sb.from('metas').upsert(lote, { onConflict: 'fecha,centro,periodo' }); if (error) throw error; });
+    await cerrarCarga(carga, { estado: 'completa' });
+    const tipos = { dia: 'diarias', semana: 'semanales', mes: 'mensuales' }; const cuenta = {}; lista.forEach(m => cuenta[m.periodo] = (cuenta[m.periodo] || 0) + 1);
     const fechas = lista.map(m => m.fecha).sort();
-    msg('cmetas_msg', 'ok', `Listo: ${lista.length} metas, del ${fechas[0]} al ${fechas[fechas.length - 1]}.${desconocidos.length ? ' Ojo, estos módulos no existen en la lista de centros: ' + esc(desconocidos.join(', ')) + '.' : ''}`);
-  } catch (e) { msg('cmetas_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+    msg('cmetas_msg', 'ok', `Listo: ${lista.length} metas (${Object.entries(cuenta).map(([k, n]) => n + ' ' + tipos[k]).join(', ')}), del ${fechas[0]} al ${fechas[fechas.length - 1]}.${desconocidos.length ? ' Ojo, estos centros no existen en la lista: ' + esc(desconocidos.join(', ')) + '.' : ''}`);
+    aviso(`✓ Metas cargadas: ${fmt(lista.length)}`);
+  } catch (e) { msg('cmetas_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargaron las metas', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
+const ESTADO_CARGA = (c) => { const e = c.detalle && c.detalle.estado; return e === 'error' ? '<span class="ch bad">Falló</span>' : e === 'cargando' ? (Date.now() - new Date(c.en) > 15 * 60000 ? '<span class="ch warn">No terminó</span>' : '<span class="ch nd">Cargando…</span>') : '<span class="ch ok">Completa</span>'; };
 async function verCargas() {
-  const { data } = await sb.from('cargas').select('*').order('en', { ascending: false }).limit(15);
-  const tipo = { tareas: 'Tareas', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos', metas: 'Metas' };
-  $('ctabla').innerHTML = '<tr><th>Cuándo</th><th>Qué</th><th>Archivo</th><th class="n">Filas</th><th class="n">Nuevas</th><th class="n">Omitidas</th></tr>' +
-    (data || []).map(c => `<tr><td>${new Date(c.en).toLocaleString('es-EC')}</td><td>${tipo[c.tipo]}</td><td>${esc(c.archivo)}</td><td class="n">${fmt(c.filas)}</td><td class="n">${fmt(c.nuevas)}</td><td class="n">${fmt(c.omitidas)}</td></tr>`).join('');
+  const tipo = { tareas: 'Tareas (pedidos)', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos', metas: 'Metas' };
+  const cuenta = (t) => sb.from(t).select('*', { count: 'exact', head: true });
+  const [{ data }, ...ns] = await Promise.all([sb.from('cargas').select('*').order('en', { ascending: false }).limit(60), cuenta('pedidos'), cuenta('ots'), cuenta('sam'), cuenta('plan'), cuenta('metas')]);
+  const ult = {}; for (const c of data || []) if (!ult[c.tipo]) ult[c.tipo] = c;
+  const cuando = (c) => new Date(c.en).toLocaleString('es-EC', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('cestado').innerHTML = [['tareas', 'Pedidos guardados', ns[0]], ['ots', 'Órdenes de trabajo', ns[1]], ['sam', 'SAM guardados', ns[2]], ['plan', 'Filas de plan', ns[3]], ['metas', 'Metas', ns[4]]].map(([t, n, r]) => {
+    const c = ult[t];
+    return `<div><span class="t">${n}</span><b>${fmt(r.count || 0)}</b><small>${c ? `Última carga: ${cuando(c)}<br>${esc(c.archivo)} · ${fmt(c.filas)} filas` : 'Todavía no se ha cargado un archivo'}</small>${c ? `<div style="margin-top:6px">${ESTADO_CARGA(c)}</div>` : ''}</div>`;
+  }).join('');
+  $('ctabla').innerHTML = '<tr><th>Cuándo</th><th>Qué</th><th>Archivo</th><th class="n">Filas</th><th class="n">Nuevas</th><th class="n">Omitidas</th><th>Resultado</th></tr>' +
+    (data || []).slice(0, 20).map(c => `<tr><td>${new Date(c.en).toLocaleString('es-EC')}</td><td>${tipo[c.tipo] || esc(c.tipo)}</td><td>${esc(c.archivo)}</td><td class="n">${fmt(c.filas)}</td><td class="n">${fmt(c.nuevas)}</td><td class="n">${fmt(c.omitidas)}</td><td>${ESTADO_CARGA(c)}${c.detalle && c.detalle.error ? `<br><span class="pequeno">${esc(c.detalle.error)}</span>` : ''}</td></tr>`).join('');
 }
 
 // ---------- Reportes ----------
-let ULTIMOS = [];
+let ULTIMOS = []; const EGRUPOS = ['area', 'centro']; const EABIERTOS = new Set(); let EDET = null; let ESEL = false;
+const OPC_REP = { periodo: 'Período (según Ver por)', area: 'Área', centro: 'Centro', linea: 'Línea de prenda', categoria: 'Categoría', cliente: 'Cliente', estilo: 'Estilo', w: 'W' };
+const PROC_AREA = { cortar: 'Corte', estampar: 'Estampado', bordar: 'Bordado', confeccionar: 'Confección', empacar: 'Empaque' };
+function rangoRapido(r) {
+  const h = hoy(), sem = Logica.inicioPeriodo(h, 'semana'), mes = Logica.inicioPeriodo(h, 'mes');
+  if (r === 'hoy') return [h, h, 'dia'];
+  if (r === 'ayer') { const a = sumarDias(h, -1); return [a, a, 'dia']; }
+  if (r === 'semana') return [sem, h, 'dia'];
+  if (r === 'semanap') { const i = sumarDias(sem, -7); return [i, sumarDias(i, 6), 'dia']; }
+  if (r === 'mes') return [mes, h, 'semana'];
+  const i = Logica.inicioPeriodo(sumarDias(mes, -1), 'mes'); return [i, Logica.finPeriodo(i, 'mes'), 'semana'];
+}
+const marcarRapido = (r) => $('erapidos').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.r === r));
 async function verReportes() {
-  if (!$('edesde').value) { const d = new Date(Date.now() - 5 * 3600e3); $('ehasta').value = d.toISOString().slice(0, 10); d.setDate(d.getDate() - 6); $('edesde').value = d.toISOString().slice(0, 10); }
-  const ec = $('ecentro'); if (ec.options.length <= 2) CENTROS.filter(c => c.medir).forEach(c => ec.insertAdjacentHTML('beforeend', `<option>${esc(c.nombre)}</option>`));
-  const desde = $('edesde').value, hasta = $('ehasta').value, cen = $('ecentro').value;
-  let regs = await traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta));
-  let plan = await traerTodo('plan', '*', q => q.gte('fecha', desde).lte('fecha', hasta));
-  const pasa = (c) => !cen || (cen === '__modulos' ? (CENTROS.find(x => x.nombre === c) || {}).es_modulo : c === cen);
+  if (!$('edesde').value) { const [a, b, e] = rangoRapido('semana'); $('edesde').value = a; $('ehasta').value = b; $('eescala').value = e; marcarRapido('semana'); }
+  const ea = $('earea'); if (ea.options.length <= 1) AREAS.filter(a => CENTROS.some(c => c.medir && areaDe(c.nombre) === a)).forEach(a => ea.insertAdjacentHTML('beforeend', `<option>${esc(a)}</option>`));
+  const area = ea.value; const ec = $('ecentro'); const cv = ec.value;
+  ec.innerHTML = '<option value="">Todos</option>' + CENTROS.filter(c => c.medir && (!area || areaDe(c.nombre) === area)).map(c => `<option value="${esc(c.nombre)}">${esc(nombreCentro(c.nombre))}</option>`).join('');
+  ec.value = [...ec.options].some(o => o.value === cv) ? cv : '';
+  if (!ESEL) { ESEL = true; selectorGrupos('egrupos', OPC_REP, EGRUPOS, (que) => { if (que !== 'abrir') EABIERTOS.clear(); else if (EDET) abrirTodo(EDET.lista, EDET.niveles(), EABIERTOS); pintarDetalle(); }); }
+  const desde = $('edesde').value, hasta = $('ehasta').value, cen = ec.value, escala = $('eescala').value, h = hoy();
+  $('ekpis').innerHTML = '<div class="kpi"><small>Cargando…</small></div>';
+  const pasa = (c) => (!area || areaDe(c) === area) && (!cen || c === cen);
+  let [regs, plan, metas] = await Promise.all([
+    traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
+    traerTodo('plan', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
+    traerTodo('metas', '*', q => q.gte('fecha', sumarDias(desde, -31)).lte('fecha', hasta))
+  ]);
   regs = regs.filter(r => pasa(r.centro)); plan = plan.filter(p => pasa(p.centro)); ULTIMOS = regs;
+  metas = metas.filter(m => pasa(m.centro) && m.unidades > 0).map(m => ({ ...m, periodo: m.periodo || 'dia', fin: Logica.finPeriodo(m.fecha, m.periodo || 'dia') })).filter(m => m.fin >= desde);
+  let regsMeta = [];
+  if (metas.length) {
+    const ini = metas.reduce((a, m) => m.fecha < a ? m.fecha : a, desde), fin = metas.reduce((a, m) => m.fin > a ? m.fin : a, hasta);
+    regsMeta = await traerTodo('registros', 'fecha,centro,unidades', q => q.eq('anulado', false).gte('fecha', ini).lte('fecha', fin));
+  }
+  const cumpl = metas.map(m => { const real = regsMeta.filter(r => r.centro === m.centro && r.fecha >= m.fecha && r.fecha <= m.fin).reduce((a, r) => a + (r.unidades || 0), 0); return { ...m, real, enCurso: m.fin >= h && real < m.unidades }; });
   const [tot] = Logica.resumir(regs, plan, () => 'total');
   const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0 };
-  let metas = await traerTodo('metas', '*', q => q.gte('fecha', desde).lte('fecha', hasta));
-  metas = metas.filter(m => pasa(m.centro));
-  const realDia = {}; for (const r of regs) { const k = r.fecha + '|' + r.centro; realDia[k] = (realDia[k] || 0) + (r.unidades || 0); }
-  const cumpl = metas.filter(m => m.unidades > 0).map(m => ({ ...m, real: realDia[m.fecha + '|' + m.centro] || 0 }));
-  const dCumple = cumpl.filter(m => m.real >= m.unidades).length;
+  const cerradas = cumpl.filter(m => !m.enCurso); const dCumple = cerradas.filter(m => m.real >= m.unidades).length;
   const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
-  const fc = cumpl.length ? dCumple / cumpl.length : null;
+  const fc = cerradas.length ? dCumple / cerradas.length : null;
   $('ekpis').innerHTML = `
     <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small>${chipKpi(t.eficiencia)}</div>
     <div class="kpi${kc(t.eficacia, 1, 0.9)}"><small>Eficacia</small><b class="${t.eficacia == null ? '' : tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small>${chipKpi(t.eficacia, 1, 0.9, ['Cumplió', 'Cerca del plan', 'Bajo el plan'])}</div>
     <div class="kpi"><small>Unidades buenas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
-    <div class="kpi${kc(fc, 0.8, 0.5)}"><small>Cumplimiento de meta</small><b class="${fc == null ? '' : fc >= 0.8 ? 'bueno' : fc >= 0.5 ? 'medio' : 'malo'}">${fc == null ? '—' : pct(fc)}</b><small>${cumpl.length ? `${dCumple} de ${cumpl.length} días-módulo llegaron a la meta` : 'Sin metas cargadas en el período'}</small>${chipKpi(fc, 0.8, 0.5, ['Cumplen', 'A medias', 'No cumplen'])}</div>
+    <div class="kpi${kc(fc, 0.8, 0.5)}"><small>Metas cumplidas</small><b class="${fc == null ? '' : fc >= 0.8 ? 'bueno' : fc >= 0.5 ? 'medio' : 'malo'}">${cerradas.length ? `${dCumple} de ${cerradas.length}` : '—'}</b><small>${cumpl.length ? `${cumpl.length - cerradas.length ? (cumpl.length - cerradas.length) + ' todavía en curso' : 'metas ya cerradas'}` : 'Sin metas en el período'}</small>${chipKpi(fc, 0.8, 0.5, ['Cumplen', 'A medias', 'No cumplen'])}</div>
     <div class="kpi k-warn"><small>Minutos improductivos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>
     <div class="kpi k-nd"><small>Minutos de ausentismo</small><b>${fmt(t.ausentismo)}</b><small>${t.disponibles ? pct(t.ausentismo / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
-  const filaRes = (a, nombre) => `<tr><td>${esc(nombre)}</td><td class="n">${fmt(a.unidades)}</td><td class="n">${fmt(a.plan)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n">${pill(a.eficiencia)}</td><td class="n">${pill(a.eficacia)}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td></tr>`;
-  const cab = (x) => `<tr><th>${x}</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Eficacia</th><th class="n">Min improductivos</th><th class="n">Min ausentismo</th><th class="n">U sin SAM</th></tr>`;
-  const orden = (c) => (CENTROS.find(x => x.nombre === c) || {}).orden || 999;
-  $('ecentros').innerHTML = cab('Centro') + Logica.resumir(regs, plan, x => x.centro).sort((a, b) => orden(a.clave) - orden(b.clave)).map(a => filaRes(a, a.clave)).join('');
+
+  // Resumen de todas las áreas
+  await cargarEstado();
+  const pendArea = {}; for (const p of PEDIDOS.filter(abierto)) { const st = estadoPedido(p); for (const [k, v] of Object.entries(st.pend)) { const a = PROC_AREA[k]; if (!a) continue; const x = pendArea[a] || (pendArea[a] = { n: 0, u: 0 }); x.n++; x.u += v.u; } }
+  const resA = new Map(Logica.resumir(regs, plan, x => areaDe(x.centro)).map(a => [a.clave, a]));
+  const metA = {}; for (const m of cumpl) { const a = metA[areaDe(m.centro)] || (metA[areaDe(m.centro)] = { n: 0, ok: 0, curso: 0 }); a.n++; if (m.real >= m.unidades) a.ok++; else if (m.enCurso) a.curso++; }
+  const areas = AREAS.filter(a => (!area || a === area) && (resA.has(a) || metA[a] || pendArea[a] || CENTROS.some(c => c.medir && areaDe(c.nombre) === a)));
+  $('eareas').innerHTML = '<tr><th>Área</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th class="n">Eficacia</th><th class="n">Metas cumplidas</th><th class="n">Min improductivos</th><th class="n">Min ausentismo</th><th class="n">Pendiente hoy en pedidos</th></tr>' +
+    areas.map(a => { const r = resA.get(a) || {}; const m = metA[a]; const pa = pendArea[a];
+      return `<tr class="clic" data-area="${esc(a)}"><td><b>${esc(a)}</b></td><td class="n">${fmt(r.unidades || 0)}</td><td class="n">${pill(r.eficiencia ?? null)}</td><td class="n">${r.plan ? pill(r.eficacia, 1, 0.9) : '<span class="pequeno">sin plan</span>'}</td><td class="n">${!m ? '<span class="pequeno">sin metas</span>' : m.n === m.curso ? `<span class="pequeno">${m.curso} en curso</span>` : `${m.ok} de ${m.n - m.curso}${m.curso ? ` <span class="pequeno">(+${m.curso} en curso)</span>` : ''}`}</td><td class="n">${fmt(r.perdidos || 0)}</td><td class="n">${fmt(r.ausentismo || 0)}</td><td class="n">${pa ? `${fmt(pa.u)} u <span class="pequeno">en ${fmt(pa.n)} pedidos</span>` : ''}</td></tr>`; }).join('');
+  $('eareas').querySelectorAll('[data-area]').forEach(tr => tr.onclick = () => { $('earea').value = area === tr.dataset.area ? '' : tr.dataset.area; $('ecentro').value = ''; verReportes(); });
+
+  // Detalle agrupado
   const PORID = new Map(PEDIDOS.map(p => [p.task_id, p]));
-  const linea = (r) => (PORID.get(r.task_id) || {}).categoria_padre || r.categoria_padre || 'Sin línea';
-  const porCliente = (r) => r.cliente || 'Sin cliente';
-  const planCon = () => plan.filter(p => p.task_id).map(p => ({ ...p, categoria_padre: (PORID.get(p.task_id) || {}).categoria_padre, cliente: (PORID.get(p.task_id) || {}).cliente }));
-  $('elineas').innerHTML = cab('Línea de prenda') + Logica.resumir(regs, planCon(), linea).sort((a, b) => b.unidades - a.unidades).map(a => filaRes(a, a.clave)).join('');
-  $('eclientes').innerHTML = cab('Cliente') + Logica.resumir(regs, planCon(), porCliente).sort((a, b) => b.unidades - a.unidades).map(a => filaRes(a, a.clave)).join('');
-  const porMod = {}; for (const m of cumpl) { const a = porMod[m.centro] || (porMod[m.centro] = { dias: 0, cumple: 0, meta: 0, real: 0 }); a.dias++; a.meta += m.unidades; a.real += m.real; if (m.real >= m.unidades) a.cumple++; }
-  $('ecumple').innerHTML = '<tr><th>Módulo</th><th class="n">Días con meta</th><th class="n">Días que cumplió</th><th class="n">Meta total</th><th class="n">Real total</th><th class="n">Real / meta</th></tr>' +
-    (Object.entries(porMod).sort((a, b) => orden(a[0]) - orden(b[0])).map(([c, a]) => `<tr><td>${esc(c)}</td><td class="n">${a.dias}</td><td class="n ${tono(a.cumple / a.dias)}">${a.cumple}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n">${pill(a.real / a.meta, 1, 0.95)}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
-  $('ecumpledia').innerHTML = '<tr><th>Fecha</th><th>Módulo</th><th class="n">Meta</th><th class="n">Real</th><th class="n">Diferencia</th><th>Cumplió</th></tr>' +
-    (cumpl.sort((a, b) => a.fecha.localeCompare(b.fecha) || orden(a.centro) - orden(b.centro)).map(m => `<tr><td>${esc(m.fecha)}</td><td>${esc(m.centro)}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td>${m.real >= m.unidades ? '<span class="ch ok">Cumplió</span>' : m.real >= m.unidades * 0.95 ? '<span class="ch warn">Cerca de la meta</span>' : '<span class="ch bad">No cumplió</span>'}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período.</td></tr>');
-  $('edias').innerHTML = cab('Día') + Logica.resumir(regs, plan, x => x.fecha).sort((a, b) => a.clave.localeCompare(b.clave)).map(a => filaRes(a, a.clave)).join('');
+  const de = (x, k) => x[k] || (PORID.get(x.task_id) || {})[k];
+  const linea = (r) => de(r, 'categoria_padre') || 'Sin línea';
+  const lista = regs.concat(plan.map(p => ({ ...p, _plan: true, cliente: de(p, 'cliente'), categoria: de(p, 'categoria'), categoria_padre: de(p, 'categoria_padre'), w: de(p, 'w'), estilo: p.estilo || de(p, 'estilo') })));
+  const niveles = () => EGRUPOS.map(k => ({
+    periodo: { clave: x => Logica.inicioPeriodo(x.fecha, $('eescala').value), etiqueta: v => Logica.nombrePeriodo(v, $('eescala').value), ordenar: (a, b) => a[0].localeCompare(b[0]) },
+    area: { clave: x => areaDe(x.centro), ordenar: (a, b) => ordenArea(a[0]) - ordenArea(b[0]) },
+    centro: { clave: x => x.centro, etiqueta: nombreCentro, ordenar: (a, b) => ordenCentro(a[0]) - ordenCentro(b[0]) },
+    linea: { clave: linea }, categoria: { clave: x => de(x, 'categoria') }, cliente: { clave: x => x.cliente }, estilo: { clave: x => x.estilo }, w: { clave: x => x.w }
+  }[k]));
+  EDET = { lista, niveles };
+  pintarDetalle();
+
+  const orden = ordenCentro;
+  const porMod = {}; for (const m of cumpl) { const a = porMod[m.centro] || (porMod[m.centro] = { n: 0, cumple: 0, curso: 0, meta: 0, real: 0 }); a.n++; a.meta += m.unidades; a.real += m.real; if (m.real >= m.unidades) a.cumple++; else if (m.enCurso) a.curso++; }
+  $('ecumple').innerHTML = '<tr><th>Centro</th><th class="n">Metas</th><th class="n">Cumplidas</th><th class="n">En curso</th><th class="n">Meta total</th><th class="n">Real total</th><th class="n">Real / meta</th></tr>' +
+    (Object.entries(porMod).sort((a, b) => orden(a[0]) - orden(b[0])).map(([c, a]) => `<tr><td>${esc(nombreCentro(c))}</td><td class="n">${a.n}</td><td class="n">${a.cumple}</td><td class="n">${a.curso || ''}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n">${pill(a.real / a.meta, 1, 0.95)}</td></tr>`).join('') || '<tr><td colspan="7">Sin metas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
+  const tipoM = { dia: 'Diaria', semana: 'Semanal', mes: 'Mensual' };
+  $('ecumpledia').innerHTML = '<tr><th>Período</th><th>Centro</th><th class="n">Meta</th><th class="n">Real</th><th class="n">Diferencia</th><th>Estado</th></tr>' +
+    (cumpl.sort((a, b) => a.fecha.localeCompare(b.fecha) || orden(a.centro) - orden(b.centro)).map(m => `<tr><td>${esc(Logica.nombrePeriodo(m.fecha, m.periodo))}<br><span class="pequeno">${tipoM[m.periodo]}</span></td><td>${esc(nombreCentro(m.centro))}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td>${m.real >= m.unidades ? '<span class="ch ok">Cumplió</span>' : m.enCurso ? '<span class="ch nd">En curso</span>' : m.real >= m.unidades * 0.95 ? '<span class="ch warn">Cerca de la meta</span>' : '<span class="ch bad">No cumplió</span>'}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas en el período.</td></tr>');
   const mot = {}; for (const r of regs) if (r.minutos_perdidos) mot[r.motivo_perdida || 'Sin motivo'] = (mot[r.motivo_perdida || 'Sin motivo'] || 0) + r.minutos_perdidos;
   $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos improductivos.</td></tr>');
-  pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCon: planCon() });
-  const todos = await traerTodo('registros', 'task_id,centro,unidades', q => q.eq('anulado', false));
-  const enMod = {}; for (const r of todos) if ((CENTROS.find(c => c.nombre === r.centro) || {}).es_modulo) enMod[r.task_id] = (enMod[r.task_id] || 0) + r.unidades;
-  const peds = PEDIDOS.filter(p => enMod[p.task_id] || (abierto(p) && regs.some(r => r.task_id === p.task_id))).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
-  const h = hoy();
+  const planCon = plan.filter(p => p.task_id).map(p => ({ ...p, categoria_padre: de(p, 'categoria_padre'), cliente: de(p, 'cliente') }));
+  pintarGraficos({ regs, plan, metas: cumpl, cumpl, t, mot, orden, linea, planCon, escala });
+  const enMod = ESTADO.hechas;
+  const peds = PEDIDOS.filter(p => enMod[p.task_id] && regs.some(r => r.task_id === p.task_id)).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
   $('epedidos').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Cliente</th><th>Entrega</th><th class="n">Pedido</th><th class="n">Confeccionadas</th><th class="n">Avance</th><th>Estado</th></tr>' +
-    (peds.map(p => { const u = enMod[p.task_id] || 0; const av = p.cantidad ? u / p.cantidad : null; const tarde = p.fecha_entrega && p.fecha_entrega < h && (av ?? 0) < 1; return `<tr><td>${esc(p.w)}</td><td>${esc(p.estilo)}</td><td>${esc(p.cliente)}</td><td>${esc(p.fecha_entrega || '')}</td><td class="n">${fmt(p.cantidad)}</td><td class="n">${fmt(u)}</td><td class="n">${pct(av)}</td><td>${(av ?? 0) >= 1 ? '<span class="bueno">Completo</span>' : tarde ? '<span class="malo">Atrasado</span>' : 'En curso'}</td></tr>`; }).join('') || '<tr><td colspan="8">Sin registros en módulos.</td></tr>');
+    (peds.map(p => { const u = enMod[p.task_id] || 0; const fin = ESTADO.terminado[p.task_id]; const av = p.cantidad ? u / p.cantidad : null; const tarde = p.fecha_entrega && p.fecha_entrega < h && !fin && (av ?? 0) < 1; return `<tr><td>${esc(p.w)}</td><td>${esc(p.estilo)}</td><td>${esc(p.cliente)}</td><td>${esc(p.fecha_entrega || '')}</td><td class="n">${fmt(p.cantidad)}</td><td class="n">${fmt(u)}</td><td class="n">${pct(av)}</td><td>${fin || (av ?? 0) >= 1 ? '<span class="bueno">Terminado</span>' : tarde ? '<span class="malo">Atrasado</span>' : 'En curso'}</td></tr>`; }).join('') || '<tr><td colspan="8">Sin registros en módulos en el período.</td></tr>');
 }
-$('ever').onclick = verReportes;
+function pintarDetalle() {
+  if (!EDET) return;
+  const { lista } = EDET; const niveles = EDET.niveles();
+  const agg = (l) => Logica.resumir(l.filter(x => !x._plan), l.filter(x => x._plan), () => 'g')[0] || {};
+  const nums = (a) => `<td class="n">${fmt(a.unidades || 0)}</td><td class="n">${a.plan ? fmt(a.plan) : ''}</td><td class="n">${a.plan ? pill(a.eficacia, 1, 0.9) : ''}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n">${pill(a.eficiencia ?? null)}</td><td class="n">${fmt(a.perdidos || 0)}</td><td class="n">${fmt(a.ausentismo || 0)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td>`;
+  const op = { cols: 10, max: 400, abiertos: EABIERTOS, cuenta: l => l.filter(x => !x._plan).length, filtroHoja: x => !x._plan,
+    grupo: (et, l) => `<td>${et}</td>${nums(agg(l))}`,
+    hoja: (r, nivel) => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null;
+      return `<tr><td><span class="sang" style="width:${nivel * 18 + 18}px"></span><span class="pequeno">${esc(Logica.nombrePeriodo(r.fecha, 'dia'))} · ${esc(nombreCentro(r.centro))} · ${esc(r.w || '')} · estilo ${esc(r.estilo || '')} · ${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)} · ${fmt(r.personas, 1)} pers.${r.termino ? ' · terminó' : ''}</span></td><td class="n">${fmt(r.unidades)}</td><td></td><td></td><td class="n">${fmt(r.minutos_producidos)}</td><td class="n">${fmt(r.minutos_disponibles)}</td><td class="n">${pill(e)}</td><td class="n">${fmt(r.minutos_perdidos || 0)}</td><td class="n">${fmt(r.minutos_ausentismo || 0)}</td><td class="n">${r.sam ? '' : '<span class="malo">sin SAM</span>'}</td></tr>`; } };
+  $('edetalle').innerHTML = '<tr><th>Grupo</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Eficacia</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Min improductivos</th><th class="n">Min ausentismo</th><th class="n">U sin SAM</th></tr>' +
+    (lista.length ? `<tr class="total"><td>Total · ${fmt(op.cuenta(lista))} registros</td>${nums(agg(lista))}</tr>` + filasAgrupadas(lista, niveles, op) : '<tr><td colspan="10">Sin registros ni plan en el período.</td></tr>');
+  activarGrupos($('edetalle'), EABIERTOS, pintarDetalle);
+}
+$('erapidos').querySelectorAll('button').forEach(b => b.onclick = () => { const [a, c, e] = rangoRapido(b.dataset.r); $('edesde').value = a; $('ehasta').value = c; $('eescala').value = e; marcarRapido(b.dataset.r); verReportes(); });
+$('edesde').onchange = $('ehasta').onchange = () => { marcarRapido(''); verReportes(); };
+$('earea').onchange = () => { $('ecentro').value = ''; verReportes(); };
+$('ecentro').onchange = verReportes;
+$('eescala').onchange = () => { $('gdiastit').textContent = 'Unidades y eficiencia por ' + { dia: 'día', semana: 'semana', mes: 'mes' }[$('eescala').value]; verReportes(); };
 $('eexcel').onclick = () => {
   const cols = ['fecha', 'centro', 'w', 'estilo', 'cliente', 'hora_inicio', 'hora_fin', 'minutos_pausa', 'personas', 'unidades', 'sam', 'minutos_producidos', 'minutos_disponibles', 'minutos_perdidos', 'motivo_perdida', 'minutos_ausentismo', 'categoria_padre', 'notas'];
   const csv = '﻿' + cols.join(';') + '\n' + ULTIMOS.map(r => cols.map(c => { const v = r[c] ?? ''; return typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';')).join('\n');
@@ -1059,11 +1343,11 @@ function grafico(id, config) {
   config.plugins = [etiquetas];
   GRAF[id] = new Chart($(id), config);
 }
-function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCon }) {
+function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCon, escala = 'dia' }) {
   if (!window.Chart) return;
   Chart.defaults.font.family = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
   Chart.defaults.color = C.navy;
-  const corto = (c) => c.replace('MODULO ', 'M');
+  const corto = (c) => c.replace('MODULO ', 'M').replace('CORTE Y BODEGA', 'CORTE').replace('SERVICIOS Y TERMINADOS', 'SERV. Y TERM.');
   const p1 = (v) => fmt(v, 1) + '%';
   const porCentro = Logica.resumir(regs, plan, x => x.centro).filter(a => a.registros).sort((a, b) => orden(a.clave) - orden(b.clave));
   const metaEf = {}; for (const m of metas) if (m.eficiencia) (metaEf[m.centro] = metaEf[m.centro] || []).push(Number(m.eficiencia));
@@ -1080,9 +1364,11 @@ function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCo
     { type: 'line', label: 'Meta', data: cm.map(c => mm[c].meta), borderColor: C.naranja, backgroundColor: C.naranja, borderWidth: 3, borderDash: [6, 5], pointRadius: 5, showLine: false, pointStyle: 'line', order: 1 }
   ] }, options: { scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
 
-  const dias = Logica.resumir(regs, plan, x => x.fecha).filter(a => a.registros).sort((a, b) => a.clave.localeCompare(b.clave));
-  const metaDia = {}; for (const m of cumpl) metaDia[m.fecha] = (metaDia[m.fecha] || 0) + m.unidades;
-  grafico('gdias', { type: 'bar', data: { labels: dias.map(a => a.clave.slice(8, 10) + '/' + a.clave.slice(5, 7)), datasets: [
+  const dias = Logica.resumir(regs, plan, x => Logica.inicioPeriodo(x.fecha, escala)).filter(a => a.registros).sort((a, b) => a.clave.localeCompare(b.clave));
+  const deTipo = cumpl.some(m => m.periodo === escala) ? cumpl.filter(m => m.periodo === escala) : escala !== 'dia' ? cumpl.filter(m => m.periodo === 'dia') : [];
+  const metaDia = {}; for (const m of deTipo) { const k = Logica.inicioPeriodo(m.fecha, escala); metaDia[k] = (metaDia[k] || 0) + m.unidades; }
+  const etq = (k) => escala === 'dia' ? k.slice(8, 10) + '/' + k.slice(5, 7) : escala === 'semana' ? 'Sem ' + k.slice(8, 10) + '/' + k.slice(5, 7) : Logica.nombrePeriodo(k, 'mes');
+  grafico('gdias', { type: 'bar', data: { labels: dias.map(a => etq(a.clave)), datasets: [
     { type: 'bar', label: 'Unidades', data: dias.map(a => a.unidades), backgroundColor: C.celeste, borderRadius: 6, yAxisID: 'y', order: 3, etiqueta: v => fmt(v) },
     { type: 'line', label: 'Meta de unidades', data: dias.map(a => metaDia[a.clave] ?? null), borderColor: C.naranja, backgroundColor: C.naranja, borderWidth: 3, borderDash: [6, 5], pointRadius: 4, yAxisID: 'y', order: 2 },
     { type: 'line', label: 'Eficiencia', data: dias.map(a => a.eficiencia == null ? null : +(a.eficiencia * 100).toFixed(1)), borderColor: C.navy, backgroundColor: C.navy, borderWidth: 4, pointRadius: 5, tension: .25, yAxisID: 'y2', order: 1 }
@@ -1100,37 +1386,48 @@ function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCo
 
 // ---------- Metas ----------
 const modulos = () => CENTROS.filter(c => c.es_modulo && c.activo !== false);
+const centrosMeta = () => CENTROS.filter(c => c.medir && c.activo !== false).sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || (a.orden || 999) - (b.orden || 999));
 async function verMetas() {
   if (!$('mfecha').value) $('mfecha').value = hoy();
-  const f = $('mfecha').value;
-  const { data, error } = await sb.from('metas').select('*').eq('fecha', f);
+  const per = $('mperiodo').value; const f = Logica.inicioPeriodo($('mfecha').value, per); $('mfecha').value = f;
+  $('mnombre').textContent = { dia: 'Metas diarias · ', semana: 'Metas semanales · ', mes: 'Metas mensuales · ' }[per] + Logica.nombrePeriodo(f, per);
+  const { data, error } = await sb.from('metas').select('*').eq('fecha', f).eq('periodo', per);
   if (error) return msg('mmsg', 'error', 'No se pudieron leer las metas: ' + esc(error.message));
   const m = new Map((data || []).map(x => [x.centro, x]));
-  $('mtabla').innerHTML = '<tr><th>Módulo</th><th class="n">Meta en unidades</th><th class="n">Eficiencia meta (%)</th><th>Nota</th></tr>' + modulos().map(c => { const x = m.get(c.nombre) || {}; return `<tr><td>${esc(c.nombre)}</td><td class="n"><input class="meta" type="number" min="0" data-m="${esc(c.nombre)}" data-c="unidades" value="${x.unidades ?? ''}"></td><td class="n"><input class="meta" type="number" min="0" max="200" step="0.1" data-m="${esc(c.nombre)}" data-c="eficiencia" value="${x.eficiencia ?? ''}"></td><td><input data-m="${esc(c.nombre)}" data-c="nota" value="${esc(x.nota || '')}"></td></tr>`; }).join('');
-  $('mtabla').querySelectorAll('[data-m]').forEach(el => el.onchange = () => guardarMeta(f, el.dataset.m));
+  let area = '';
+  $('mtabla').innerHTML = '<tr><th>Centro</th><th class="n">Meta en unidades</th><th class="n">Eficiencia meta (%)</th><th>Nota</th><th></th></tr>' + centrosMeta().map(c => {
+    const x = m.get(c.nombre) || {}; const a = areaDe(c.nombre); const sub = a !== area ? `<tr class="sub"><td colspan="5">${esc(a)}</td></tr>` : ''; area = a;
+    return `${sub}<tr><td>${esc(nombreCentro(c.nombre))}</td><td class="n"><input class="meta" type="number" min="0" data-m="${esc(c.nombre)}" data-c="unidades" value="${x.unidades ?? ''}"></td><td class="n"><input class="meta" type="number" min="0" max="200" step="0.1" data-m="${esc(c.nombre)}" data-c="eficiencia" value="${x.eficiencia ?? ''}"></td><td><input data-m="${esc(c.nombre)}" data-c="nota" value="${esc(x.nota || '')}"></td><td class="estmeta" data-est="${esc(c.nombre)}">${x.unidades != null ? '✓ Guardada' : ''}</td></tr>`;
+  }).join('');
+  $('mtabla').querySelectorAll('[data-m]').forEach(el => el.onchange = () => guardarMeta(f, per, el.dataset.m));
   $('mmsg').innerHTML = '';
 }
-async function guardarMeta(fecha, centro) {
+async function guardarMeta(fecha, periodo, centro) {
   const v = (c) => $('mtabla').querySelector(`[data-m="${CSS.escape(centro)}"][data-c="${c}"]`).value;
+  const est = $('mtabla').querySelector(`[data-est="${CSS.escape(centro)}"]`);
   const u = v('unidades'), e = v('eficiencia'), nota = v('nota').trim() || null;
   if (u === '' && e === '' && !nota) {
-    const { error } = await sb.from('metas').delete().eq('fecha', fecha).eq('centro', centro);
-    return error ? msg('mmsg', 'error', 'No se borró la meta: ' + esc(error.message)) : msg('mmsg', 'ok', `Meta de ${esc(centro)} quitada.`);
+    const { error } = await sb.from('metas').delete().eq('fecha', fecha).eq('centro', centro).eq('periodo', periodo);
+    if (error) return aviso('No se borró la meta: ' + esc(error.message), true);
+    est.textContent = ''; return aviso(`Meta de ${esc(nombreCentro(centro))} quitada`);
   }
-  if (u === '') return msg('mmsg', 'error', `Pon la meta en unidades de ${esc(centro)}.`);
-  const { error } = await sb.from('metas').upsert({ fecha, centro, unidades: Math.round(+u), eficiencia: e === '' ? null : +e, nota, por: YO.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,centro' });
-  if (error) msg('mmsg', 'error', 'No se guardó: ' + esc(error.message)); else msg('mmsg', 'ok', `Guardada la meta de ${esc(centro)} para el ${esc(fecha)}.`);
+  if (u === '') { est.textContent = 'Falta la meta en unidades'; return; }
+  est.textContent = 'Guardando…';
+  const { error } = await sb.from('metas').upsert({ fecha, periodo, centro, unidades: Math.round(+u), eficiencia: e === '' ? null : +e, nota, por: YO.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,centro,periodo' });
+  if (error) { est.textContent = 'No se guardó'; return aviso('No se guardó la meta: ' + esc(error.message), true); }
+  est.textContent = '✓ Guardado ' + horaCorta();
+  aviso(`✓ Meta guardada: ${esc(nombreCentro(centro))}, ${fmt(+u)} u`);
 }
-$('mfecha').onchange = verMetas;
+$('mfecha').onchange = verMetas; $('mperiodo').onchange = verMetas;
 $('mcopiar').onclick = async () => {
-  const f = $('mfecha').value;
-  const { data } = await sb.from('metas').select('*').lt('fecha', f).order('fecha', { ascending: false }).limit(60);
-  if (!data?.length) return msg('mmsg', 'aviso', 'No hay metas de días anteriores.');
+  const per = $('mperiodo').value, f = $('mfecha').value;
+  const { data } = await sb.from('metas').select('*').eq('periodo', per).lt('fecha', f).order('fecha', { ascending: false }).limit(200);
+  if (!data?.length) return aviso('No hay metas de ese tipo en períodos anteriores.', true);
   const ult = data[0].fecha;
-  const filas = data.filter(x => x.fecha === ult).map(x => ({ fecha: f, centro: x.centro, unidades: x.unidades, eficiencia: x.eficiencia, nota: null, por: YO.id, actualizado: new Date().toISOString() }));
-  const { error } = await sb.from('metas').upsert(filas, { onConflict: 'fecha,centro' });
-  if (error) return msg('mmsg', 'error', 'No se copiaron: ' + esc(error.message));
-  await verMetas(); msg('mmsg', 'ok', `Copiadas ${filas.length} metas del ${esc(ult)}. Cámbialas si este día es distinto.`);
+  const filas = data.filter(x => x.fecha === ult).map(x => ({ fecha: f, periodo: per, centro: x.centro, unidades: x.unidades, eficiencia: x.eficiencia, nota: null, por: YO.id, actualizado: new Date().toISOString() }));
+  const { error } = await sb.from('metas').upsert(filas, { onConflict: 'fecha,centro,periodo' });
+  if (error) return aviso('No se copiaron: ' + esc(error.message), true);
+  await verMetas(); aviso(`✓ Copiadas ${filas.length} metas de ${esc(Logica.nombrePeriodo(ult, per))}. Cámbialas si este período es distinto.`);
 };
 
 // ---------- TV ----------
@@ -1143,50 +1440,48 @@ async function verTV() {
 }
 async function pintarTV() {
   const f = $('tvfecha').value, esHoy = f === hoy();
-  const ahora = new Date(Date.now() - 5 * 3600e3).toISOString().slice(11, 16);
+  const ahora = horaCorta();
   const ritmo = esHoy ? Logica.avanceJornada(ahora) : 1;
   const [regs, { data: metas }] = await Promise.all([
     traerTodo('v_registros', '*', q => q.eq('fecha', f)),
-    sb.from('metas').select('*').eq('fecha', f)
+    sb.from('metas').select('*').eq('fecha', f).eq('periodo', 'dia')
   ]);
   const meta = new Map((metas || []).map(m => [m.centro, m]));
-  $('tvtitulo').textContent = esHoy ? 'Módulos hoy' : 'Módulos el ' + f;
-  $('tvhora').textContent = esHoy ? `Actualizado a las ${ahora}. Debería ir en ${Math.round(ritmo * 100)} % de la jornada.` : 'Día completo.';
+  $('tvtitulo').textContent = esHoy ? 'Confección hoy' : 'Confección el ' + Logica.nombrePeriodo(f, 'dia');
+  $('tvhora').textContent = esHoy ? `Actualizado ${ahora} · a esta hora cada módulo debería llevar el ${Math.round(ritmo * 100)} % de su meta` : 'Día completo';
   let totReal = 0, totMeta = 0, totProd = 0, totDisp = 0;
-  const tarjetas = modulos().map(c => {
+  const tarjetas = modulos().slice().sort((a, b) => (a.orden || 999) - (b.orden || 999)).map(c => {
     const rs = regs.filter(r => r.centro === c.nombre);
     const real = rs.reduce((a, r) => a + (r.unidades || 0), 0);
     const prod = rs.filter(r => r.sam != null).reduce((a, r) => a + Number(r.minutos_producidos || 0), 0);
     const disp = rs.filter(r => r.sam != null).reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
     const ef = disp > 0 ? prod / disp : null;
-    const m = meta.get(c.nombre);
+    const m = meta.get(c.nombre); const mu = m && m.unidades > 0 ? m.unidades : null;
     const ultimo = rs.slice().sort((a, b) => (a.hora_fin || '').localeCompare(b.hora_fin || '')).pop();
     const personas = ultimo ? Number(ultimo.personas) : null;
     totReal += real; totProd += prod; totDisp += disp;
-    let clase = '', estado = 'Sin meta cargada', ctono = 'azult', barra = 0;
-    if (m && m.unidades > 0) {
-      totMeta += m.unidades;
-      const esperado = m.unidades * ritmo;
-      barra = Math.min(100, 100 * real / m.unidades);
-      if (real >= m.unidades) { clase = 'verde'; ctono = 'verdet'; estado = 'Meta cumplida'; }
-      else if (!esHoy) { clase = 'rojo'; ctono = 'rojot'; estado = `Le faltaron ${fmt(m.unidades - real)} u`; }
-      else if (real >= esperado) { clase = 'verde'; ctono = 'verdet'; estado = 'Va al ritmo'; }
-      else if (real >= esperado * 0.9) { clase = 'ambar'; ctono = 'ambart'; estado = `Un poco atrás: debería ir en ${fmt(esperado)}`; }
-      else { clase = 'rojo'; ctono = 'rojot'; estado = `Atrasado: debería ir en ${fmt(esperado)}`; }
+    if (!rs.length && !mu) return '';
+    let cl = '', estado = 'Sin meta', extra = '';
+    if (mu) {
+      totMeta += mu; const esperado = Math.round(mu * ritmo);
+      if (real >= mu) { cl = 'ok'; estado = 'Meta cumplida'; }
+      else if (!esHoy) { cl = real >= mu * 0.95 ? 'warn' : 'bad'; estado = 'No llegó'; extra = `Le faltaron ${fmt(mu - real)} u`; }
+      else if (real >= esperado) { cl = 'ok'; estado = 'Va al ritmo'; extra = `Debería llevar ${fmt(esperado)} u`; }
+      else if (real >= esperado * 0.9) { cl = 'warn'; estado = 'Un poco atrás'; extra = `Debería llevar ${fmt(esperado)} u`; }
+      else { cl = 'bad'; estado = 'Atrasado'; extra = `Debería llevar ${fmt(esperado)} u`; }
     }
-    if (!rs.length && !(m && m.unidades > 0)) return '';
-    const pm = m && m.unidades > 0 ? Math.round(100 * real / m.unidades) : null;
-    const colAn = { verde: '#B5E22A', ambar: '#FFC84A', rojo: '#D62E3F' }[clase] || '#5C74A6';
-    return `<div class="tvm ${clase}"><div class="anillo" style="--p:${Math.min(100, pm ?? 0)};--c:${colAn}"><span>${pm == null ? '—' : pm + '%'}</span></div><h3>${esc(c.nombre.replace('MODULO ', 'M'))}</h3>
-      <div class="grande">${fmt(real)}<small>${m && m.unidades > 0 ? ' de ' + fmt(m.unidades) : ' u'}</small></div>
-      ${m && m.unidades > 0 ? `<div class="barra"><i style="width:${barra}%"></i></div>` : ''}
-      <div class="ef ${ef == null ? '' : ef >= 0.85 ? 'verdet' : ef >= 0.7 ? 'ambart' : 'rojot'}">Eficiencia ${ef == null ? '—' : pct(ef)}${m && m.eficiencia ? ` <span class="linea">(meta ${fmt(m.eficiencia, 1)} %)</span>` : ''}</div>
-      <div class="linea">${personas ? fmt(personas, 1) + ' personas' : 'Sin registros'}${ultimo ? ' · ' + esc(ultimo.estilo || '') : ''}</div>
-      <div class="estado"><span class="ch ${{ verde: 'ok', ambar: 'warn', rojo: 'bad' }[clase] || 'nd'}">${estado}</span></div></div>`;
+    const pm = mu ? Math.round(100 * real / mu) : null;
+    const efm = m && m.eficiencia ? fmt(m.eficiencia, 0) + ' %' : '—';
+    return `<div class="tvc ${cl}"><div class="tvh"><span class="tvn">${esc(nombreCentro(c.nombre))}</span><span class="ch ${cl || 'nd'}">${estado}</span></div>
+      <div class="tvnum"><b>${fmt(real)}</b><span>${mu ? 'de ' + fmt(mu) + ' u' : 'unidades'}</span></div>
+      ${mu ? `<div class="tvbar"><div><i style="width:${Math.min(100, pm)}%"></i></div><em>${pm} %</em></div>` : ''}
+      ${extra ? `<div class="pequeno" style="margin-top:4px">${extra}</div>` : ''}
+      <div class="tvdat"><div><small>Eficiencia</small><b>${ef == null ? '—' : pct(ef)}</b></div><div><small>Meta efic.</small><b>${efm}</b></div><div><small>Personas</small><b>${personas ? fmt(personas, 1) : '—'}</b></div></div>
+      <div class="tvpie">${ultimo ? `Último: estilo ${esc(ultimo.estilo || '')}${ultimo.w ? ' · ' + esc(ultimo.w.replace('WH/MO/', 'W ')) : ''}` : 'Sin registros todavía'}</div></div>`;
   }).join('');
-  $('tvgrid').innerHTML = tarjetas || '<p style="font-size:20px">Todavía no hay registros ni metas para este día.</p>';
+  $('tvgrid').innerHTML = tarjetas || '<div class="tarjeta">Todavía no hay registros ni metas para este día.</div>';
   const efTot = totDisp > 0 ? totProd / totDisp : null;
-  $('tvtot').innerHTML = `<div>Unidades confeccionadas<b>${fmt(totReal)}</b></div><div>Meta del día<b>${totMeta ? fmt(totMeta) : '—'}</b></div><div>Eficiencia de la planta<b>${efTot == null ? '—' : pct(efTot)}</b></div><div>Cumplimiento<b>${totMeta ? pct(totReal / totMeta) : '—'}</b></div>`;
+  $('tvtot').innerHTML = `<div>Unidades confeccionadas<b>${fmt(totReal)}</b></div><div>Meta del día<b>${totMeta ? fmt(totMeta) : '—'}</b></div><div>Cumplimiento<b>${totMeta ? pct(totReal / totMeta) : '—'}</b></div><div>Eficiencia de confección<b>${efTot == null ? '—' : pct(efTot)}</b></div>`;
 }
 $('tvfecha').onchange = pintarTV;
 $('tvcompleta').onclick = () => {

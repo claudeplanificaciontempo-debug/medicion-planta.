@@ -135,7 +135,7 @@
   }
   // Metas diarias de Ingeniería: fecha, centro o módulo, meta en unidades, eficiencia meta (opcional)
   function leerMetas(filas, cabecera) {
-    const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo', 'mod', 'mód.'], unidades: ['meta', 'unidades', 'meta unidades', 'cantidad'], eficiencia: ['eficiencia', 'eficiencia meta', 'efic. meta', 'efic meta', '% eficiencia'] });
+    const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo', 'mod', 'mód.'], unidades: ['meta', 'unidades', 'meta unidades', 'cantidad'], eficiencia: ['eficiencia', 'eficiencia meta', 'efic. meta', 'efic meta', '% eficiencia'], periodo: ['periodo', 'período', 'tipo', 'tipo de meta'] });
     if (!mapa.fecha || !mapa.centro || !mapa.unidades) throw new Error('El archivo de metas necesita las columnas fecha, módulo (o centro) y meta.');
     const vistos = new Map();
     for (const f of filas) {
@@ -144,7 +144,9 @@
       if (!d || !centro || u == null) continue;
       let e = mapa.eficiencia ? num(String(f[mapa.eficiencia] || '').replace('%', '')) : null;
       if (e != null && e <= 2) e = e * 100;
-      vistos.set(d + '|' + centro, { fecha: d, centro, unidades: Math.round(u), eficiencia: e > 0 ? Math.round(e * 10) / 10 : null });
+      const per = mapa.periodo ? periodoDe(f[mapa.periodo]) : 'dia';
+      const ini = inicioPeriodo(d, per);
+      vistos.set(ini + '|' + centro + '|' + per, { fecha: ini, centro, periodo: per, unidades: Math.round(u), eficiencia: e > 0 ? Math.round(e * 10) / 10 : null });
     }
     return [...vistos.values()];
   }
@@ -200,6 +202,29 @@
     return (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
   }
   // Agrupa registros (de v_registros) y plan por la clave que se pida
+  // Períodos: día, semana (de lunes a domingo) y mes. Las fechas van como AAAA-MM-DD.
+  function periodoDe(v) { const t = String(v || '').toLowerCase(); return /sem/.test(t) ? 'semana' : /mes|mens/.test(t) ? 'mes' : 'dia'; }
+  function inicioPeriodo(f, periodo) {
+    if (!f) return f;
+    if (periodo === 'mes') return f.slice(0, 7) + '-01';
+    if (periodo === 'semana') { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
+    return f;
+  }
+  function finPeriodo(f, periodo) {
+    const d = new Date(inicioPeriodo(f, periodo) + 'T12:00:00Z');
+    if (periodo === 'mes') { d.setUTCMonth(d.getUTCMonth() + 1); d.setUTCDate(0); }
+    if (periodo === 'semana') d.setUTCDate(d.getUTCDate() + 6);
+    return d.toISOString().slice(0, 10);
+  }
+  const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  function nombrePeriodo(f, periodo) {
+    if (!f) return 'Sin fecha';
+    const dm = (x) => +x.slice(8, 10) + '-' + MESES[+x.slice(5, 7) - 1];
+    if (periodo === 'mes') { const m = MESES[+f.slice(5, 7) - 1]; return m.charAt(0).toUpperCase() + m.slice(1) + ' ' + f.slice(0, 4); }
+    if (periodo === 'semana') return 'Semana del ' + dm(inicioPeriodo(f, 'semana')) + ' al ' + dm(finPeriodo(f, 'semana'));
+    return DIAS[new Date(f + 'T12:00:00Z').getUTCDay()] + ' ' + dm(f);
+  }
   function resumir(registros, plan, clave) {
     const g = {};
     const k = (x) => clave(x);
@@ -208,10 +233,10 @@
       const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0 });
       a.ausentismo += r.minutos_ausentismo || 0;
       a.unidades += r.unidades || 0;
-      a.disponibles += Number(r.minutos_disponibles) || 0;
       a.perdidos += r.minutos_perdidos || 0;
       a.registros += 1;
-      if (r.sam == null) a.sinSam += r.unidades || 0; else a.producidos += Number(r.minutos_producidos) || 0;
+      // la eficiencia solo usa registros con SAM; sin SAM sus unidades quedan aparte en sinSam
+      if (r.sam == null) a.sinSam += r.unidades || 0; else { a.producidos += Number(r.minutos_producidos) || 0; a.disponibles += Number(r.minutos_disponibles) || 0; }
     }
     for (const p of plan || []) {
       const id = k(p);
@@ -224,6 +249,6 @@
     }
     return Object.values(g);
   }
-  const api = { ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir };
+  const api = { ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir, periodoDe, inicioPeriodo, finPeriodo, nombrePeriodo };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Logica = api;
 })(this);
