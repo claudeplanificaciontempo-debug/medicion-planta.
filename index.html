@@ -176,6 +176,36 @@ body.pantalla #s-tv{min-height:100vh}
   #s-cargar.activo>.ancho{grid-column:1/-1}
 }
 @media (min-width:1700px){.graficos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Ajuste 16-dic: barra azul con pestañas, fondo gris claro, menos verde y azul */
+:root{--fondo:#F4F6F9}
+body{background:#F4F6F9}
+header{background:#12295A;border-bottom:0;padding:8px 18px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
+header h1 span{color:#fff}
+nav{gap:4px}
+nav button{background:transparent;color:#C9D3E3;border:0;border-radius:8px;padding:7px 13px;font-weight:600}
+nav button:hover{background:rgba(255,255,255,.10);color:#fff}
+nav button.activo{background:#fff;color:#12295A}
+#quien .chip{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+#quien .btn.claro{border:1px solid rgba(255,255,255,.35);color:#fff;background:transparent}
+.tarjeta{border-top:0;border:1px solid #E3E7ED;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+h3{border-left:0;padding-left:0}
+.kpi{border-top:4px solid #D5DCE6;border-left:1px solid #E3E7ED;border-right:1px solid #E3E7ED;border-bottom:1px solid #E3E7ED;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.kpi.k-bad{border-top-color:#D62E3F}.kpi.k-warn{border-top-color:#FFC84A}.kpi.k-nd{border-top-color:#D5DCE6}
+.kpi b.bueno{color:#3B7A0A}
+th{background:#EEF1F5;color:#12295A;font-weight:700;border-bottom:1px solid #D5DCE6}
+table tr:nth-child(even) td{background:#FAFBFC}
+table tr:hover td{background:#F0F4FA}
+td{border-bottom:1px solid #EDF0F4}
+input,select,textarea{border:1px solid #C9D1DC}
+.btn.bronce{background:#12295A;color:#fff}
+.btn.claro{border:1px solid #C9D1DC}
+#rcalc{background:#F7F9FB;border-left:4px solid #12295A;border-radius:0}
+#login{border-top:0}
+#s-tv{background:#F4F6F9}
+#s-tv .tvcab h2{border-left:0;padding-left:0}
+#s-tv .tvtot div{border-top:0;border:1px solid #E3E7ED;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.tvm{border-left:1px solid #E3E7ED;border-right:1px solid #E3E7ED;border-bottom:1px solid #E3E7ED;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.tvm.verde{border-top-color:#8BC34A}
 </style>
 </head>
 <body>
