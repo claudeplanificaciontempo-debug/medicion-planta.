@@ -57,6 +57,28 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .barra{height:8px;background:#EEE;border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;background:var(--bronce)}
 input.sam{width:80px;padding:5px 6px;text-align:right}
 input.sam.guardado{border-color:var(--verde)}
+.alto{display:none}
+#s-tv{background:var(--grafito);color:var(--crema);margin:-16px;padding:18px;min-height:calc(100vh - 52px)}
+#s-tv .tvcab{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:14px}
+#s-tv .tvcab h2{font-size:28px;margin:0;color:var(--crema)}
+#s-tv .tvcab .pequeno{color:#C9C2B4;font-size:15px}
+#s-tv .tvtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+#s-tv .tvtot div{background:var(--grafito2);border-radius:10px;padding:12px 16px;font-size:16px;color:#C9C2B4}
+#s-tv .tvtot b{display:block;font-size:40px;color:var(--crema)}
+#s-tv .tvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.tvm{background:var(--grafito2);border-radius:12px;padding:14px 16px;border-top:8px solid #6B7A8F}
+.tvm.verde{border-top-color:#5E9C57}.tvm.ambar{border-top-color:#D69A2D}.tvm.rojo{border-top-color:#C4533F}
+.tvm h3{margin:0;font-size:26px;color:var(--crema)}
+.tvm .grande{font-size:46px;font-weight:700;line-height:1.1;color:var(--crema)}
+.tvm .grande small{font-size:22px;color:#C9C2B4;font-weight:400}
+.tvm .linea{font-size:17px;color:#C9C2B4;margin-top:4px}
+.tvm .ef{font-size:22px;font-weight:600}
+.tvm .barra{height:12px;background:#555B66;margin:8px 0}.tvm .barra i{background:var(--bronce)}
+.tvm .estado{font-size:18px;font-weight:600;margin-top:6px}
+.verdet{color:#8CC584}.ambart{color:#E8B65A}.rojot{color:#E88A78}.azult{color:#9DB0CC}
+body.pantalla header{display:none}body.pantalla #s-tv{margin:0;min-height:100vh}
+.cumple{background:#E6EFE3}.nocumple{background:#F8E3DF}.sinmeta{background:#E5EAF2}
+input.meta{width:90px;padding:5px 6px;text-align:right}
 @media (max-width:700px){main{padding:10px}.kpi b{font-size:22px}}
 </style>
 </head>
@@ -104,11 +126,13 @@ input.sam.guardado{border-color:var(--verde)}
       <div class="fila">
         <div><label>Personas trabajando</label><input id="rpersonas" type="number" min="0" step="0.5"></div>
         <div><label>Unidades buenas</label><input id="runidades" type="number" min="0"></div>
-        <div><label>Minutos perdidos (paros)</label><input id="rperdidos" type="number" min="0" value="0"></div>
-        <div><label>Motivo de los minutos perdidos</label><select id="rmotivo"><option value="">Ninguno</option><option>Falta de material</option><option>Máquina dañada</option><option>Falta de personal</option><option>Cambio de estilo</option><option>Espera de corte</option><option>Reproceso o calidad</option><option>Reunión o capacitación</option><option>Otro</option></select></div>
+        <div><label>Minutos improductivos (paros)</label><input id="rperdidos" type="number" min="0" value="0"></div>
+        <div><label>Motivo de los minutos improductivos</label><select id="rmotivo"><option value="">Ninguno</option><option>Falta de material</option><option>Máquina dañada</option><option>Falta de personal</option><option>Cambio de estilo</option><option>Espera de corte</option><option>Reproceso o calidad</option><option>Reunión o capacitación</option><option>Otro</option></select></div>
+        <div><label>Minutos de ausentismo</label><input id="rausentes" type="number" min="0" value="0" title="Minutos de las personas que faltaron o salieron antes"></div>
       </div>
       <label>Notas</label><input id="rnotas">
       <div id="rcalc" class="aviso" style="display:none"></div>
+      <div id="rrevision"></div>
       <div style="margin-top:12px"><button class="btn bronce" id="rguardar">Guardar registro</button></div>
       <div id="rmsg"></div>
     </div>
@@ -173,9 +197,44 @@ input.sam.guardado{border-color:var(--verde)}
       <div id="cplan_msg"></div>
     </div>
     <div class="tarjeta">
+      <h2>5. Metas diarias de Ingeniería</h2>
+      <p class="pequeno">Columnas: fecha, módulo (sirve M1 o MODULO 1), meta en unidades, y si quieres eficiencia meta. Si ya había meta para ese módulo y día, se reemplaza.</p>
+      <input type="file" id="cmetas" accept=".csv">
+      <div id="cmetas_msg"></div>
+    </div>
+    <div class="tarjeta">
       <h3>Últimas cargas</h3>
       <div class="tabla"><table id="ctabla"></table></div>
     </div>
+  </section>
+
+  <!-- METAS -->
+  <section id="s-metas">
+    <div class="tarjeta">
+      <h2>Metas diarias de Ingeniería</h2>
+      <p class="pequeno">Meta en unidades de cada módulo para el día, y si la tienes, la eficiencia meta. Se guarda al cambiar cada casilla. También puedes subir un archivo en Cargar archivos.</p>
+      <div class="fila" style="max-width:520px">
+        <div><label>Fecha</label><input id="mfecha" type="date"></div>
+        <div style="align-self:end"><button class="btn claro" id="mcopiar">Copiar las metas del día anterior</button></div>
+      </div>
+      <div class="tabla" style="margin-top:10px"><table id="mtabla"></table></div>
+      <div id="mmsg"></div>
+    </div>
+  </section>
+
+  <!-- TV -->
+  <section id="s-tv">
+    <div class="tvcab">
+      <h2 id="tvtitulo">Módulos hoy</h2>
+      <span class="pequeno" id="tvhora"></span>
+      <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <input id="tvfecha" type="date" style="width:auto">
+        <button class="btn claro" id="tvcompleta">Pantalla completa</button>
+      </span>
+    </div>
+    <div class="tvtot" id="tvtot"></div>
+    <div class="tvgrid" id="tvgrid"></div>
+    <p class="pequeno" style="color:#C9C2B4;margin-top:12px">Verde: va al ritmo de su meta o la cumplió. Ámbar: va entre 90 % y 100 % del ritmo. Rojo: va por debajo. Gris azulado: sin meta cargada. Se actualiza sola cada 2 minutos.</p>
   </section>
 
   <!-- REPORTES -->
@@ -190,9 +249,13 @@ input.sam.guardado{border-color:var(--verde)}
       </div>
     </div>
     <div class="kpis" id="ekpis"></div>
+    <div class="tarjeta"><h3>Cumplimiento de la meta de Ingeniería por módulo</h3><p class="pequeno">Días con meta cargada en el período. Verde: llegó a la meta; rojo: no llegó.</p><div class="tabla"><table id="ecumple"></table></div></div>
+    <div class="tarjeta"><h3>Meta y real por día</h3><div class="tabla"><table id="ecumpledia"></table></div></div>
     <div class="tarjeta"><h3>Por centro</h3><div class="tabla"><table id="ecentros"></table></div></div>
+    <div class="tarjeta"><h3>Por línea de prenda</h3><div class="tabla"><table id="elineas"></table></div></div>
+    <div class="tarjeta"><h3>Por cliente</h3><div class="tabla"><table id="eclientes"></table></div></div>
     <div class="tarjeta"><h3>Por día</h3><div class="tabla"><table id="edias"></table></div></div>
-    <div class="tarjeta"><h3>Minutos perdidos por motivo</h3><div class="tabla"><table id="emotivos"></table></div></div>
+    <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><div class="tabla"><table id="emotivos"></table></div></div>
     <div class="tarjeta"><h3>Avance de pedidos</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
     <div class="tarjeta"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
   </section>
@@ -232,8 +295,10 @@ const PANTALLAS = {
   registro: { nombre: 'Registrar', roles: ['admin', 'operativo'] },
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'operativo'] },
+  metas: { nombre: 'Metas', roles: ['admin', 'operativo'] },
   cargar: { nombre: 'Cargar archivos', roles: ['admin', 'operativo'] },
   reportes: { nombre: 'Reportes', roles: ['admin', 'operativo', 'gerencia'] },
+  tv: { nombre: 'TV', roles: ['admin', 'operativo', 'gerencia'] },
   usuarios: { nombre: 'Usuarios', roles: ['admin'] }
 };
 
@@ -290,12 +355,13 @@ function ir(id) {
   document.querySelectorAll('section').forEach(s => s.classList.toggle('activo', s.id === 's-' + id));
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
   location.hash = id;
-  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, cargar: verCargas, reportes: verReportes, usuarios: verUsuarios })[id]();
+  if (id !== 'tv') pararTV();
+  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
 }
 
 async function cargarBase() {
   [PEDIDOS, CENTROS] = await Promise.all([
-    traerTodo('pedidos', 'task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria,color,estado,etapa,puntadas,tecnica,cantidad,foto_path'),
+    traerTodo('pedidos', 'task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,puntadas,tecnica,cantidad,foto_path'),
     traerTodo('centros', '*', q => q.order('orden'))
   ]);
   const sams = await traerTodo('sam', 'estilo,centro,sam');
@@ -364,6 +430,10 @@ $('rfecha').onchange = listarRegistrosDia;
 document.querySelectorAll('[data-ahora]').forEach(b => b.onclick = () => { const d = new Date(Date.now() - 5 * 3600e3); $(b.dataset.ahora).value = d.toISOString().slice(11, 16); calcular(); });
 $('rdia').onclick = () => { $('rinicio').value = '07:50'; $('rfin').value = '16:20'; $('rpausa').value = 30; calcular(); };
 ['rinicio', 'rfin', 'rpausa', 'rpersonas', 'runidades'].forEach(id => $(id).oninput = calcular);
+let CONFIRMAR = false;
+const sinConfirmar = () => { if (!CONFIRMAR) return; CONFIRMAR = false; $('rguardar').textContent = 'Guardar registro'; $('rrevision').innerHTML = ''; };
+['rfecha', 'rcentro', 'rinicio', 'rfin', 'rpausa', 'rpersonas', 'runidades', 'rperdidos', 'rausentes'].forEach(id => $(id).addEventListener('input', sinConfirmar));
+['rfecha', 'rcentro'].forEach(id => $(id).addEventListener('change', sinConfirmar));
 function calcular() {
   const hi = $('rinicio').value, hf = $('rfin').value, pausa = +$('rpausa').value || 0, per = +$('rpersonas').value, u = +$('runidades').value;
   if (!hi || !hf || !ELEGIDO) { $('rcalc').style.display = 'none'; return; }
@@ -377,20 +447,34 @@ function calcular() {
 }
 $('rguardar').onclick = async () => {
   const centro = $('rcentro').value;
-  const r = { task_id: ELEGIDO?.task_id, centro, fecha: $('rfecha').value, hora_inicio: $('rinicio').value, hora_fin: $('rfin').value, minutos_pausa: +$('rpausa').value || 0, personas: +$('rpersonas').value, unidades: +$('runidades').value, minutos_perdidos: +$('rperdidos').value || 0, motivo_perdida: $('rmotivo').value || null, notas: $('rnotas').value.trim() || null };
+  const r = { task_id: ELEGIDO?.task_id, centro, fecha: $('rfecha').value, hora_inicio: $('rinicio').value, hora_fin: $('rfin').value, minutos_pausa: +$('rpausa').value || 0, personas: +$('rpersonas').value, unidades: +$('runidades').value, minutos_perdidos: +$('rperdidos').value || 0, motivo_perdida: $('rmotivo').value || null, minutos_ausentismo: +$('rausentes').value || 0, notas: $('rnotas').value.trim() || null };
   const faltan = [];
   if (!r.task_id) faltan.push('el pedido'); if (!r.fecha) faltan.push('la fecha'); if (!r.hora_inicio || !r.hora_fin) faltan.push('las horas');
   if (!(r.personas > 0)) faltan.push('las personas'); if ($('runidades').value === '') faltan.push('las unidades');
   if (faltan.length) return msg('rmsg', 'error', 'Falta ' + faltan.join(', ') + '.');
-  if (Logica.minutosEntre(r.hora_inicio, r.hora_fin) - r.minutos_pausa <= 0) return msg('rmsg', 'error', 'Revisa las horas y las pausas.');
-  if (r.minutos_perdidos > 0 && !r.motivo_perdida) return msg('rmsg', 'error', 'Pon el motivo de los minutos perdidos.');
+  if (r.minutos_perdidos > 0 && !r.motivo_perdida) return msg('rmsg', 'error', 'Pon el motivo de los minutos improductivos.');
   r.sam_usado = SAM[ELEGIDO.estilo + '|' + grupoDe(centro)] || null;
   $('rguardar').disabled = true;
+  if (!CONFIRMAR) {
+    const [{ data: otros }, { data: hechas }] = await Promise.all([
+      sb.from('registros').select('task_id,hora_inicio,hora_fin,unidades,personas').eq('fecha', r.fecha).eq('centro', centro).eq('anulado', false),
+      sb.from('registros').select('unidades').eq('task_id', r.task_id).eq('centro', centro).eq('anulado', false)
+    ]);
+    const yaHechas = (hechas || []).reduce((a, h) => a + h.unidades, 0);
+    const rev = Logica.revisarRegistro({ ...r, minutos_trabajados: Logica.minutosEntre(r.hora_inicio, r.hora_fin) - r.minutos_pausa, sam: r.sam_usado }, otros || [], ELEGIDO, yaHechas);
+    if (rev.bloqueos.length) { $('rguardar').disabled = false; $('rrevision').innerHTML = ''; return msg('rmsg', 'error', 'No se puede guardar: ' + rev.bloqueos.map(esc).join(' ')); }
+    if (rev.avisos.length) {
+      $('rrevision').innerHTML = `<div class="aviso" style="margin-top:10px"><b>Revisa antes de guardar:</b><ul style="margin:6px 0 0 18px;padding:0">${rev.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul><span class="pequeno">Si está bien, vuelve a presionar el botón. Si cambias algún dato, se revisa otra vez.</span></div>`;
+      CONFIRMAR = true; $('rguardar').textContent = 'Guardar de todos modos'; $('rguardar').disabled = false; $('rmsg').innerHTML = '';
+      return;
+    }
+  }
   const { error } = await sb.from('registros').insert(r);
   $('rguardar').disabled = false;
   if (error) return msg('rmsg', 'error', 'No se guardó: ' + esc(error.message));
+  CONFIRMAR = false; $('rguardar').textContent = 'Guardar registro'; $('rrevision').innerHTML = '';
   msg('rmsg', 'ok', `Guardado: ${esc(ELEGIDO.w)}, ${fmt(r.unidades)} u en ${esc(centro)}.${r.sam_usado ? '' : ' Falta el SAM de este estilo; la eficiencia se calcula cuando lo pongas.'}`);
-  ['runidades', 'rnotas'].forEach(id => $(id).value = ''); $('rperdidos').value = 0; $('rmotivo').value = '';
+  ['runidades', 'rnotas'].forEach(id => $(id).value = ''); $('rperdidos').value = 0; $('rausentes').value = 0; $('rmotivo').value = '';
   ELEGIDO = null; $('relegido').innerHTML = ''; $('rcalc').style.display = 'none';
   listarRegistrosDia();
 };
@@ -398,8 +482,8 @@ async function listarRegistrosDia() {
   const { data, error } = await sb.from('v_registros').select('*').eq('fecha', $('rfecha').value).order('centro').order('hora_inicio');
   if (error) return;
   const { data: anulados } = await sb.from('registros').select('id,task_id,centro,unidades,motivo_anulacion').eq('fecha', $('rfecha').value).eq('anulado', true);
-  $('rtabla').innerHTML = '<tr><th>Centro</th><th>W</th><th>Estilo</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Perdidos</th><th></th></tr>' +
-    (data.length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${esc(r.centro)}</td><td>${esc(r.w)}</td><td>${esc(r.estilo)}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` (−${r.minutos_pausa})` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n ${tono(e)}">${pct(e)}</td><td>${r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : ''}</td><td>${ROL === 'admin' ? `<button class="btn claro" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="10">Sin registros este día.</td></tr>') +
+  $('rtabla').innerHTML = '<tr><th>Centro</th><th>W</th><th>Estilo</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Improductivos y ausentismo</th><th></th></tr>' +
+    (data.length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${esc(r.centro)}</td><td>${esc(r.w)}</td><td>${esc(r.estilo)}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` (−${r.minutos_pausa})` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n ${tono(e)}">${pct(e)}</td><td>${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${ROL === 'admin' ? `<button class="btn claro" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="10">Sin registros este día.</td></tr>') +
     (anulados?.length ? `<tr><td colspan="10" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
   $('rtabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.anular));
 }
@@ -581,9 +665,24 @@ $('cplan').onchange = async (ev) => {
   } catch (e) { msg('cplan_msg', 'error', 'No se cargó: ' + esc(e.message)); }
   ev.target.value = ''; verCargas();
 };
+$('cmetas').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    const { filas, cabecera } = await leerCSV(f);
+    const lista = Logica.leerMetas(filas, cabecera);
+    if (!lista.length) throw new Error('no encontré filas con fecha, módulo y meta.');
+    const desconocidos = [...new Set(lista.map(m => m.centro))].filter(c => !CENTROS.some(x => x.nombre === c));
+    const carga = await nuevaCarga('metas', f.name, { filas: lista.length });
+    const ahora = new Date().toISOString();
+    await enLotes(lista.map(m => ({ ...m, carga_id: carga, por: YO.id, actualizado: ahora })), 500, async lote => { const { error } = await sb.from('metas').upsert(lote, { onConflict: 'fecha,centro' }); if (error) throw error; });
+    const fechas = lista.map(m => m.fecha).sort();
+    msg('cmetas_msg', 'ok', `Listo: ${lista.length} metas, del ${fechas[0]} al ${fechas[fechas.length - 1]}.${desconocidos.length ? ' Ojo, estos módulos no existen en la lista de centros: ' + esc(desconocidos.join(', ')) + '.' : ''}`);
+  } catch (e) { msg('cmetas_msg', 'error', 'No se cargó: ' + esc(e.message)); }
+  ev.target.value = ''; verCargas();
+};
 async function verCargas() {
   const { data } = await sb.from('cargas').select('*').order('en', { ascending: false }).limit(15);
-  const tipo = { tareas: 'Tareas', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos' };
+  const tipo = { tareas: 'Tareas', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos', metas: 'Metas' };
   $('ctabla').innerHTML = '<tr><th>Cuándo</th><th>Qué</th><th>Archivo</th><th class="n">Filas</th><th class="n">Nuevas</th><th class="n">Omitidas</th></tr>' +
     (data || []).map(c => `<tr><td>${new Date(c.en).toLocaleString('es-EC')}</td><td>${tipo[c.tipo]}</td><td>${esc(c.archivo)}</td><td class="n">${fmt(c.filas)}</td><td class="n">${fmt(c.nuevas)}</td><td class="n">${fmt(c.omitidas)}</td></tr>`).join('');
 }
@@ -599,19 +698,37 @@ async function verReportes() {
   const pasa = (c) => !cen || (cen === '__modulos' ? (CENTROS.find(x => x.nombre === c) || {}).es_modulo : c === cen);
   regs = regs.filter(r => pasa(r.centro)); plan = plan.filter(p => pasa(p.centro)); ULTIMOS = regs;
   const [tot] = Logica.resumir(regs, plan, () => 'total');
-  const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, sinSam: 0, plan: 0 };
+  const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0 };
+  let metas = await traerTodo('metas', '*', q => q.gte('fecha', desde).lte('fecha', hasta));
+  metas = metas.filter(m => pasa(m.centro));
+  const realDia = {}; for (const r of regs) { const k = r.fecha + '|' + r.centro; realDia[k] = (realDia[k] || 0) + (r.unidades || 0); }
+  const cumpl = metas.filter(m => m.unidades > 0).map(m => ({ ...m, real: realDia[m.fecha + '|' + m.centro] || 0 }));
+  const dCumple = cumpl.filter(m => m.real >= m.unidades).length;
   $('ekpis').innerHTML = `
     <div class="kpi"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small></div>
     <div class="kpi"><small>Eficacia</small><b class="${tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small></div>
     <div class="kpi"><small>Unidades buenas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
-    <div class="kpi"><small>Minutos perdidos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
-  const filaRes = (a, nombre) => `<tr><td>${esc(nombre)}</td><td class="n">${fmt(a.unidades)}</td><td class="n">${fmt(a.plan)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n ${tono(a.eficiencia)}">${pct(a.eficiencia)}</td><td class="n ${tono(a.eficacia)}">${pct(a.eficacia)}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td></tr>`;
-  const cab = (x) => `<tr><th>${x}</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Eficacia</th><th class="n">Min perdidos</th><th class="n">U sin SAM</th></tr>`;
+    <div class="kpi"><small>Cumplimiento de meta</small><b class="${tono(cumpl.length ? dCumple / cumpl.length : null)}">${cumpl.length ? pct(dCumple / cumpl.length) : '—'}</b><small>${cumpl.length ? `${dCumple} de ${cumpl.length} días-módulo llegaron a la meta` : 'Sin metas cargadas en el período'}</small></div>
+    <div class="kpi"><small>Minutos improductivos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>
+    <div class="kpi"><small>Minutos de ausentismo</small><b>${fmt(t.ausentismo)}</b><small>${t.disponibles ? pct(t.ausentismo / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
+  const filaRes = (a, nombre) => `<tr><td>${esc(nombre)}</td><td class="n">${fmt(a.unidades)}</td><td class="n">${fmt(a.plan)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n ${tono(a.eficiencia)}">${pct(a.eficiencia)}</td><td class="n ${tono(a.eficacia)}">${pct(a.eficacia)}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td></tr>`;
+  const cab = (x) => `<tr><th>${x}</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Eficacia</th><th class="n">Min improductivos</th><th class="n">Min ausentismo</th><th class="n">U sin SAM</th></tr>`;
   const orden = (c) => (CENTROS.find(x => x.nombre === c) || {}).orden || 999;
   $('ecentros').innerHTML = cab('Centro') + Logica.resumir(regs, plan, x => x.centro).sort((a, b) => orden(a.clave) - orden(b.clave)).map(a => filaRes(a, a.clave)).join('');
+  const PORID = new Map(PEDIDOS.map(p => [p.task_id, p]));
+  const linea = (r) => (PORID.get(r.task_id) || {}).categoria_padre || r.categoria_padre || 'Sin línea';
+  const porCliente = (r) => r.cliente || 'Sin cliente';
+  const planCon = () => plan.filter(p => p.task_id).map(p => ({ ...p, categoria_padre: (PORID.get(p.task_id) || {}).categoria_padre, cliente: (PORID.get(p.task_id) || {}).cliente }));
+  $('elineas').innerHTML = cab('Línea de prenda') + Logica.resumir(regs, planCon(), linea).sort((a, b) => b.unidades - a.unidades).map(a => filaRes(a, a.clave)).join('');
+  $('eclientes').innerHTML = cab('Cliente') + Logica.resumir(regs, planCon(), porCliente).sort((a, b) => b.unidades - a.unidades).map(a => filaRes(a, a.clave)).join('');
+  const porMod = {}; for (const m of cumpl) { const a = porMod[m.centro] || (porMod[m.centro] = { dias: 0, cumple: 0, meta: 0, real: 0 }); a.dias++; a.meta += m.unidades; a.real += m.real; if (m.real >= m.unidades) a.cumple++; }
+  $('ecumple').innerHTML = '<tr><th>Módulo</th><th class="n">Días con meta</th><th class="n">Días que cumplió</th><th class="n">Meta total</th><th class="n">Real total</th><th class="n">Real / meta</th></tr>' +
+    (Object.entries(porMod).sort((a, b) => orden(a[0]) - orden(b[0])).map(([c, a]) => `<tr><td>${esc(c)}</td><td class="n">${a.dias}</td><td class="n ${tono(a.cumple / a.dias)}">${a.cumple}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n ${tono(a.real / a.meta)}">${pct(a.real / a.meta)}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
+  $('ecumpledia').innerHTML = '<tr><th>Fecha</th><th>Módulo</th><th class="n">Meta</th><th class="n">Real</th><th class="n">Diferencia</th><th>Cumplió</th></tr>' +
+    (cumpl.sort((a, b) => a.fecha.localeCompare(b.fecha) || orden(a.centro) - orden(b.centro)).map(m => `<tr class="${m.real >= m.unidades ? 'cumple' : 'nocumple'}"><td>${esc(m.fecha)}</td><td>${esc(m.centro)}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td>${m.real >= m.unidades ? 'Sí' : 'No'}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período.</td></tr>');
   $('edias').innerHTML = cab('Día') + Logica.resumir(regs, plan, x => x.fecha).sort((a, b) => a.clave.localeCompare(b.clave)).map(a => filaRes(a, a.clave)).join('');
   const mot = {}; for (const r of regs) if (r.minutos_perdidos) mot[r.motivo_perdida || 'Sin motivo'] = (mot[r.motivo_perdida || 'Sin motivo'] || 0) + r.minutos_perdidos;
-  $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos perdidos.</td></tr>');
+  $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos improductivos.</td></tr>');
   const todos = await traerTodo('registros', 'task_id,centro,unidades', q => q.eq('anulado', false));
   const enMod = {}; for (const r of todos) if ((CENTROS.find(c => c.nombre === r.centro) || {}).es_modulo) enMod[r.task_id] = (enMod[r.task_id] || 0) + r.unidades;
   const peds = PEDIDOS.filter(p => enMod[p.task_id] || (abierto(p) && regs.some(r => r.task_id === p.task_id))).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
@@ -621,10 +738,105 @@ async function verReportes() {
 }
 $('ever').onclick = verReportes;
 $('eexcel').onclick = () => {
-  const cols = ['fecha', 'centro', 'w', 'estilo', 'cliente', 'hora_inicio', 'hora_fin', 'minutos_pausa', 'personas', 'unidades', 'sam', 'minutos_producidos', 'minutos_disponibles', 'minutos_perdidos', 'motivo_perdida', 'notas'];
+  const cols = ['fecha', 'centro', 'w', 'estilo', 'cliente', 'hora_inicio', 'hora_fin', 'minutos_pausa', 'personas', 'unidades', 'sam', 'minutos_producidos', 'minutos_disponibles', 'minutos_perdidos', 'motivo_perdida', 'minutos_ausentismo', 'categoria_padre', 'notas'];
   const csv = '﻿' + cols.join(';') + '\n' + ULTIMOS.map(r => cols.map(c => { const v = r[c] ?? ''; return typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `registros_${$('edesde').value}_${$('ehasta').value}.csv`; a.click();
 };
+
+// ---------- Metas ----------
+const modulos = () => CENTROS.filter(c => c.es_modulo && c.activo !== false);
+async function verMetas() {
+  if (!$('mfecha').value) $('mfecha').value = hoy();
+  const f = $('mfecha').value;
+  const { data, error } = await sb.from('metas').select('*').eq('fecha', f);
+  if (error) return msg('mmsg', 'error', 'No se pudieron leer las metas: ' + esc(error.message));
+  const m = new Map((data || []).map(x => [x.centro, x]));
+  $('mtabla').innerHTML = '<tr><th>Módulo</th><th class="n">Meta en unidades</th><th class="n">Eficiencia meta (%)</th><th>Nota</th></tr>' + modulos().map(c => { const x = m.get(c.nombre) || {}; return `<tr><td>${esc(c.nombre)}</td><td class="n"><input class="meta" type="number" min="0" data-m="${esc(c.nombre)}" data-c="unidades" value="${x.unidades ?? ''}"></td><td class="n"><input class="meta" type="number" min="0" max="200" step="0.1" data-m="${esc(c.nombre)}" data-c="eficiencia" value="${x.eficiencia ?? ''}"></td><td><input data-m="${esc(c.nombre)}" data-c="nota" value="${esc(x.nota || '')}"></td></tr>`; }).join('');
+  $('mtabla').querySelectorAll('[data-m]').forEach(el => el.onchange = () => guardarMeta(f, el.dataset.m));
+  $('mmsg').innerHTML = '';
+}
+async function guardarMeta(fecha, centro) {
+  const v = (c) => $('mtabla').querySelector(`[data-m="${CSS.escape(centro)}"][data-c="${c}"]`).value;
+  const u = v('unidades'), e = v('eficiencia'), nota = v('nota').trim() || null;
+  if (u === '' && e === '' && !nota) {
+    const { error } = await sb.from('metas').delete().eq('fecha', fecha).eq('centro', centro);
+    return error ? msg('mmsg', 'error', 'No se borró la meta: ' + esc(error.message)) : msg('mmsg', 'ok', `Meta de ${esc(centro)} quitada.`);
+  }
+  if (u === '') return msg('mmsg', 'error', `Pon la meta en unidades de ${esc(centro)}.`);
+  const { error } = await sb.from('metas').upsert({ fecha, centro, unidades: Math.round(+u), eficiencia: e === '' ? null : +e, nota, por: YO.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,centro' });
+  if (error) msg('mmsg', 'error', 'No se guardó: ' + esc(error.message)); else msg('mmsg', 'ok', `Guardada la meta de ${esc(centro)} para el ${esc(fecha)}.`);
+}
+$('mfecha').onchange = verMetas;
+$('mcopiar').onclick = async () => {
+  const f = $('mfecha').value;
+  const { data } = await sb.from('metas').select('*').lt('fecha', f).order('fecha', { ascending: false }).limit(60);
+  if (!data?.length) return msg('mmsg', 'aviso', 'No hay metas de días anteriores.');
+  const ult = data[0].fecha;
+  const filas = data.filter(x => x.fecha === ult).map(x => ({ fecha: f, centro: x.centro, unidades: x.unidades, eficiencia: x.eficiencia, nota: null, por: YO.id, actualizado: new Date().toISOString() }));
+  const { error } = await sb.from('metas').upsert(filas, { onConflict: 'fecha,centro' });
+  if (error) return msg('mmsg', 'error', 'No se copiaron: ' + esc(error.message));
+  await verMetas(); msg('mmsg', 'ok', `Copiadas ${filas.length} metas del ${esc(ult)}. Cámbialas si este día es distinto.`);
+};
+
+// ---------- TV ----------
+let RELOJ_TV = null;
+function pararTV() { if (RELOJ_TV) { clearInterval(RELOJ_TV); RELOJ_TV = null; } }
+async function verTV() {
+  if (!$('tvfecha').value) $('tvfecha').value = hoy();
+  pararTV(); RELOJ_TV = setInterval(pintarTV, 120000);
+  await pintarTV();
+}
+async function pintarTV() {
+  const f = $('tvfecha').value, esHoy = f === hoy();
+  const ahora = new Date(Date.now() - 5 * 3600e3).toISOString().slice(11, 16);
+  const ritmo = esHoy ? Logica.avanceJornada(ahora) : 1;
+  const [regs, { data: metas }] = await Promise.all([
+    traerTodo('v_registros', '*', q => q.eq('fecha', f)),
+    sb.from('metas').select('*').eq('fecha', f)
+  ]);
+  const meta = new Map((metas || []).map(m => [m.centro, m]));
+  $('tvtitulo').textContent = esHoy ? 'Módulos hoy' : 'Módulos el ' + f;
+  $('tvhora').textContent = esHoy ? `Actualizado a las ${ahora}. Debería ir en ${Math.round(ritmo * 100)} % de la jornada.` : 'Día completo.';
+  let totReal = 0, totMeta = 0, totProd = 0, totDisp = 0;
+  const tarjetas = modulos().map(c => {
+    const rs = regs.filter(r => r.centro === c.nombre);
+    const real = rs.reduce((a, r) => a + (r.unidades || 0), 0);
+    const prod = rs.filter(r => r.sam != null).reduce((a, r) => a + Number(r.minutos_producidos || 0), 0);
+    const disp = rs.filter(r => r.sam != null).reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
+    const ef = disp > 0 ? prod / disp : null;
+    const m = meta.get(c.nombre);
+    const ultimo = rs.slice().sort((a, b) => (a.hora_fin || '').localeCompare(b.hora_fin || '')).pop();
+    const personas = ultimo ? Number(ultimo.personas) : null;
+    totReal += real; totProd += prod; totDisp += disp;
+    let clase = '', estado = 'Sin meta cargada', ctono = 'azult', barra = 0;
+    if (m && m.unidades > 0) {
+      totMeta += m.unidades;
+      const esperado = m.unidades * ritmo;
+      barra = Math.min(100, 100 * real / m.unidades);
+      if (real >= m.unidades) { clase = 'verde'; ctono = 'verdet'; estado = 'Meta cumplida'; }
+      else if (!esHoy) { clase = 'rojo'; ctono = 'rojot'; estado = `Le faltaron ${fmt(m.unidades - real)} u`; }
+      else if (real >= esperado) { clase = 'verde'; ctono = 'verdet'; estado = 'Va al ritmo'; }
+      else if (real >= esperado * 0.9) { clase = 'ambar'; ctono = 'ambart'; estado = `Un poco atrás: debería ir en ${fmt(esperado)}`; }
+      else { clase = 'rojo'; ctono = 'rojot'; estado = `Atrasado: debería ir en ${fmt(esperado)}`; }
+    }
+    if (!rs.length && !(m && m.unidades > 0)) return '';
+    return `<div class="tvm ${clase}"><h3>${esc(c.nombre.replace('MODULO ', 'M'))}</h3>
+      <div class="grande">${fmt(real)}<small>${m && m.unidades > 0 ? ' de ' + fmt(m.unidades) : ' u'}</small></div>
+      ${m && m.unidades > 0 ? `<div class="barra"><i style="width:${barra}%"></i></div>` : ''}
+      <div class="ef ${ef == null ? '' : ef >= 0.85 ? 'verdet' : ef >= 0.7 ? 'ambart' : 'rojot'}">Eficiencia ${ef == null ? '—' : pct(ef)}${m && m.eficiencia ? ` <span class="linea">(meta ${fmt(m.eficiencia, 1)} %)</span>` : ''}</div>
+      <div class="linea">${personas ? fmt(personas, 1) + ' personas' : 'Sin registros'}${ultimo ? ' · ' + esc(ultimo.estilo || '') : ''}</div>
+      <div class="estado ${ctono}">${estado}</div></div>`;
+  }).join('');
+  $('tvgrid').innerHTML = tarjetas || '<p style="font-size:20px">Todavía no hay registros ni metas para este día.</p>';
+  const efTot = totDisp > 0 ? totProd / totDisp : null;
+  $('tvtot').innerHTML = `<div>Unidades confeccionadas<b>${fmt(totReal)}</b></div><div>Meta del día<b>${totMeta ? fmt(totMeta) : '—'}</b></div><div>Eficiencia de la planta<b>${efTot == null ? '—' : pct(efTot)}</b></div><div>Cumplimiento<b>${totMeta ? pct(totReal / totMeta) : '—'}</b></div>`;
+}
+$('tvfecha').onchange = pintarTV;
+$('tvcompleta').onclick = () => {
+  if (document.fullscreenElement) { document.exitFullscreen(); return; }
+  document.documentElement.requestFullscreen?.().catch(() => {});
+};
+document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('pantalla', !!document.fullscreenElement); $('tvcompleta').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
 
 // ---------- Usuarios y centros ----------
 async function verUsuarios() {

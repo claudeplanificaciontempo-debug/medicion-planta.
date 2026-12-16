@@ -127,12 +127,69 @@
     }
     return out;
   }
+  // "M3", "Módulo 3", "modulo 3" -> "MODULO 3"; el resto en mayúsculas
+  function normCentro(v) {
+    const t = limpio(v).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const m = t.match(/^(?:M|MOD|MODULO)\.?\s*(\d+)$/);
+    return m ? 'MODULO ' + Number(m[1]) : t;
+  }
+  // Metas diarias de Ingeniería: fecha, centro o módulo, meta en unidades, eficiencia meta (opcional)
+  function leerMetas(filas, cabecera) {
+    const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo', 'mod', 'mód.'], unidades: ['meta', 'unidades', 'meta unidades', 'cantidad'], eficiencia: ['eficiencia', 'eficiencia meta', 'efic. meta', 'efic meta', '% eficiencia'] });
+    if (!mapa.fecha || !mapa.centro || !mapa.unidades) throw new Error('El archivo de metas necesita las columnas fecha, módulo (o centro) y meta.');
+    const vistos = new Map();
+    for (const f of filas) {
+      const bruto = limpio(f[mapa.unidades]);
+      const d = fecha(f[mapa.fecha]), centro = normCentro(f[mapa.centro]), u = num(/^\d{1,3}(\.\d{3})+$/.test(bruto) ? bruto.replace(/\./g, '') : bruto);
+      if (!d || !centro || u == null) continue;
+      let e = mapa.eficiencia ? num(String(f[mapa.eficiencia] || '').replace('%', '')) : null;
+      if (e != null && e <= 2) e = e * 100;
+      vistos.set(d + '|' + centro, { fecha: d, centro, unidades: Math.round(u), eficiencia: e > 0 ? Math.round(e * 10) / 10 : null });
+    }
+    return [...vistos.values()];
+  }
+  // Revisa un registro antes de guardarlo. Devuelve { bloqueos: [], avisos: [] } en palabras simples.
+  // r: el registro nuevo con minutos_trabajados, sam; otros: registros del mismo centro y día; pedido: {cantidad}; yaHechas: unidades ya registradas del pedido en ese centro
+  function revisarRegistro(r, otros, pedido, yaHechas) {
+    const bloqueos = [], avisos = [];
+    const min = r.minutos_trabajados, disp = r.personas * min;
+    if (!(min > 0)) bloqueos.push('La hora de fin tiene que ser después del inicio, contando las pausas.');
+    if (min > 720) avisos.push(`El registro dura ${Math.round(min / 6) / 10} horas; revisa las horas.`);
+    if (r.personas > 25) avisos.push(`${r.personas} personas es mucho para un módulo; revisa el número.`);
+    if (disp > 0 && (r.minutos_perdidos || 0) + (r.minutos_ausentismo || 0) > disp) bloqueos.push('Los minutos improductivos más el ausentismo son más que los minutos disponibles.');
+    for (const o of otros || []) {
+      if (o.task_id === r.task_id && o.hora_inicio.slice(0, 5) === r.hora_inicio && o.hora_fin.slice(0, 5) === r.hora_fin && o.unidades === r.unidades) {
+        bloqueos.push('Este registro ya está guardado: mismo pedido, mismas horas y mismas unidades.'); break;
+      }
+    }
+    const cruces = (otros || []).filter(o => o.hora_inicio.slice(0, 5) < r.hora_fin && r.hora_inicio < o.hora_fin.slice(0, 5));
+    if (cruces.length) avisos.push(`Las horas se cruzan con ${cruces.length === 1 ? 'otro registro' : cruces.length + ' registros'} de este centro (${cruces.map(o => o.hora_inicio.slice(0, 5) + ' a ' + o.hora_fin.slice(0, 5)).join(', ')}).`);
+    const personasDia = [...new Set((otros || []).map(o => Number(o.personas)))];
+    if (personasDia.length && !personasDia.includes(Number(r.personas))) avisos.push(`Hoy este centro tiene otros registros con ${personasDia.join(' y ')} personas, y este con ${r.personas}.`);
+    if (r.sam && disp > 0) {
+      const e = r.unidades * r.sam / disp;
+      if (e > 1.2) avisos.push(`La eficiencia sale ${Math.round(e * 1000) / 10} %, más de 120 %. Revisa unidades, personas, horas o el SAM.`);
+      else if (e < 0.2 && r.unidades > 0) avisos.push(`La eficiencia sale ${Math.round(e * 1000) / 10} %, menos de 20 %. Revisa unidades, personas u horas.`);
+    }
+    if (!r.sam) avisos.push('Este estilo no tiene SAM para este centro; la eficiencia no se podrá calcular hasta que lo pongas.');
+    if (pedido && pedido.cantidad > 0 && (yaHechas || 0) + r.unidades > pedido.cantidad * 1.05) avisos.push(`Con este registro van ${(yaHechas || 0) + r.unidades} unidades en este centro y el pedido es de ${pedido.cantidad}.`);
+    return { bloqueos, avisos };
+  }
+  // Ritmo esperado a una hora del día, con jornada 7:50 a 16:20 y comida de 12:00 a 12:30
+  function avanceJornada(hhmm, inicio = '07:50', fin = '16:20', comida = ['12:00', '12:30']) {
+    const m = (h) => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+    const t = m(hhmm), i = m(inicio), f = m(fin), c0 = m(comida[0]), c1 = m(comida[1]);
+    const total = f - i - (c1 - c0);
+    const tt = Math.min(Math.max(t, i), f);
+    const hecho = tt - i - Math.max(0, Math.min(tt, c1) - c0);
+    return Math.max(0, Math.min(1, hecho / total));
+  }
   function leerPlan(filas, cabecera) {
     const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo'], w: ['w', 'orden de fabricación', 'orden'], estilo: ['estilo', 'ref', 'referencia'], unidades: ['unidades', 'cantidad', 'meta', 'plan'] });
     if (!mapa.fecha || !mapa.centro || !mapa.unidades) throw new Error('El plan necesita las columnas fecha, centro (o módulo) y unidades.');
     const out = [];
     for (const f of filas) {
-      const d = fecha(f[mapa.fecha]), centro = limpio(f[mapa.centro]).toUpperCase(), u = num(f[mapa.unidades]);
+      const d = fecha(f[mapa.fecha]), centro = normCentro(f[mapa.centro]), u = num(f[mapa.unidades]);
       if (!d || !centro || u == null) continue;
       out.push({ fecha: d, centro, w: mapa.w ? limpio(f[mapa.w]) || null : null, estilo: mapa.estilo ? limpio(f[mapa.estilo]) || null : null, unidades: Math.round(u) });
     }
@@ -148,7 +205,8 @@
     const k = (x) => clave(x);
     for (const r of registros) {
       const id = k(r);
-      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, sinSam: 0, plan: 0, registros: 0 });
+      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0 });
+      a.ausentismo += r.minutos_ausentismo || 0;
       a.unidades += r.unidades || 0;
       a.disponibles += Number(r.minutos_disponibles) || 0;
       a.perdidos += r.minutos_perdidos || 0;
@@ -157,7 +215,7 @@
     }
     for (const p of plan || []) {
       const id = k(p);
-      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, sinSam: 0, plan: 0, registros: 0 });
+      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0 });
       a.plan += p.unidades || 0;
     }
     for (const a of Object.values(g)) {
@@ -166,6 +224,6 @@
     }
     return Object.values(g);
   }
-  const api = { ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, minutosEntre, resumir };
+  const api = { ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Logica = api;
 })(this);
