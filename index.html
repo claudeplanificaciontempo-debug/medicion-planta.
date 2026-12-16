@@ -206,9 +206,38 @@ input,select,textarea{border:1px solid #C9D1DC}
 #s-tv .tvtot div{border-top:0;border:1px solid #E3E7ED;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .tvm{border-left:1px solid #E3E7ED;border-right:1px solid #E3E7ED;border-bottom:1px solid #E3E7ED;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .tvm.verde{border-top-color:#8BC34A}
+/* Pedidos agrupados, avance por proceso, SAM con foto, foto grande al pasar el mouse */
+.etapas{display:flex;flex-wrap:wrap;gap:4px}
+.et{font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;white-space:nowrap;border:1px solid transparent}
+.et-ok{background:#E8F0E3;color:#3F6B2E}
+.et-proc{background:#FBEFD5;color:#7A5A12}
+.et-pend{background:#EEF1F5;color:#5C6B80;border-color:#DDE2EA}
+.etapas.grande .et{font-size:13.5px;font-weight:500;padding:8px 12px;line-height:1.35}
+.mini{height:8px;background:#E6EAF0;border-radius:5px;overflow:hidden;margin-bottom:3px}.mini i{display:block;height:100%;background:#4A6A96}
+tr.grupo td{background:#F1F4F8!important;cursor:pointer;font-size:14px;border-bottom:1px solid #DDE2EA}
+tr.grupo:hover td{background:#E7ECF3!important}
+.gdato{margin-left:14px;color:#5C6B80;font-weight:600;font-size:13px}
+.flecha{display:inline-block;width:14px;color:#12295A}
+.samgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.samcard{background:#fff;border:1px solid #E3E7ED;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
+.samcard.falta{border-left:4px solid #D8A94A}
+.samtop{display:flex;gap:12px}
+.fotosam{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#EEF1F5;flex:none}
+.samest{font-size:17px;font-weight:800;color:#12295A}
+.samws{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.samws .chip{font-size:11.5px;padding:2px 7px}
+.samins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.samins label{font-size:12px;color:#5C6B80;display:flex;flex-direction:column;gap:3px}
+.samins label.vacio{color:#9A6B10}
+.samins label.vacio input{border-color:#E2C27A;background:#FFFBF0}
+input.sam.guardado{border-color:#7FAF6B;background:#F3F8F0}
+img.foto,img.fotog,img.fotosam{cursor:zoom-in}
+#zoom{position:fixed;z-index:999;pointer-events:none;display:none;background:#fff;padding:6px;border-radius:12px;box-shadow:0 10px 30px rgba(16,24,40,.25)}
+#zoom img{display:block;max-width:340px;max-height:340px;border-radius:8px}
 </style>
 </head>
 <body>
+<div id="zoom"><img alt=""></div>
 <header>
   <h1>Medición de <span>planta</span></h1>
   <nav id="menu"></nav>
@@ -271,13 +300,19 @@ input,select,textarea{border:1px solid #C9D1DC}
   <!-- PEDIDOS -->
   <section id="s-pedidos">
     <div class="tarjeta">
-      <h2>Pedidos</h2>
+      <h2>Pedidos y su avance</h2>
       <div class="fila">
-        <div><label>Buscar</label><input id="pbuscar" placeholder="W, estilo, OC, cliente"></div>
+        <div style="flex:2"><label>Buscar</label><input id="pbuscar" placeholder="W, estilo, OC o cliente"></div>
         <div><label>Mostrar</label><select id="pfiltro"><option value="abiertos">Abiertos con W</option><option value="todos">Todos</option><option value="sinw">Sin W</option></select></div>
+        <div><label>Avance</label><select id="pavance"><option value="">Todos</option><option value="cortar">Falta cortar</option><option value="confeccion">Falta confeccionar</option><option value="listo">Confección terminada</option></select></div>
+        <div><label>Agrupar por</label><select id="pagrupar"><option value="">Sin agrupar</option><option value="siguiente">Dónde está ahora</option><option value="cliente">Cliente</option><option value="categoria_padre">Línea de prenda</option><option value="categoria">Categoría</option><option value="departamento">Departamento</option><option value="tecnica">Técnica</option><option value="etapa">Etapa en Odoo</option><option value="mes">Mes de entrega</option></select></div>
       </div>
+      <p class="pequeno">Corte, bordado, serigrafía, empaque y demás salen de las órdenes de trabajo de Odoo (terminada cuando tiene fecha final). La confección sale solo de lo registrado aquí por módulo.</p>
+    </div>
+    <div class="kpis" id="pkpis"></div>
+    <div class="tarjeta">
       <p class="pequeno" id="pcuenta"></p>
-      <div class="tabla"><table id="ptabla"></table></div>
+      <div class="tabla" style="max-height:70vh"><table id="ptabla"></table></div>
     </div>
     <div class="tarjeta" id="pdetalle" style="display:none"></div>
   </section>
@@ -286,13 +321,15 @@ input,select,textarea{border:1px solid #C9D1DC}
   <section id="s-sam">
     <div class="tarjeta">
       <h2>Tiempos estándar (SAM, minutos por prenda)</h2>
-      <p class="pequeno">Un SAM por estilo y proceso. Todos los módulos usan el SAM de CONFECCION. Se guarda al salir de la casilla.</p>
+      <p class="pequeno">Un SAM por estilo y proceso. Todos los módulos usan el SAM de CONFECCION. Se guarda al salir de la casilla. Pasa el mouse por la foto para verla grande.</p>
       <div class="fila">
-        <div><label>Buscar estilo</label><input id="sbuscar"></div>
+        <div style="flex:2"><label>Buscar</label><input id="sbuscar" placeholder="Estilo, W, cliente o línea"></div>
         <div><label>Mostrar</label><select id="sfiltro"><option value="falta">Estilos abiertos con algún SAM faltante</option><option value="abiertos">Todos los estilos abiertos</option><option value="todos">Todos los estilos</option></select></div>
+        <div><label>Línea de prenda</label><select id="slinea"><option value="">Todas</option></select></div>
       </div>
-      <div class="tabla" style="margin-top:10px"><table id="stabla"></table></div>
+      <p class="pequeno" id="scuenta"></p>
     </div>
+    <div class="samgrid" id="sgrid"></div>
   </section>
 
   <!-- CARGAR -->
@@ -402,6 +439,18 @@ input,select,textarea{border:1px solid #C9D1DC}
       <div class="tabla"><table id="utabla"></table></div>
     </div>
     <div class="tarjeta">
+      <h3>Crear usuario</h3>
+      <p class="pequeno">La cuenta queda lista para entrar, sin correo de confirmación. Pásale a la persona su correo y la clave temporal.</p>
+      <div class="fila">
+        <div><label>Correo</label><input id="ncorreo" type="email" placeholder="nombre@empresa.com"></div>
+        <div><label>Nombre</label><input id="nnombre"></div>
+        <div><label>Permiso</label><select id="nrol"><option value="operativo">Operativo</option><option value="gerencia">Gerencia</option><option value="admin">Administradora</option></select></div>
+        <div><label>Clave temporal (mínimo 8)</label><input id="nclave" type="text" autocomplete="off"></div>
+        <div style="align-self:end"><button class="btn" id="ncrear">Crear usuario</button></div>
+      </div>
+      <div id="nmsg"></div>
+    </div>
+    <div class="tarjeta">
       <h3>Centros</h3>
       <p class="pequeno">Medir = aparece para registrar. Grupo de SAM = qué SAM usa (los módulos usan CONFECCION).</p>
       <div class="tabla"><table id="uctabla"></table></div>
@@ -495,7 +544,7 @@ function ir(id) {
 
 async function cargarBase() {
   [PEDIDOS, CENTROS] = await Promise.all([
-    traerTodo('pedidos', 'task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,puntadas,tecnica,cantidad,foto_path'),
+    traerTodo('pedidos', 'task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,puntadas,tecnica,departamento,cantidad,foto_path'),
     traerTodo('centros', '*', q => q.order('orden'))
   ]);
   const sams = await traerTodo('sam', 'estilo,centro,sam');
@@ -629,19 +678,93 @@ async function anular(id) {
 }
 
 // ---------- Pedidos ----------
-async function verPedidos() {
-  const f = $('pfiltro').value;
-  let lista = PEDIDOS.filter(p => f === 'todos' ? true : f === 'sinw' ? !p.w : abierto(p));
-  lista = buscarPedidos($('pbuscar').value, lista).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
-  $('pcuenta').textContent = `${lista.length} pedidos`;
-  const vista = lista.slice(0, 300);
-  await urlsFotos(vista.map(p => p.foto_path));
-  $('ptabla').innerHTML = '<tr><th></th><th>W</th><th>Estilo</th><th>Cliente</th><th>OC</th><th class="n">Cantidad</th><th>Entrega</th><th>Técnica</th><th>Etapa</th></tr>' +
-    vista.map(p => `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td>${esc(p.w || '—')}</td><td>${esc(p.estilo)}</td><td>${esc(p.cliente)}</td><td>${esc(p.oc)}</td><td class="n">${fmt(p.cantidad)}</td><td>${esc(p.fecha_entrega || '')}</td><td>${esc(p.tecnica || '')}</td><td>${esc(p.etapa || '')}</td></tr>`).join('') +
-    (lista.length > 300 ? `<tr><td colspan="9" class="pequeno">Se muestran 300; usa el buscador.</td></tr>` : '');
-  $('ptabla').querySelectorAll('[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
+let ESTADO = null;
+async function cargarEstado() {
+  if (ESTADO && Date.now() - ESTADO.t < 120000) return ESTADO;
+  const [ots, rutas, regs] = await Promise.all([
+    traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin'),
+    traerTodo('rutas', 'task_id,centro,orden,anulado'),
+    traerTodo('registros', 'task_id,centro,unidades', q => q.eq('anulado', false))
+  ]);
+  const porW = {}; for (const o of ots) (porW[o.w] = porW[o.w] || {})[o.centro] = o;
+  const porTask = {}; for (const r of rutas) (porTask[r.task_id] = porTask[r.task_id] || []).push(r);
+  const hechas = {}; for (const r of regs) if (esModulo(r.centro)) hechas[r.task_id] = (hechas[r.task_id] || 0) + r.unidades;
+  ESTADO = { t: Date.now(), porW, porTask, hechas };
+  return ESTADO;
 }
-$('pbuscar').oninput = verPedidos; $('pfiltro').onchange = verPedidos;
+const esModulo = (c) => !!(CENTROS.find(x => x.nombre === c) || {}).es_modulo || /^MODULO \d+/.test(c || '');
+const nombreEtapa = (c) => c === 'CORTE Y BODEGA' ? 'Corte' : c.charAt(0) + c.slice(1).toLowerCase();
+function estadoPedido(p) {
+  const E = ESTADO; const cant = Number(p.cantidad) || 0;
+  const otsW = (p.w && E.porW[p.w]) || {};
+  let ruta = (E.porTask[p.task_id] || []).filter(r => !r.anulado).sort((a, b) => a.orden - b.orden).map(r => r.centro);
+  if (!ruta.length) ruta = Object.keys(otsW).sort((a, b) => ((CENTROS.find(c => c.nombre === a) || {}).orden || 100) - ((CENTROS.find(c => c.nombre === b) || {}).orden || 100));
+  const etapas = []; let conf = false;
+  const hechas = E.hechas[p.task_id] || 0;
+  const ponConf = () => { if (conf) return; conf = true; const e = hechas >= cant && cant > 0 ? 'ok' : hechas > 0 ? 'proc' : 'pend'; etapas.push({ nombre: 'Confección', estado: e, texto: `${fmt(hechas)} de ${fmt(cant)}`, falta: Math.max(0, cant - hechas), conf: true }); };
+  for (const c of ruta) {
+    if (esModulo(c)) { ponConf(); continue; }
+    const o = otsW[c]; const e = o && o.fecha_fin ? 'ok' : o && o.fecha_inicio ? 'proc' : 'pend';
+    etapas.push({ nombre: nombreEtapa(c), centro: c, estado: e, texto: e === 'ok' ? 'Terminado' : e === 'proc' ? 'En proceso' : 'Pendiente', falta: e === 'ok' ? 0 : cant });
+  }
+  if (!conf && (hechas > 0 || !ruta.length)) {
+    const iCorte = etapas.findIndex(x => /CORTE/.test(x.centro || ''));
+    const tmp = etapas.splice(iCorte + 1); ponConf(); etapas.push(...tmp);
+  }
+  const corte = etapas.find(x => /CORTE/.test(x.centro || ''));
+  const confe = etapas.find(x => x.conf);
+  const sig = etapas.find(x => x.estado !== 'ok');
+  return { etapas, hechas, faltaCortar: corte ? corte.falta : null, faltaConf: confe ? confe.falta : 0, siguiente: sig ? (sig.estado === 'pend' ? 'Por ' + sig.nombre.toLowerCase() : 'En ' + sig.nombre.toLowerCase()) : 'Terminado' };
+}
+const chipEtapa = (e) => `<span class="et et-${e.estado}" title="${esc(e.nombre)}: ${esc(e.texto)}">${esc(e.nombre)}${e.conf ? ' ' + esc(e.texto) : ''}</span>`;
+function filaPedido(p, st) {
+  const cant = Number(p.cantidad) || 0; const av = cant ? Math.min(1, st.hechas / cant) : 0;
+  return `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '—')}</b><br><span class="pequeno">OC ${esc(p.oc || '')}</span></td><td>${esc(p.estilo)}<br><span class="pequeno">${esc(p.categoria_padre || '')}</span></td><td>${esc(p.cliente)}</td><td class="n">${fmt(cant)}</td><td>${esc(p.fecha_entrega || '')}</td>
+    <td class="n">${st.faltaCortar == null ? '<span class="pequeno">sin OT</span>' : st.faltaCortar ? `<b>${fmt(st.faltaCortar)}</b>` : '<span class="ch ok">Cortado</span>'}</td>
+    <td style="min-width:150px"><div class="mini"><i style="width:${Math.round(av * 100)}%"></i></div><span class="pequeno">${fmt(st.hechas)} de ${fmt(cant)} · faltan ${fmt(st.faltaConf)}</span></td>
+    <td><div class="etapas">${st.etapas.map(chipEtapa).join('')}</div></td></tr>`;
+}
+async function verPedidos() {
+  $('ptabla').innerHTML = '<tr><td class="pequeno">Cargando…</td></tr>';
+  await cargarEstado();
+  const f = $('pfiltro').value, av = $('pavance').value, g = $('pagrupar').value;
+  let lista = PEDIDOS.filter(p => f === 'todos' ? true : f === 'sinw' ? !p.w : abierto(p));
+  lista = buscarPedidos($('pbuscar').value, lista).map(p => ({ p, st: estadoPedido(p) }));
+  if (av === 'cortar') lista = lista.filter(x => x.st.faltaCortar > 0);
+  if (av === 'confeccion') lista = lista.filter(x => x.st.faltaConf > 0);
+  if (av === 'listo') lista = lista.filter(x => x.st.faltaConf === 0 && x.st.hechas > 0);
+  lista.sort((a, b) => (a.p.fecha_entrega || '9').localeCompare(b.p.fecha_entrega || '9'));
+  const suma = (l, k) => l.reduce((a, x) => a + (k(x) || 0), 0);
+  const tot = { n: lista.length, u: suma(lista, x => Number(x.p.cantidad)), cortar: suma(lista, x => x.st.faltaCortar), conf: suma(lista, x => x.st.faltaConf), hechas: suma(lista, x => x.st.hechas) };
+  $('pkpis').innerHTML = `<div class="kpi"><small>Pedidos</small><b>${fmt(tot.n)}</b><small>${fmt(tot.u)} unidades pedidas</small></div>
+    <div class="kpi k-warn"><small>Por cortar</small><b>${fmt(tot.cortar)}</b><small>unidades con corte sin terminar en Odoo</small></div>
+    <div class="kpi k-nd"><small>Por confeccionar</small><b>${fmt(tot.conf)}</b><small>unidades que faltan registrar en módulos</small></div>
+    <div class="kpi"><small>Confeccionadas</small><b>${fmt(tot.hechas)}</b><small>registradas en módulos</small></div>`;
+  const cab = '<tr><th></th><th>W</th><th>Estilo</th><th>Cliente</th><th class="n">Cantidad</th><th>Entrega</th><th class="n">Falta cortar</th><th>Confección</th><th>Avance por proceso</th></tr>';
+  let filas = ''; let mostrados = 0; const MAX = 300;
+  const fotos = [];
+  if (!g) { const v = lista.slice(0, MAX); v.forEach(x => fotos.push(x.p.foto_path)); await urlsFotos(fotos); filas = v.map(x => filaPedido(x.p, x.st)).join(''); mostrados = v.length; }
+  else {
+    const clave = (x) => g === 'siguiente' ? x.st.siguiente : g === 'mes' ? (x.p.fecha_entrega || '').slice(0, 7) || 'Sin fecha' : (x.p[g] || 'Sin dato');
+    const grupos = {}; for (const x of lista) (grupos[clave(x)] = grupos[clave(x)] || []).push(x);
+    const orden = Object.entries(grupos).sort((a, b) => g === 'mes' ? a[0].localeCompare(b[0]) : suma(b[1], x => Number(x.p.cantidad)) - suma(a[1], x => Number(x.p.cantidad)));
+    const abiertos = ABIERTOS[g] || (ABIERTOS[g] = new Set());
+    for (const [k, l] of orden) {
+      const ab = abiertos.has(k);
+      filas += `<tr class="grupo" data-g="${esc(k)}"><td colspan="9"><span class="flecha">${ab ? '▾' : '▸'}</span> <b>${esc(k)}</b> <span class="gdato">${l.length} pedidos</span><span class="gdato">${fmt(suma(l, x => Number(x.p.cantidad)))} u</span><span class="gdato">por cortar ${fmt(suma(l, x => x.st.faltaCortar))}</span><span class="gdato">por confeccionar ${fmt(suma(l, x => x.st.faltaConf))}</span></td></tr>`;
+      if (ab && mostrados < MAX) { const v = l.slice(0, MAX - mostrados); v.forEach(x => fotos.push(x.p.foto_path)); filas += '\u0000' + v.map(x => x.p.task_id).join('\u0001') + '\u0000'; mostrados += v.length; }
+    }
+    await urlsFotos(fotos);
+    const porId = new Map(lista.map(x => [x.p.task_id, x]));
+    filas = filas.replace(/\u0000([^\u0000]*)\u0000/g, (_, ids) => ids.split('\u0001').map(id => { const x = porId.get(id); return filaPedido(x.p, x.st); }).join(''));
+  }
+  $('pcuenta').textContent = g ? `${lista.length} pedidos. Toca un grupo para ver sus pedidos.` : `${lista.length} pedidos${lista.length > MAX ? `; se muestran ${MAX}, usa el buscador` : ''}.`;
+  $('ptabla').innerHTML = cab + filas + (!lista.length ? '<tr><td colspan="9">Nada que mostrar.</td></tr>' : '');
+  $('ptabla').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
+  $('ptabla').querySelectorAll('tr.grupo').forEach(tr => tr.onclick = () => { const s = ABIERTOS[g]; s.has(tr.dataset.g) ? s.delete(tr.dataset.g) : s.add(tr.dataset.g); verPedidos(); });
+}
+const ABIERTOS = {};
+$('pbuscar').oninput = verPedidos; $('pfiltro').onchange = verPedidos; $('pavance').onchange = verPedidos; $('pagrupar').onchange = verPedidos;
 async function detallePedido(id) {
   const p = PEDIDOS.find(x => x.task_id === id);
   const [{ data: ots }, { data: rutas }, { data: regs }] = await Promise.all([
@@ -651,8 +774,11 @@ async function detallePedido(id) {
   ]);
   const porCentro = {}; for (const r of regs || []) porCentro[r.centro] = (porCentro[r.centro] || 0) + r.unidades;
   const puedeEditar = ROL !== 'gerencia';
+  await cargarEstado(); const st = estadoPedido(p);
   const d = $('pdetalle'); d.style.display = 'block';
   d.innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><h2 style="margin:0">${esc(p.w || 'Sin W')} · estilo ${esc(p.estilo)}</h2>${esc(p.cliente)} · OC ${esc(p.oc)} · ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}<br><span class="pequeno">${esc(p.nombre)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas · ${esc(p.etapa || '')}</span></div></div>
+  <h3>Dónde está ahora: ${esc(st.siguiente)}</h3>
+  <div class="etapas grande">${st.etapas.map(e => `<span class="et et-${e.estado}"><b>${esc(e.nombre)}</b><br>${esc(e.texto)}</span>`).join('')}</div>
   <h3>Ruta del pedido</h3>
   <p class="pequeno">Viene de las órdenes de trabajo de Odoo. Si Odoo está mal, quita o agrega centros aquí; las cargas nuevas no lo cambian.</p>
   <table><tr><th>Centro</th><th>Origen</th><th class="n">Unidades registradas</th><th class="n">SAM</th><th></th></tr>
@@ -673,28 +799,47 @@ async function detallePedido(id) {
 
 // ---------- SAM ----------
 function gruposSAM() { return [...new Set(CENTROS.filter(c => c.medir && c.activo).map(c => c.grupo_sam || c.nombre))]; }
-function verSAM() {
-  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase();
+async function verSAM() {
+  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value;
   const base = f === 'todos' ? PEDIDOS : PEDIDOS.filter(abierto);
   const estilos = {};
-  for (const p of base) { if (!p.estilo) continue; (estilos[p.estilo] = estilos[p.estilo] || { estilo: p.estilo, clientes: new Set(), cat: p.categoria, n: 0 }); estilos[p.estilo].clientes.add(p.cliente); estilos[p.estilo].n++; }
-  let lista = Object.values(estilos).filter(e => !t || e.estilo.toLowerCase().includes(t));
-  if (f === 'falta') lista = lista.filter(e => grupos.some(g => ['CORTE', 'CONFECCION', 'EMPAQUE'].includes(g) && !SAM[e.estilo + '|' + g]));
-  lista.sort((a, b) => a.estilo.localeCompare(b.estilo, 'es', { numeric: true }));
-  const vista = lista.slice(0, 200);
-  $('stabla').innerHTML = `<tr><th>Estilo</th><th>Categoría</th><th class="n">Pedidos</th>${grupos.map(g => `<th class="n">${esc(g)}</th>`).join('')}</tr>` +
-    vista.map(e => `<tr><td><b>${esc(e.estilo)}</b><br><span class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}</span></td><td>${esc(e.cat || '')}</td><td class="n">${e.n}</td>${grupos.map(g => `<td class="n"><input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}"></td>`).join('')}</tr>`).join('') +
-    (lista.length > 200 ? `<tr><td colspan="${grupos.length + 3}" class="pequeno">Se muestran 200 de ${lista.length}; usa el buscador.</td></tr>` : '') +
-    (!lista.length ? `<tr><td colspan="${grupos.length + 3}">Nada que mostrar.</td></tr>` : '');
-  $('stabla').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
+  for (const p of base) {
+    if (!p.estilo) continue;
+    const e = estilos[p.estilo] || (estilos[p.estilo] = { estilo: p.estilo, clientes: new Set(), ws: [], lineas: new Set(), cats: new Set(), foto: null, u: 0, n: 0 });
+    e.clientes.add(p.cliente); if (p.w) e.ws.push(p.w.replace('WH/MO/', '')); if (p.categoria_padre) e.lineas.add(p.categoria_padre); if (p.categoria) e.cats.add(p.categoria);
+    if (!e.foto && p.foto_path) e.foto = p.foto_path; e.u += Number(p.cantidad) || 0; e.n++;
+  }
+  const sl = $('slinea'); if (sl.options.length <= 1) { const ls = [...new Set(PEDIDOS.map(p => p.categoria_padre).filter(Boolean))].sort(); sl.innerHTML = '<option value="">Todas</option>' + ls.map(l => `<option>${esc(l)}</option>`).join(''); sl.value = lin; }
+  let lista = Object.values(estilos).filter(e => !t || [e.estilo, ...e.ws, ...e.clientes, ...e.lineas].some(x => x && String(x).toLowerCase().includes(t)));
+  if (lin) lista = lista.filter(e => e.lineas.has(lin));
+  const clave = ['CORTE', 'CONFECCION', 'EMPAQUE'].filter(g => grupos.includes(g));
+  if (f === 'falta') lista = lista.filter(e => clave.some(g => !SAM[e.estilo + '|' + g]));
+  lista.sort((a, b) => b.u - a.u);
+  const vista = lista.slice(0, 120);
+  await urlsFotos(vista.map(e => e.foto));
+  $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador' : ''}.`;
+  $('sgrid').innerHTML = vista.map(e => {
+    const falta = clave.filter(g => !SAM[e.estilo + '|' + g]).length;
+    return `<div class="samcard ${falta ? 'falta' : ''}">
+      <div class="samtop">${imgFoto(e.foto, 'fotosam')}<div>
+        <div class="samest">Estilo ${esc(e.estilo)}</div>
+        <div class="pequeno">${esc([...e.lineas].join(', '))}${e.cats.size ? ' · ' + esc([...e.cats].join(', ')) : ''}</div>
+        <div class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}${e.clientes.size > 2 ? ` y ${e.clientes.size - 2} más` : ''}</div>
+        <div class="samws">${e.ws.slice(0, 4).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 4 ? `<span class="pequeno">+${e.ws.length - 4}</span>` : ''}</div>
+        <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
+      </div></div>
+      <div class="samins">${grupos.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(g.charAt(0) + g.slice(1).toLowerCase())}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"></label>`).join('')}</div>
+    </div>`;
+  }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
+  $('sgrid').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
     const v = parseFloat(i.value); const k = i.dataset.e + '|' + i.dataset.g;
     if (!(v > 0)) { i.value = SAM[k] ?? ''; return; }
     const { error } = await sb.from('sam').upsert({ estilo: i.dataset.e, centro: i.dataset.g, sam: v, actualizado: new Date().toISOString(), por: YO.id });
     if (error) { alert(error.message); return; }
-    SAM[k] = v; i.classList.add('guardado');
+    SAM[k] = v; i.classList.add('guardado'); i.parentElement.classList.remove('vacio');
   });
 }
-$('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM;
+$('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM; $('slinea').onchange = verSAM;
 
 // ---------- Cargas ----------
 function leerCSV(archivo) {
@@ -743,11 +888,19 @@ $('ctareas').onchange = async (ev) => {
     }
     await sb.from('cargas').update({ detalle: { columnas: r.columnas, fotos: subidas, fotos_fallidas: fallidas, avisos: r.avisos.slice(0, 50) } }).eq('id', carga);
     await cargarBase();
+    await armarRutas(); ESTADO = null;
     const conW = r.pedidos.filter(p => p.w).length;
     msg('ctareas_msg', 'ok', `Listo: ${r.pedidos.length} tareas (${nuevas} nuevas, ${r.pedidos.length - nuevas} actualizadas), ${conW} con W. Fotos guardadas: ${subidas}${fallidas ? `, ${fallidas} no se pudieron leer` : ''}.${r.columnas.includes('tecnica') ? '' : ' El archivo no trae Técnica.'}${Object.keys(r.fotos).length ? '' : ' El archivo no trae fotos.'}${r.avisos.length ? ' Avisos: ' + esc(r.avisos.slice(0, 5).join('; ')) : ''}`);
   } catch (e) { msg('ctareas_msg', 'error', 'No se cargó: ' + esc(e.message)); }
   ev.target.value = ''; verCargas();
 };
+async function armarRutas() {
+  const ots = await traerTodo('ots', 'w,centro');
+  const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
+  const rutas = []; const vistos = new Set();
+  for (const o of ots) { const p = porW.get(o.w); if (!p) continue; const k = p.task_id + '|' + o.centro; if (vistos.has(k)) continue; vistos.add(k); rutas.push({ task_id: p.task_id, centro: o.centro, orden: (CENTROS.find(c => c.nombre === o.centro) || {}).orden || 100, origen: 'odoo' }); }
+  await enLotes(rutas, 500, async lote => { const { error } = await sb.from('rutas').upsert(lote, { onConflict: 'task_id,centro', ignoreDuplicates: true }); if (error) throw error; });
+}
 $('cots').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return;
   try {
@@ -758,6 +911,7 @@ $('cots').onchange = async (ev) => {
     ots = ots.filter(o => !bodegas.includes(o));
     const nuevos = [...new Set(ots.map(o => o.centro))].filter(c => !CENTROS.some(x => x.nombre === c));
     if (nuevos.length) { const { error } = await sb.from('centros').insert(nuevos.map(n => ({ nombre: n, grupo_sam: n }))); if (error) throw error; }
+    await cargarBase();
     const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
     const ws = [...new Set(ots.map(o => o.w))];
     const sinPedido = ws.filter(w => !porW.has(w));
@@ -765,9 +919,8 @@ $('cots').onchange = async (ev) => {
     await enLotes(ws, 200, async lote => { const { error } = await sb.rpc('reemplazar_ots', { p_ws: lote }); if (error) throw error; });
     await enLotes(ots.map(o => ({ ...o, carga_id: carga })), 500, async lote => { const { error } = await sb.from('ots').insert(lote); if (error) throw error; }, (a, t) => barra('cots_msg', 'Guardando órdenes de trabajo', a, t));
     await cargarBase();
-    const rutas = []; const vistos = new Set();
-    for (const o of ots) { const p = porW.get(o.w); if (!p) continue; const k = p.task_id + '|' + o.centro; if (vistos.has(k)) continue; vistos.add(k); rutas.push({ task_id: p.task_id, centro: o.centro, orden: (CENTROS.find(c => c.nombre === o.centro) || {}).orden || 100, origen: 'odoo' }); }
-    await enLotes(rutas, 500, async lote => { const { error } = await sb.from('rutas').upsert(lote, { onConflict: 'task_id,centro', ignoreDuplicates: true }); if (error) throw error; });
+    await armarRutas();
+    ESTADO = null;
     await sb.from('cargas').update({ detalle: { w: ws.length, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
     msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W. Bodegas omitidas: ${fmt(bodegas.length)}. W sin tarea cargada: ${sinPedido.length}${sinPedido.length ? ' (quedan guardadas aparte; se enlazan cuando subas sus tareas)' : ''}.${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
   } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); }
@@ -881,8 +1034,8 @@ $('eexcel').onclick = () => {
 };
 
 // ---------- Gráficos (estilo del tablero Control gerencial) ----------
-const C = { navy: '#12295A', lima: '#B5E22A', amarillo: '#FFC84A', rojo: '#D62E3F', naranja: '#F28C1B', celeste: '#9DBDE6', gris: '#5C74A6', rejilla: '#D6E6F7' };
-const COLORES = ['#12295A', '#B5E22A', '#F28C1B', '#5C74A6', '#9DBDE6', '#FFC84A', '#D62E3F', '#4F8F0A', '#2E6FD8', '#8FB01F', '#C97500'];
+const C = { navy: '#3E5A82', lima: '#7FA86E', amarillo: '#D9B45A', rojo: '#C46A63', naranja: '#C98B4E', celeste: '#B9C6D8', gris: '#8494AB', rejilla: '#E6EAF0' };
+const COLORES = ['#3E5A82', '#7B93B3', '#A9B8CC', '#8C9A7E', '#B9A27A', '#9B8AA6', '#7FA0A0', '#C4A78A', '#6F7F96', '#A3AFA0', '#B7B0C2'];
 const colorTono = (x) => x == null ? C.celeste : x >= 0.85 ? C.lima : x >= 0.7 ? C.amarillo : C.rojo;
 const semaforo = () => '';
 const nivel = (x, ok = 0.85, warn = 0.7) => x == null ? 'nd' : x >= ok ? 'ok' : x >= warn ? 'warn' : 'bad';
@@ -890,7 +1043,7 @@ const pill = (x, ok, warn) => x == null ? '<span class="ch nd">—</span>' : `<s
 const chipKpi = (x, ok, warn, textos = ['Bien', 'Regular', 'Bajo']) => { const n = nivel(x, ok, warn); return n === 'nd' ? '<span class="ch nd">Sin datos</span>' : `<span class="ch ${n}">${n === 'ok' ? textos[0] : n === 'warn' ? textos[1] : textos[2]}</span>`; };
 const GRAF = {};
 const etiquetas = { id: 'etiquetas', afterDatasetsDraw(ch) {
-  const { ctx } = ch; ctx.save(); ctx.font = '800 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; ctx.fillStyle = C.navy; ctx.textAlign = 'center';
+  const { ctx } = ch; ctx.save(); ctx.font = '600 11.5px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; ctx.fillStyle = '#4A5568'; ctx.textAlign = 'center';
   ch.data.datasets.forEach((d, i) => { const meta = ch.getDatasetMeta(i); if (meta.hidden || !d.etiqueta) return; meta.data.forEach((el, k) => { const v = d.data[k]; if (v == null) return; const txt = d.etiqueta(v);
     if (ch.options.indexAxis === 'y') { ctx.textAlign = 'left'; ctx.fillText(txt, el.x + 6, el.y + 4); } else ctx.fillText(txt, el.x, el.y - 6); }); });
   ctx.restore(); } };
@@ -1043,9 +1196,24 @@ $('tvcompleta').onclick = () => {
 document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('pantalla', !!document.fullscreenElement); $('tvcompleta').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
 
 // ---------- Usuarios y centros ----------
+$('ncrear').onclick = async () => {
+  const correo = $('ncorreo').value.trim(), clave = $('nclave').value;
+  if (!correo || clave.length < 8) return msg('nmsg', 'error', 'Pon el correo y una clave de al menos 8 caracteres.');
+  $('ncrear').disabled = true;
+  const { error } = await sb.rpc('crear_usuario', { p_email: correo, p_clave: clave, p_nombre: $('nnombre').value.trim(), p_rol: $('nrol').value });
+  $('ncrear').disabled = false;
+  if (error) return msg('nmsg', 'error', 'No se creó: ' + esc(error.message));
+  msg('nmsg', 'ok', `Listo: ${esc(correo)} ya puede entrar con la clave temporal.`);
+  ['ncorreo', 'nnombre', 'nclave'].forEach(id => $(id).value = ''); verUsuarios();
+};
 async function verUsuarios() {
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
+    const c = prompt('Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
+    const { error } = await sb.rpc('cambiar_clave_usuario', { p_id: b.dataset.clave, p_clave: c });
+    alert(error ? 'No se cambió: ' + error.message : 'Clave cambiada.');
+  });
   $('utabla').querySelectorAll('[data-u]').forEach(el => el.onchange = async () => {
     const v = el.type === 'checkbox' ? el.checked : el.value;
     const { error } = await sb.from('perfiles').update({ [el.dataset.c]: v }).eq('id', el.dataset.u);
@@ -1059,6 +1227,9 @@ async function verUsuarios() {
   });
 }
 
+document.addEventListener('mouseover', (ev) => { const im = ev.target.closest && ev.target.closest('img.foto,img.fotog,img.fotosam'); if (!im) return; const z = $('zoom'); z.firstChild.src = im.src; z.style.display = 'block'; });
+document.addEventListener('mousemove', (ev) => { const z = $('zoom'); if (z.style.display !== 'block') return; const w = 352, h = 352; let x = ev.clientX + 18, y = ev.clientY - h / 2; if (x + w > innerWidth) x = ev.clientX - w - 18; y = Math.max(8, Math.min(y, innerHeight - h - 8)); z.style.left = x + 'px'; z.style.top = y + 'px'; });
+document.addEventListener('mouseout', (ev) => { if (ev.target.closest && ev.target.closest('img.foto,img.fotog,img.fotosam')) $('zoom').style.display = 'none'; });
 iniciar();
 </script>
 </body>
