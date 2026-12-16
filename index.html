@@ -571,7 +571,7 @@ tr.clic{cursor:pointer}
   <section id="s-usuarios">
     <div class="tarjeta">
       <h2>Usuarios y permisos</h2>
-      <p class="pequeno">Administradora: todo, incluido anular y dar permisos. Gerencia: solo ve reportes y pedidos. Operativo: ve todo, sube archivos, pone SAM y registra; no anula ni borra.</p>
+      <p class="pequeno">Administradora: todo, incluido anular y dar permisos. Gerencia: solo ve reportes y pedidos. Operativo: ve pedidos y reportes, registra, pone el SAM (también en masa) y las metas; no sube archivos, no crea centros, no crea usuarios, no anula ni borra. Subir archivos y crear centros es solo de la administradora.</p>
       <div class="tabla"><table id="utabla"></table></div>
     </div>
     <div class="tarjeta">
@@ -660,7 +660,7 @@ const PANTALLAS = {
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'operativo'] },
-  cargar: { nombre: 'Cargar archivos', roles: ['admin', 'operativo'] },
+  cargar: { nombre: 'Cargar archivos', roles: ['admin'] },
   reportes: { nombre: 'Reportes', roles: ['admin', 'operativo', 'gerencia'] },
   tv: { nombre: 'TV', roles: ['admin', 'operativo', 'gerencia'] },
   usuarios: { nombre: 'Usuarios', roles: ['admin'] }
