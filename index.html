@@ -306,8 +306,9 @@ tr.clic{cursor:pointer}
 .tvper button{border:0;background:#fff;color:#12295A;font-weight:700;padding:7px 14px;cursor:pointer}
 .tvper button+button{border-left:1px solid #CBD3DE}
 .tvper button.activo{background:#12295A;color:#fff}
-.tvarea{grid-column:1/-1;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 0;padding-bottom:6px;border-bottom:2px solid #E3E7ED}
-.tvarea:first-child{margin-top:0}
+.tvbloque{flex:var(--n) 1 calc(var(--n) * 262px);min-width:250px;max-width:100%;display:flex;flex-direction:column;gap:8px}
+.tvbloque .tvcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.tvarea{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0;padding-bottom:5px;border-bottom:2px solid #E3E7ED}
 .tvarea h3{margin:0;font-size:20px;font-weight:800;color:#12295A}
 .tvarea span{font-size:14px;color:#5C6B80;font-weight:600}
 .tvc.vacio{opacity:.6}
@@ -315,7 +316,7 @@ tr.clic{cursor:pointer}
 .limpiar{display:flex;align-items:flex-end}
 #s-tv .tvtot div{background:#fff;border:1px solid #E3E7ED;border-radius:12px;padding:12px 16px;font-size:12.5px;font-weight:700;color:#5C6B80;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 #s-tv .tvtot b{display:block;font-size:38px;font-weight:800;color:#12295A;text-transform:none;letter-spacing:0;margin-top:2px}
-#s-tv .tvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+#s-tv .tvgrid{display:flex;flex-wrap:wrap;align-items:stretch;gap:18px 20px}
 .tvc{background:#fff;border:1px solid #E3E7ED;border-left:5px solid #B8C2D0;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .tvc.ok{border-left-color:#6E9F5A}.tvc.warn{border-left-color:#D9B45A}.tvc.bad{border-left-color:#C46A63}
 .tvh{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -1552,7 +1553,7 @@ async function pintarTV() {
   lista.forEach(tarjeta);
   const orden = Object.keys(areas).sort((a, b) => ordenArea(a) - ordenArea(b));
   $('tvgrid').innerHTML = orden.map(a => { const A = areas[a]; const efA = A.disp > 0 ? A.prod / A.disp : null;
-    return `<div class="tvarea"><h3>${esc(a)}</h3><span>${fmt(A.real)} u${A.meta ? ' de ' + fmt(A.meta) + ' · ' + pct(A.real / A.meta) : ''}${efA != null ? ' · eficiencia ' + pct(efA) : ''}</span></div>` + A.html.join(''); }).join('')
+    return `<div class="tvbloque" style="--n:${A.html.length}"><div class="tvarea"><h3>${esc(a)}</h3><span>${fmt(A.real)} u${A.meta ? ' de ' + fmt(A.meta) + ' · ' + pct(A.real / A.meta) : ''}${efA != null ? ' · eficiencia ' + pct(efA) : ''}</span></div><div class="tvcards">${A.html.join('')}</div></div>`; }).join('')
     || '<div class="tarjeta">No hay centros para mostrar.</div>';
   const C_ = areas['Confección'] || { real: 0, meta: 0, prod: 0, disp: 0 }, E_ = areas['Empaque'] || { real: 0, meta: 0 };
   const efC = C_.disp > 0 ? C_.prod / C_.disp : null;
