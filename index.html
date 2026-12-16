@@ -82,76 +82,100 @@ body.pantalla header{display:none}body.pantalla #s-tv{margin:0;min-height:100vh}
 input.meta{width:90px;padding:5px 6px;text-align:right}
 @media (max-width:700px){main{padding:10px}.kpi b{font-size:22px}}
 
-/* ===== Tema con color (16-dic) ===== */
-:root{--grafito:#1E1B4B;--grafito2:#5B6178;--bronce:#7C3AED;--crema:#F3F4FB;--linea:#E3E6F0;--verde:#059669;--ambar:#D97706;--rojo:#DC2626;
-  --indigo:#4F46E5;--violeta:#7C3AED;--rosa:#DB2777;--turquesa:#0D9488;--cielo:#0284C7;--naranja:#EA580C}
-body{background:linear-gradient(180deg,#EEF0FB 0%,#F6F3FB 100%) fixed;color:#1E1B4B}
-header{background:linear-gradient(120deg,#312E81 0%,#5B21B6 55%,#BE185D 100%);box-shadow:0 4px 18px rgba(49,46,129,.25);padding:12px 18px;position:sticky;top:0;z-index:20}
-header h1{font-size:19px;letter-spacing:.2px;color:#fff}
-header h1 span{color:#FBCFE8}
-header h1::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:conic-gradient(#22D3EE,#A78BFA,#F472B6,#FBBF24,#22D3EE);margin-right:8px;vertical-align:1px}
-nav button{color:#E0E7FF;border-radius:999px;padding:7px 14px;font-weight:500}
+/* ===== Tema Tempo (como el tablero Control gerencial) ===== */
+:root{--grafito:#12295A;--grafito2:#4A5F8D;--bronce:#B5E22A;--crema:#EAF4FE;--linea:#C9DDF2;--verde:#4F8F0A;--ambar:#C97500;--rojo:#D62E3F;
+  --navy:#12295A;--lima:#B5E22A;--amarillo:#FFC84A;--naranja:#F28C1B;--celeste:#9DBDE6;--gris:#5C74A6;--fondo:#EAF4FE}
+body{background:var(--fondo);color:var(--navy)}
+header{background:var(--navy);border-bottom:4px solid var(--lima);padding:10px 18px;position:sticky;top:0;z-index:20}
+header h1{font-size:19px;font-weight:800;color:#fff}
+header h1 span{color:var(--lima)}
+nav{gap:6px}
+nav button{color:#fff;border:0;border-radius:999px;padding:8px 15px;font-weight:700;font-size:14px}
 nav button:hover{background:rgba(255,255,255,.12)}
-nav button.activo{background:#fff;color:#4C1D95;border-color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-#quien{color:#E0E7FF;opacity:1}
-#quien .chip{background:rgba(255,255,255,.18);color:#fff}
-.tarjeta{border:none;border-radius:16px;box-shadow:0 1px 2px rgba(30,27,75,.06),0 8px 24px rgba(30,27,75,.07);position:relative;overflow:hidden;padding:18px 18px 16px}
-.tarjeta::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:linear-gradient(90deg,var(--indigo),var(--rosa))}
-section .tarjeta:nth-of-type(6n+2)::before{background:linear-gradient(90deg,var(--turquesa),var(--cielo))}
-section .tarjeta:nth-of-type(6n+3)::before{background:linear-gradient(90deg,var(--naranja),#FBBF24)}
-section .tarjeta:nth-of-type(6n+4)::before{background:linear-gradient(90deg,var(--violeta),#A78BFA)}
-section .tarjeta:nth-of-type(6n+5)::before{background:linear-gradient(90deg,var(--rosa),var(--naranja))}
-section .tarjeta:nth-of-type(6n)::before{background:linear-gradient(90deg,var(--cielo),var(--turquesa))}
-h2{font-size:20px;color:#312E81}h3{font-size:16px;color:#3730A3;margin-top:4px}
-label{color:#5B6178;font-weight:500}
-input,select,textarea{border-color:#D8DCEB;border-radius:10px;transition:border-color .15s,box-shadow .15s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:#818CF8;box-shadow:0 0 0 3px rgba(129,140,248,.25)}
-.btn{background:#312E81;border-radius:10px;font-weight:600;transition:transform .1s,box-shadow .15s}
-.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(49,46,129,.25)}
-.btn.bronce{background:linear-gradient(120deg,#4F46E5,#DB2777);color:#fff}
-.btn.claro{background:#fff;color:#3730A3;border:1px solid #C7D2FE}
-.btn.peligro{background:linear-gradient(120deg,#DC2626,#EA580C)}
-th{background:#EEF2FF;color:#3730A3;font-weight:600;border-bottom:2px solid #C7D2FE}
-tbody tr:nth-child(even) td,table tr:nth-child(even) td{background:#FAFAFE}
-table tr:hover td{background:#F1F0FF}
-.tabla{border-color:#E3E6F0;border-radius:12px}
-td.bueno,td.medio,td.malo{font-weight:700}
-td.bueno{background:#D1FAE5!important;color:#047857}td.medio{background:#FEF3C7!important;color:#B45309}td.malo{background:#FEE2E2!important;color:#B91C1C}
-tr.cumple td{background:#ECFDF5!important}tr.nocumple td{background:#FFF1F2!important}
-.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.kpi{border:none;border-radius:16px;padding:14px 16px;color:#fff;box-shadow:0 8px 20px rgba(30,27,75,.12);position:relative;overflow:hidden}
-.kpi::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.14)}
-.kpi:nth-child(6n+1){background:linear-gradient(135deg,#4F46E5,#7C3AED)}
-.kpi:nth-child(6n+2){background:linear-gradient(135deg,#0D9488,#0284C7)}
-.kpi:nth-child(6n+3){background:linear-gradient(135deg,#DB2777,#F472B6)}
-.kpi:nth-child(6n+4){background:linear-gradient(135deg,#EA580C,#F59E0B)}
-.kpi:nth-child(6n+5){background:linear-gradient(135deg,#7C3AED,#C026D3)}
-.kpi:nth-child(6n){background:linear-gradient(135deg,#0284C7,#22D3EE)}
-.kpi small{color:rgba(255,255,255,.88)}
-.kpi b{font-size:30px;color:#fff!important}
-.kpi .semaforo{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;vertical-align:6px;background:rgba(255,255,255,.25)}
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px;margin-bottom:14px}
+nav button.activo{background:var(--lima);color:var(--navy)}
+#quien{color:#fff;opacity:1}
+#quien .chip{background:var(--lima);color:var(--navy);font-weight:800}
+#quien .btn.claro{background:transparent;color:#fff;border:2px solid var(--celeste)}
+main{max-width:none;padding:14px 24px}
+.tarjeta{background:#fff;border:0;border-top:5px solid var(--lima);border-radius:16px;box-shadow:0 2px 10px rgba(18,41,90,.12);padding:16px 16px 14px}
+h2{font-size:21px;font-weight:800;color:var(--navy)}
+h3{font-size:18px;font-weight:800;color:var(--navy);border-left:5px solid var(--lima);padding-left:10px;margin:2px 0 10px}
+p.pequeno,.pequeno{color:var(--grafito2);font-size:13.5px}
+label{font-size:13px;font-weight:700;color:var(--grafito2)}
+input,select,textarea{border:2px solid var(--celeste);border-radius:12px;color:var(--navy);min-height:42px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy)}
+input.sam,input.meta{min-height:34px;border-width:2px}
+.btn{background:var(--navy);color:#fff;border-radius:999px;font-weight:700;padding:10px 18px;min-height:42px}
+.btn.bronce{background:var(--lima);color:var(--navy)}
+.btn.claro{background:#fff;color:var(--navy);border:2px solid var(--celeste)}
+.btn.claro:hover{border-color:var(--navy)}
+.btn.peligro{background:var(--rojo);color:#fff}
+.tabla{border:0;border-radius:14px;box-shadow:inset 0 0 0 1px #E1ECF8}
+table{font-size:14px;font-variant-numeric:tabular-nums}
+th{background:var(--navy);color:#fff;font-size:12.5px;font-weight:700;padding:9px 8px;border:0}
+td{font-weight:600;border-bottom:1px solid #E1ECF8;padding:8px}
+td:first-child{font-weight:800}
+table tr:nth-child(even) td{background:#F1F7FE}
+table tr:hover td{background:#E3F0FD}
+.bueno{color:var(--verde)}.medio{color:var(--ambar)}.malo{color:var(--rojo)}
+.ch{display:inline-block;font-size:12.5px;font-weight:800;line-height:1.2;padding:4px 10px;border-radius:12px;white-space:nowrap}
+.ch.ok{background:var(--lima);color:var(--navy)}.ch.warn{background:var(--amarillo);color:var(--navy)}.ch.bad{background:var(--rojo);color:#fff}.ch.nd{background:var(--gris);color:#fff}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:#fff;border:0;border-top:5px solid var(--lima);border-radius:16px;box-shadow:0 2px 10px rgba(18,41,90,.12);padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.kpi>small:first-child{font-size:15px;font-weight:800;color:var(--navy)}
+.kpi b{font-size:32px;font-weight:800;line-height:1.05;margin:2px 0}
+.kpi b.bueno{color:var(--verde)}.kpi b.medio{color:var(--ambar)}.kpi b.malo{color:var(--rojo)}
+.kpi small{font-size:13px;color:var(--grafito2)}
+.kpi .ch{align-self:flex-start;margin-top:4px}
+.kpi.k-bad{border-top-color:var(--rojo)}.kpi.k-warn{border-top-color:var(--amarillo)}.kpi.k-nd{border-top-color:var(--gris)}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:12px;margin-bottom:14px}
 .graficos .tarjeta{margin:0}
 .graficos canvas{width:100%!important;height:290px!important}
-.aviso{background:#FFFBEB;border-color:#FDE68A;border-radius:10px}.error{background:#FEF2F2;border-color:#FECACA;border-radius:10px}.ok{background:#ECFDF5;border-color:#A7F3D0;border-radius:10px}
-.chip{background:#EEF2FF;color:#3730A3}
-.elegido,.lista-pedidos div:hover{background:#F5F3FF}
-.barra{background:#E0E7FF}.barra i{background:linear-gradient(90deg,#4F46E5,#DB2777)}
-#login{margin-top:70px}
-body:has(#login[style*="block"]){background:linear-gradient(135deg,#312E81,#7C3AED 50%,#DB2777)}
-/* TV */
-#s-tv{background:radial-gradient(1200px 600px at 10% -10%,#312E81 0%,transparent 60%),radial-gradient(900px 500px at 110% 10%,#831843 0%,transparent 55%),#0B1020;color:#fff}
-#s-tv .tvcab h2{background:linear-gradient(90deg,#A5B4FC,#F9A8D4);-webkit-background-clip:text;background-clip:text;color:transparent;font-size:32px}
-#s-tv .tvtot div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;backdrop-filter:blur(6px)}
-#s-tv .tvtot div:nth-child(1) b{color:#67E8F9}#s-tv .tvtot div:nth-child(2) b{color:#C4B5FD}#s-tv .tvtot div:nth-child(3) b{color:#F9A8D4}#s-tv .tvtot div:nth-child(4) b{color:#FCD34D}
-.tvm{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-top:6px solid #64748B;border-radius:18px;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:start}
-.tvm>*{grid-column:1}.tvm .anillo{grid-column:2;grid-row:1/span 4}
-.tvm.verde{border-top-color:#34D399;box-shadow:0 0 24px rgba(52,211,153,.15)}.tvm.ambar{border-top-color:#FBBF24;box-shadow:0 0 24px rgba(251,191,36,.15)}.tvm.rojo{border-top-color:#F87171;box-shadow:0 0 24px rgba(248,113,113,.18)}
-.anillo{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c,#818CF8) calc(var(--p,0)*1%),rgba(255,255,255,.12) 0)}
-.anillo span{width:72px;height:72px;border-radius:50%;background:#141A2E;display:grid;place-items:center;font-size:20px;font-weight:700}
-.tvm .barra{background:rgba(255,255,255,.15)}.tvm .barra i{background:linear-gradient(90deg,#22D3EE,#A78BFA,#F472B6)}
-.verdet{color:#6EE7B7}.ambart{color:#FCD34D}.rojot{color:#FCA5A5}.azult{color:#A5B4FC}
-@media (max-width:700px){.graficos{grid-template-columns:1fr}}
+.aviso{background:#FFF6DB;border:2px solid var(--amarillo);border-radius:12px}
+.error{background:#FDE7EA;border:2px solid #F3A6B0;border-radius:12px}
+.ok{background:#F2FAD9;border:2px solid var(--lima);border-radius:12px}
+.chip{background:#E3F0FD;color:var(--navy);font-weight:700}
+.elegido{background:#F1F7FE;border:2px solid #C9DDF2}
+.lista-pedidos{border:2px solid var(--celeste);border-radius:12px}.lista-pedidos div:hover{background:#E3F0FD}
+.barra{background:#D6E6F7;border-radius:6px}.barra i{background:var(--navy)}
+#rcalc{background:#F1F7FE;border-left:5px solid var(--lima);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+/* TV, igual que el tablero: claro, tarjetas blancas con franja de color */
+#s-tv{background:var(--fondo);color:var(--navy);margin:-16px;padding:18px 20px}
+#s-tv .tvcab h2{font-size:30px;color:var(--navy);border-left:6px solid var(--lima);padding-left:12px}
+#s-tv .tvcab .pequeno{color:var(--grafito2);font-size:15px;font-weight:600}
+#s-tv .tvtot{gap:12px}
+#s-tv .tvtot div{background:#fff;border-top:5px solid var(--lima);border-radius:16px;box-shadow:0 2px 10px rgba(18,41,90,.12);font-size:16px;font-weight:800;color:var(--navy)}
+#s-tv .tvtot b{font-size:44px;font-weight:800;color:var(--navy)}
+#s-tv .tvtot div:nth-child(3) b{color:var(--grafito2)}
+#s-tv .tvgrid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.tvm{background:#fff;border:0;border-top:8px solid var(--gris);border-radius:16px;box-shadow:0 2px 10px rgba(18,41,90,.12);display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:start;padding:14px 16px}
+.tvm>*{grid-column:1}.tvm .anillo{grid-column:2;grid-row:1/span 3}
+.tvm.verde{border-top-color:var(--lima)}.tvm.ambar{border-top-color:var(--amarillo)}.tvm.rojo{border-top-color:var(--rojo)}
+.tvm h3{font-size:24px;border:0;padding:0;margin:0;color:var(--navy)}
+.tvm .grande{font-size:46px;font-weight:800;color:var(--navy)}
+.tvm .grande small{font-size:20px;color:var(--grafito2);font-weight:700}
+.tvm .linea{font-size:15px;color:var(--grafito2);font-weight:600}
+.tvm .ef{font-size:20px;font-weight:800}
+.tvm .barra{height:12px;background:#D6E6F7;margin:6px 0}.tvm .barra i{background:var(--navy)}
+.tvm .estado{margin-top:8px}
+.anillo{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c,#12295A) calc(var(--p,0)*1%),#D6E6F7 0)}
+.anillo span{width:74px;height:74px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:20px;font-weight:800;color:var(--navy)}
+.verdet{color:var(--verde)}.ambart{color:var(--ambar)}.rojot{color:var(--rojo)}.azult{color:var(--gris)}
+body.pantalla #s-tv{min-height:100vh}
+#login{border-top:5px solid var(--lima)}
+@media (max-width:700px){.graficos{grid-template-columns:1fr}.kpi b{font-size:26px}}
+/* Aprovechar la pantalla: en pantallas anchas, columnas lado a lado */
+@media (min-width:1200px){
+  #s-registro.activo{display:grid;grid-template-columns:minmax(540px,5fr) 7fr;gap:14px;align-items:start}
+  #s-registro.activo>.tarjeta{margin:0}
+  #s-reportes.activo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  #s-reportes.activo>*{margin:0}
+  #s-reportes.activo>.ancho,#s-reportes.activo>.kpis,#s-reportes.activo>.graficos{grid-column:1/-1}
+  #s-cargar.activo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  #s-cargar.activo>*{margin:0}
+  #s-cargar.activo>.ancho{grid-column:1/-1}
+}
+@media (min-width:1700px){.graficos{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -274,7 +298,7 @@ body:has(#login[style*="block"]){background:linear-gradient(135deg,#312E81,#7C3A
       <input type="file" id="cmetas" accept=".csv">
       <div id="cmetas_msg"></div>
     </div>
-    <div class="tarjeta">
+    <div class="tarjeta ancho">
       <h3>Últimas cargas</h3>
       <div class="tabla"><table id="ctabla"></table></div>
     </div>
@@ -311,7 +335,7 @@ body:has(#login[style*="block"]){background:linear-gradient(135deg,#312E81,#7C3A
 
   <!-- REPORTES -->
   <section id="s-reportes">
-    <div class="tarjeta">
+    <div class="tarjeta ancho">
       <h2>Reportes</h2>
       <div class="fila">
         <div><label>Desde</label><input id="edesde" type="date"></div>
@@ -329,15 +353,15 @@ body:has(#login[style*="block"]){background:linear-gradient(135deg,#312E81,#7C3A
       <div class="tarjeta"><h3>Unidades por línea de prenda</h3><canvas id="glineas"></canvas></div>
       <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><canvas id="gmotivos"></canvas></div>
     </div>
-    <div class="tarjeta"><h3>Cumplimiento de la meta de Ingeniería por módulo</h3><p class="pequeno">Días con meta cargada en el período. Verde: llegó a la meta; rojo: no llegó.</p><div class="tabla"><table id="ecumple"></table></div></div>
+    <div class="tarjeta ancho"><h3>Cumplimiento de la meta de Ingeniería por módulo</h3><p class="pequeno">Días con meta cargada en el período. Verde: llegó a la meta; rojo: no llegó.</p><div class="tabla"><table id="ecumple"></table></div></div>
     <div class="tarjeta"><h3>Meta y real por día</h3><div class="tabla"><table id="ecumpledia"></table></div></div>
     <div class="tarjeta"><h3>Por centro</h3><div class="tabla"><table id="ecentros"></table></div></div>
     <div class="tarjeta"><h3>Por línea de prenda</h3><div class="tabla"><table id="elineas"></table></div></div>
     <div class="tarjeta"><h3>Por cliente</h3><div class="tabla"><table id="eclientes"></table></div></div>
     <div class="tarjeta"><h3>Por día</h3><div class="tabla"><table id="edias"></table></div></div>
     <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><div class="tabla"><table id="emotivos"></table></div></div>
-    <div class="tarjeta"><h3>Avance de pedidos</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
-    <div class="tarjeta"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
+    <div class="tarjeta ancho"><h3>Avance de pedidos</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
+    <div class="tarjeta ancho"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
   </section>
 
   <!-- USUARIOS -->
@@ -563,7 +587,7 @@ async function listarRegistrosDia() {
   if (error) return;
   const { data: anulados } = await sb.from('registros').select('id,task_id,centro,unidades,motivo_anulacion').eq('fecha', $('rfecha').value).eq('anulado', true);
   $('rtabla').innerHTML = '<tr><th>Centro</th><th>W</th><th>Estilo</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Improductivos y ausentismo</th><th></th></tr>' +
-    (data.length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${esc(r.centro)}</td><td>${esc(r.w)}</td><td>${esc(r.estilo)}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` (−${r.minutos_pausa})` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n ${tono(e)}">${pct(e)}</td><td>${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${ROL === 'admin' ? `<button class="btn claro" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="10">Sin registros este día.</td></tr>') +
+    (data.length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${esc(r.centro)}</td><td>${esc(r.w)}</td><td>${esc(r.estilo)}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` (−${r.minutos_pausa})` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n">${pill(e)}</td><td>${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${ROL === 'admin' ? `<button class="btn claro" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="10">Sin registros este día.</td></tr>') +
     (anulados?.length ? `<tr><td colspan="10" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
   $('rtabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.anular));
 }
@@ -784,14 +808,16 @@ async function verReportes() {
   const realDia = {}; for (const r of regs) { const k = r.fecha + '|' + r.centro; realDia[k] = (realDia[k] || 0) + (r.unidades || 0); }
   const cumpl = metas.filter(m => m.unidades > 0).map(m => ({ ...m, real: realDia[m.fecha + '|' + m.centro] || 0 }));
   const dCumple = cumpl.filter(m => m.real >= m.unidades).length;
+  const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
+  const fc = cumpl.length ? dCumple / cumpl.length : null;
   $('ekpis').innerHTML = `
-    <div class="kpi"><small>Eficiencia</small><b>${pct(t.eficiencia)}${semaforo(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small></div>
-    <div class="kpi"><small>Eficacia</small><b>${pct(t.eficacia)}${semaforo(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small></div>
+    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small>${chipKpi(t.eficiencia)}</div>
+    <div class="kpi${kc(t.eficacia, 1, 0.9)}"><small>Eficacia</small><b class="${t.eficacia == null ? '' : tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small>${chipKpi(t.eficacia, 1, 0.9, ['Cumplió', 'Cerca del plan', 'Bajo el plan'])}</div>
     <div class="kpi"><small>Unidades buenas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
-    <div class="kpi"><small>Cumplimiento de meta</small><b>${cumpl.length ? pct(dCumple / cumpl.length) : '—'}${semaforo(cumpl.length ? dCumple / cumpl.length : null)}</b><small>${cumpl.length ? `${dCumple} de ${cumpl.length} días-módulo llegaron a la meta` : 'Sin metas cargadas en el período'}</small></div>
-    <div class="kpi"><small>Minutos improductivos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>
-    <div class="kpi"><small>Minutos de ausentismo</small><b>${fmt(t.ausentismo)}</b><small>${t.disponibles ? pct(t.ausentismo / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
-  const filaRes = (a, nombre) => `<tr><td>${esc(nombre)}</td><td class="n">${fmt(a.unidades)}</td><td class="n">${fmt(a.plan)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n ${tono(a.eficiencia)}">${pct(a.eficiencia)}</td><td class="n ${tono(a.eficacia)}">${pct(a.eficacia)}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td></tr>`;
+    <div class="kpi${kc(fc, 0.8, 0.5)}"><small>Cumplimiento de meta</small><b class="${fc == null ? '' : fc >= 0.8 ? 'bueno' : fc >= 0.5 ? 'medio' : 'malo'}">${fc == null ? '—' : pct(fc)}</b><small>${cumpl.length ? `${dCumple} de ${cumpl.length} días-módulo llegaron a la meta` : 'Sin metas cargadas en el período'}</small>${chipKpi(fc, 0.8, 0.5, ['Cumplen', 'A medias', 'No cumplen'])}</div>
+    <div class="kpi k-warn"><small>Minutos improductivos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>
+    <div class="kpi k-nd"><small>Minutos de ausentismo</small><b>${fmt(t.ausentismo)}</b><small>${t.disponibles ? pct(t.ausentismo / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
+  const filaRes = (a, nombre) => `<tr><td>${esc(nombre)}</td><td class="n">${fmt(a.unidades)}</td><td class="n">${fmt(a.plan)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n">${pill(a.eficiencia)}</td><td class="n">${pill(a.eficacia)}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td></tr>`;
   const cab = (x) => `<tr><th>${x}</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Eficacia</th><th class="n">Min improductivos</th><th class="n">Min ausentismo</th><th class="n">U sin SAM</th></tr>`;
   const orden = (c) => (CENTROS.find(x => x.nombre === c) || {}).orden || 999;
   $('ecentros').innerHTML = cab('Centro') + Logica.resumir(regs, plan, x => x.centro).sort((a, b) => orden(a.clave) - orden(b.clave)).map(a => filaRes(a, a.clave)).join('');
@@ -803,9 +829,9 @@ async function verReportes() {
   $('eclientes').innerHTML = cab('Cliente') + Logica.resumir(regs, planCon(), porCliente).sort((a, b) => b.unidades - a.unidades).map(a => filaRes(a, a.clave)).join('');
   const porMod = {}; for (const m of cumpl) { const a = porMod[m.centro] || (porMod[m.centro] = { dias: 0, cumple: 0, meta: 0, real: 0 }); a.dias++; a.meta += m.unidades; a.real += m.real; if (m.real >= m.unidades) a.cumple++; }
   $('ecumple').innerHTML = '<tr><th>Módulo</th><th class="n">Días con meta</th><th class="n">Días que cumplió</th><th class="n">Meta total</th><th class="n">Real total</th><th class="n">Real / meta</th></tr>' +
-    (Object.entries(porMod).sort((a, b) => orden(a[0]) - orden(b[0])).map(([c, a]) => `<tr><td>${esc(c)}</td><td class="n">${a.dias}</td><td class="n ${tono(a.cumple / a.dias)}">${a.cumple}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n ${tono(a.real / a.meta)}">${pct(a.real / a.meta)}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
+    (Object.entries(porMod).sort((a, b) => orden(a[0]) - orden(b[0])).map(([c, a]) => `<tr><td>${esc(c)}</td><td class="n">${a.dias}</td><td class="n ${tono(a.cumple / a.dias)}">${a.cumple}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n">${pill(a.real / a.meta, 1, 0.95)}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
   $('ecumpledia').innerHTML = '<tr><th>Fecha</th><th>Módulo</th><th class="n">Meta</th><th class="n">Real</th><th class="n">Diferencia</th><th>Cumplió</th></tr>' +
-    (cumpl.sort((a, b) => a.fecha.localeCompare(b.fecha) || orden(a.centro) - orden(b.centro)).map(m => `<tr class="${m.real >= m.unidades ? 'cumple' : 'nocumple'}"><td>${esc(m.fecha)}</td><td>${esc(m.centro)}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td>${m.real >= m.unidades ? 'Sí' : 'No'}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período.</td></tr>');
+    (cumpl.sort((a, b) => a.fecha.localeCompare(b.fecha) || orden(a.centro) - orden(b.centro)).map(m => `<tr><td>${esc(m.fecha)}</td><td>${esc(m.centro)}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td>${m.real >= m.unidades ? '<span class="ch ok">Cumplió</span>' : m.real >= m.unidades * 0.95 ? '<span class="ch warn">Cerca de la meta</span>' : '<span class="ch bad">No cumplió</span>'}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas cargadas en el período.</td></tr>');
   $('edias').innerHTML = cab('Día') + Logica.resumir(regs, plan, x => x.fecha).sort((a, b) => a.clave.localeCompare(b.clave)).map(a => filaRes(a, a.clave)).join('');
   const mot = {}; for (const r of regs) if (r.minutos_perdidos) mot[r.motivo_perdida || 'Sin motivo'] = (mot[r.motivo_perdida || 'Sin motivo'] || 0) + r.minutos_perdidos;
   $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos improductivos.</td></tr>');
@@ -824,51 +850,69 @@ $('eexcel').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `registros_${$('edesde').value}_${$('ehasta').value}.csv`; a.click();
 };
 
-// ---------- Gráficos ----------
-const COLORES = ['#6366F1', '#14B8A6', '#EC4899', '#F59E0B', '#0EA5E9', '#8B5CF6', '#22C55E', '#F97316', '#06B6D4', '#E11D48', '#84CC16'];
-const colorTono = (x) => x == null ? '#A5B4FC' : x >= 0.85 ? '#10B981' : x >= 0.7 ? '#F59E0B' : '#EF4444';
-const semaforo = (x) => x == null ? '' : `<span class="semaforo">${x >= 0.85 ? 'Bien' : x >= 0.7 ? 'Regular' : 'Bajo'}</span>`;
+// ---------- Gráficos (estilo del tablero Control gerencial) ----------
+const C = { navy: '#12295A', lima: '#B5E22A', amarillo: '#FFC84A', rojo: '#D62E3F', naranja: '#F28C1B', celeste: '#9DBDE6', gris: '#5C74A6', rejilla: '#D6E6F7' };
+const COLORES = ['#12295A', '#B5E22A', '#F28C1B', '#5C74A6', '#9DBDE6', '#FFC84A', '#D62E3F', '#4F8F0A', '#2E6FD8', '#8FB01F', '#C97500'];
+const colorTono = (x) => x == null ? C.celeste : x >= 0.85 ? C.lima : x >= 0.7 ? C.amarillo : C.rojo;
+const semaforo = () => '';
+const nivel = (x, ok = 0.85, warn = 0.7) => x == null ? 'nd' : x >= ok ? 'ok' : x >= warn ? 'warn' : 'bad';
+const pill = (x, ok, warn) => x == null ? '<span class="ch nd">—</span>' : `<span class="ch ${nivel(x, ok, warn)}">${pct(x)}</span>`;
+const chipKpi = (x, ok, warn, textos = ['Bien', 'Regular', 'Bajo']) => { const n = nivel(x, ok, warn); return n === 'nd' ? '<span class="ch nd">Sin datos</span>' : `<span class="ch ${n}">${n === 'ok' ? textos[0] : n === 'warn' ? textos[1] : textos[2]}</span>`; };
 const GRAF = {};
+const etiquetas = { id: 'etiquetas', afterDatasetsDraw(ch) {
+  const { ctx } = ch; ctx.save(); ctx.font = '800 12px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif'; ctx.fillStyle = C.navy; ctx.textAlign = 'center';
+  ch.data.datasets.forEach((d, i) => { const meta = ch.getDatasetMeta(i); if (meta.hidden || !d.etiqueta) return; meta.data.forEach((el, k) => { const v = d.data[k]; if (v == null) return; const txt = d.etiqueta(v);
+    if (ch.options.indexAxis === 'y') { ctx.textAlign = 'left'; ctx.fillText(txt, el.x + 6, el.y + 4); } else ctx.fillText(txt, el.x, el.y - 6); }); });
+  ctx.restore(); } };
 function grafico(id, config) {
   if (!window.Chart) return;
   if (GRAF[id]) GRAF[id].destroy();
-  config.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, font: { size: 12 } } } } }, config.options || {});
+  const base = { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18, right: 14 } },
+    plugins: { legend: { labels: { usePointStyle: false, boxWidth: 20, boxHeight: 5, font: { size: 13, weight: '700' }, color: C.navy } },
+      tooltip: { backgroundColor: '#fff', titleColor: C.navy, bodyColor: C.navy, borderColor: '#C9DDF2', borderWidth: 1, padding: 8, cornerRadius: 10 } } };
+  config.options = Object.assign(base, config.options || {});
+  if (config.options.plugins !== base.plugins) config.options.plugins = Object.assign({}, base.plugins, config.options.plugins);
+  for (const eje of Object.values(config.options.scales || {})) { eje.grid = Object.assign({ color: C.rejilla }, eje.grid || {}); eje.ticks = Object.assign({ color: C.navy, font: { weight: '600' } }, eje.ticks || {}); eje.border = { display: false }; }
+  config.plugins = [etiquetas];
   GRAF[id] = new Chart($(id), config);
 }
 function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCon }) {
   if (!window.Chart) return;
   Chart.defaults.font.family = 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-  Chart.defaults.color = '#5B6178';
+  Chart.defaults.color = C.navy;
   const corto = (c) => c.replace('MODULO ', 'M');
+  const p1 = (v) => fmt(v, 1) + '%';
   const porCentro = Logica.resumir(regs, plan, x => x.centro).filter(a => a.registros).sort((a, b) => orden(a.clave) - orden(b.clave));
   const metaEf = {}; for (const m of metas) if (m.eficiencia) (metaEf[m.centro] = metaEf[m.centro] || []).push(Number(m.eficiencia));
   const prom = (l) => l && l.length ? l.reduce((a, b) => a + b, 0) / l.length : null;
   grafico('gefic', { type: 'bar', data: { labels: porCentro.map(a => corto(a.clave)), datasets: [
-    { label: 'Eficiencia real', data: porCentro.map(a => a.eficiencia == null ? null : +(a.eficiencia * 100).toFixed(1)), backgroundColor: porCentro.map(a => colorTono(a.eficiencia)), borderRadius: 8 },
-    { type: 'line', label: 'Eficiencia meta', data: porCentro.map(a => prom(metaEf[a.clave])), borderColor: '#7C3AED', backgroundColor: '#7C3AED', borderDash: [6, 4], pointRadius: 4, tension: .3 }
-  ] }, options: { scales: { y: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + ' %' } } } } });
+    { label: 'Eficiencia real', data: porCentro.map(a => a.eficiencia == null ? null : +(a.eficiencia * 100).toFixed(1)), backgroundColor: porCentro.map(a => colorTono(a.eficiencia)), borderRadius: 6, etiqueta: p1, order: 2 },
+    { type: 'line', label: 'Eficiencia meta (Ingeniería)', data: porCentro.map(a => prom(metaEf[a.clave])), borderColor: C.naranja, backgroundColor: C.naranja, borderWidth: 3, borderDash: [6, 5], pointRadius: 4, order: 1 }
+  ] }, options: { scales: { y: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } } } });
 
   const mm = {}; for (const m of cumpl) { const a = mm[m.centro] || (mm[m.centro] = { meta: 0, real: 0 }); a.meta += m.unidades; a.real += m.real; }
   const cm = Object.keys(mm).sort((a, b) => orden(a) - orden(b));
   grafico('gmeta', { type: 'bar', data: { labels: cm.map(corto), datasets: [
-    { label: 'Meta', data: cm.map(c => mm[c].meta), backgroundColor: '#C7D2FE', borderRadius: 8 },
-    { label: 'Real', data: cm.map(c => mm[c].real), backgroundColor: cm.map(c => mm[c].real >= mm[c].meta ? '#10B981' : '#F43F5E'), borderRadius: 8 }
-  ] }, options: { scales: { y: { beginAtZero: true } } } });
+    { label: 'Real', data: cm.map(c => mm[c].real), backgroundColor: cm.map(c => mm[c].real >= mm[c].meta ? C.navy : mm[c].real >= mm[c].meta * 0.95 ? C.gris : C.rojo), borderRadius: 6, order: 2, etiqueta: v => fmt(v) },
+    { type: 'line', label: 'Meta', data: cm.map(c => mm[c].meta), borderColor: C.naranja, backgroundColor: C.naranja, borderWidth: 3, borderDash: [6, 5], pointRadius: 5, showLine: false, pointStyle: 'line', order: 1 }
+  ] }, options: { scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } } });
 
   const dias = Logica.resumir(regs, plan, x => x.fecha).filter(a => a.registros).sort((a, b) => a.clave.localeCompare(b.clave));
+  const metaDia = {}; for (const m of cumpl) metaDia[m.fecha] = (metaDia[m.fecha] || 0) + m.unidades;
   grafico('gdias', { type: 'bar', data: { labels: dias.map(a => a.clave.slice(8, 10) + '/' + a.clave.slice(5, 7)), datasets: [
-    { type: 'bar', label: 'Unidades', data: dias.map(a => a.unidades), backgroundColor: 'rgba(99,102,241,.75)', borderRadius: 8, yAxisID: 'y' },
-    { type: 'line', label: 'Eficiencia', data: dias.map(a => a.eficiencia == null ? null : +(a.eficiencia * 100).toFixed(1)), borderColor: '#EC4899', backgroundColor: '#EC4899', pointRadius: 5, tension: .35, yAxisID: 'y2' }
-  ] }, options: { scales: { y: { beginAtZero: true, position: 'left' }, y2: { beginAtZero: true, suggestedMax: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v + ' %' } } } } });
+    { type: 'bar', label: 'Unidades', data: dias.map(a => a.unidades), backgroundColor: C.celeste, borderRadius: 6, yAxisID: 'y', order: 3, etiqueta: v => fmt(v) },
+    { type: 'line', label: 'Meta de unidades', data: dias.map(a => metaDia[a.clave] ?? null), borderColor: C.naranja, backgroundColor: C.naranja, borderWidth: 3, borderDash: [6, 5], pointRadius: 4, yAxisID: 'y', order: 2 },
+    { type: 'line', label: 'Eficiencia', data: dias.map(a => a.eficiencia == null ? null : +(a.eficiencia * 100).toFixed(1)), borderColor: C.navy, backgroundColor: C.navy, borderWidth: 4, pointRadius: 5, tension: .25, yAxisID: 'y2', order: 1 }
+  ] }, options: { scales: { y: { beginAtZero: true, position: 'left' }, y2: { beginAtZero: true, suggestedMax: 100, position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } } } });
 
   const ritmo = Math.max(0, t.disponibles - t.producidos - t.perdidos);
-  grafico('gtiempo', { type: 'doughnut', data: { labels: ['Minutos producidos', 'Improductivos (paros)', 'Ausentismo', 'Diferencia de ritmo'], datasets: [{ data: [Math.round(t.producidos), t.perdidos, t.ausentismo, Math.round(ritmo)], backgroundColor: ['#10B981', '#F59E0B', '#EC4899', '#A5B4FC'], borderWidth: 3, borderColor: '#fff' }] }, options: { cutout: '62%', plugins: { legend: { position: 'right' } } } });
+  grafico('gtiempo', { type: 'doughnut', data: { labels: ['Minutos producidos', 'Improductivos (paros)', 'Ausentismo', 'Diferencia de ritmo'], datasets: [{ data: [Math.round(t.producidos), t.perdidos, t.ausentismo, Math.round(ritmo)], backgroundColor: [C.navy, C.naranja, C.rojo, C.celeste], borderWidth: 3, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'right' } } } });
 
   const lin = Logica.resumir(regs, planCon, linea).filter(a => a.unidades).sort((a, b) => b.unidades - a.unidades);
-  grafico('glineas', { type: 'doughnut', data: { labels: lin.map(a => a.clave), datasets: [{ data: lin.map(a => a.unidades), backgroundColor: COLORES, borderWidth: 3, borderColor: '#fff' }] }, options: { cutout: '55%', plugins: { legend: { position: 'right' } } } });
+  grafico('glineas', { type: 'bar', data: { labels: lin.map(a => a.clave), datasets: [{ label: 'Unidades', data: lin.map(a => a.unidades), backgroundColor: lin.map((_, i) => COLORES[i % COLORES.length]), borderRadius: 6, etiqueta: v => fmt(v) }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } });
 
   const mo = Object.entries(mot).sort((a, b) => b[1] - a[1]);
-  grafico('gmotivos', { type: 'bar', data: { labels: mo.length ? mo.map(x => x[0]) : ['Sin minutos improductivos'], datasets: [{ label: 'Minutos', data: mo.length ? mo.map(x => x[1]) : [0], backgroundColor: mo.map((_, i) => COLORES[(i + 2) % COLORES.length]), borderRadius: 8 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } } });
+  grafico('gmotivos', { type: 'bar', data: { labels: mo.length ? mo.map(x => x[0]) : ['Sin minutos improductivos'], datasets: [{ label: 'Minutos', data: mo.length ? mo.map(x => x[1]) : [0], backgroundColor: C.naranja, borderRadius: 6, etiqueta: v => fmt(v) }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } });
 }
 
 // ---------- Metas ----------
@@ -949,13 +993,13 @@ async function pintarTV() {
     }
     if (!rs.length && !(m && m.unidades > 0)) return '';
     const pm = m && m.unidades > 0 ? Math.round(100 * real / m.unidades) : null;
-    const colAn = { verde: '#34D399', ambar: '#FBBF24', rojo: '#F87171' }[clase] || '#818CF8';
+    const colAn = { verde: '#B5E22A', ambar: '#FFC84A', rojo: '#D62E3F' }[clase] || '#5C74A6';
     return `<div class="tvm ${clase}"><div class="anillo" style="--p:${Math.min(100, pm ?? 0)};--c:${colAn}"><span>${pm == null ? '—' : pm + '%'}</span></div><h3>${esc(c.nombre.replace('MODULO ', 'M'))}</h3>
       <div class="grande">${fmt(real)}<small>${m && m.unidades > 0 ? ' de ' + fmt(m.unidades) : ' u'}</small></div>
       ${m && m.unidades > 0 ? `<div class="barra"><i style="width:${barra}%"></i></div>` : ''}
       <div class="ef ${ef == null ? '' : ef >= 0.85 ? 'verdet' : ef >= 0.7 ? 'ambart' : 'rojot'}">Eficiencia ${ef == null ? '—' : pct(ef)}${m && m.eficiencia ? ` <span class="linea">(meta ${fmt(m.eficiencia, 1)} %)</span>` : ''}</div>
       <div class="linea">${personas ? fmt(personas, 1) + ' personas' : 'Sin registros'}${ultimo ? ' · ' + esc(ultimo.estilo || '') : ''}</div>
-      <div class="estado ${ctono}">${estado}</div></div>`;
+      <div class="estado"><span class="ch ${{ verde: 'ok', ambar: 'warn', rojo: 'bad' }[clase] || 'nd'}">${estado}</span></div></div>`;
   }).join('');
   $('tvgrid').innerHTML = tarjetas || '<p style="font-size:20px">Todavía no hay registros ni metas para este día.</p>';
   const efTot = totDisp > 0 ? totProd / totDisp : null;
