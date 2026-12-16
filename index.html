@@ -571,7 +571,7 @@ tr.clic{cursor:pointer}
   <section id="s-usuarios">
     <div class="tarjeta">
       <h2>Usuarios y permisos</h2>
-      <p class="pequeno">Administradora: todo, incluido anular y dar permisos. Gerencia: solo ve reportes y pedidos. Operativo: ve pedidos y reportes, registra, pone el SAM (también en masa) y las metas; no sube archivos, no crea centros, no crea usuarios, no anula ni borra. Subir archivos y crear centros es solo de la administradora.</p>
+      <p class="pequeno"><b>Administradora:</b> todo, incluidos usuarios y claves. <b>Supervisor:</b> sube archivos, crea y cambia centros, pone SAM y metas, registra y anula; no ve usuarios. <b>Operario:</b> registra, ve pedidos, reportes y TV, y edita el SAM (también en masa); no sube archivos, no crea centros ni metas. <b>Gerencia:</b> solo ve pedidos, reportes y TV. Borrar es solo de la administradora.</p>
       <div class="tabla"><table id="utabla"></table></div>
     </div>
     <div class="tarjeta">
@@ -580,16 +580,32 @@ tr.clic{cursor:pointer}
       <div class="fila">
         <div><label>Correo</label><input id="ncorreo" type="email" placeholder="nombre@empresa.com"></div>
         <div><label>Nombre</label><input id="nnombre"></div>
-        <div><label>Permiso</label><select id="nrol"><option value="operativo">Operativo</option><option value="gerencia">Gerencia</option><option value="admin">Administradora</option></select></div>
+        <div><label>Permiso</label><select id="nrol"><option value="operativo">Operario</option><option value="supervisor">Supervisor</option><option value="gerencia">Gerencia</option><option value="admin">Administradora</option></select></div>
         <div><label>Clave temporal (mínimo 8)</label><input id="nclave" type="text" autocomplete="off"></div>
         <div style="align-self:end"><button class="btn" id="ncrear">Crear usuario</button></div>
       </div>
       <div id="nmsg"></div>
     </div>
+  </section>
+
+  <!-- CENTROS -->
+  <section id="s-centros">
     <div class="tarjeta">
-      <h3>Centros</h3>
-      <p class="pequeno">Medir = aparece para registrar. Grupo de SAM = qué SAM usa (los módulos usan CONFECCION).</p>
+      <h2>Centros</h2>
+      <p class="pequeno">Medir = aparece para registrar y en la TV. Grupo de SAM = qué SAM usa (los módulos usan CONFECCION). Los cambios se guardan solos.</p>
       <div class="tabla"><table id="uctabla"></table></div>
+    </div>
+    <div class="tarjeta">
+      <h3>Crear centro</h3>
+      <div class="fila">
+        <div><label>Nombre</label><input id="cnnombre" placeholder="Ej.: MODULO 12"></div>
+        <div><label>Área</label><select id="cntipo"></select></div>
+        <div><label>Grupo de SAM</label><input id="cngrupo" placeholder="Si lo dejas vacío, usa el nombre"></div>
+        <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cnmodulo" style="width:auto"> Es módulo de confección</label></div>
+        <div style="align-self:end"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="cnmedir" style="width:auto" checked> Medir</label></div>
+        <div style="align-self:end"><button class="btn" id="cncrear">Crear centro</button></div>
+      </div>
+      <div id="cnmsg"></div>
     </div>
   </section>
 </main>
@@ -656,13 +672,14 @@ let PEDIDOS = [], CENTROS = [], SAM = {}, FOTOS = {};
 let ELEGIDO = null;
 
 const PANTALLAS = {
-  registro: { nombre: 'Registrar', roles: ['admin', 'operativo'] },
-  pedidos: { nombre: 'Pedidos', roles: ['admin', 'operativo', 'gerencia'] },
-  sam: { nombre: 'SAM', roles: ['admin', 'operativo'] },
-  metas: { nombre: 'Metas', roles: ['admin', 'operativo'] },
-  cargar: { nombre: 'Cargar archivos', roles: ['admin'] },
-  reportes: { nombre: 'Reportes', roles: ['admin', 'operativo', 'gerencia'] },
-  tv: { nombre: 'TV', roles: ['admin', 'operativo', 'gerencia'] },
+  registro: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'operativo'] },
+  pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
+  sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'operativo'] },
+  metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
+  cargar: { nombre: 'Cargar archivos', roles: ['admin', 'supervisor'] },
+  centros: { nombre: 'Centros', roles: ['admin', 'supervisor'] },
+  reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
+  tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
   usuarios: { nombre: 'Usuarios', roles: ['admin'] }
 };
 
@@ -688,11 +705,11 @@ async function iniciar() {
   ROL = r.data || 'ninguno';
   $('quien').innerHTML = `${esc(YO.email)} <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bsalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-  if (!['admin', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
+  if (!['admin', 'supervisor', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await cargarBase();
   armarMenu();
 }
-function nombreRol(r) { return { admin: 'Administradora', operativo: 'Operativo', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
+function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', operativo: 'Operario', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
 function mostrarLogin() {
   $('login').style.display = 'block';
   $('bentrar').onclick = async () => {
@@ -720,7 +737,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
+  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, centros: verCentros, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
 }
 
 async function cargarBase() {
@@ -858,7 +875,7 @@ async function listarRegistrosDia() {
   const tot = data.reduce((a, r) => a + (r.unidades || 0), 0);
   $('rresumen').textContent = data.length ? `${data.length} registros · ${fmt(tot)} unidades · ${new Set(data.map(r => r.centro)).size} centros` : '';
   $('rtabla').innerHTML = '<tr><th></th><th>Centro</th><th>W</th><th>Estilo y categoría</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Tiempo perdido</th><th></th></tr>' +
-    (data.length ? data.map(r => { const p = PID.get(r.task_id) || {}; const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${imgFoto(p.foto_path)}</td><td>${esc(r.centro.replace('MODULO ', 'Módulo '))}</td><td>${esc(r.w || '')}</td><td><b>${esc(r.estilo || '')}</b><br><span class="pequeno">${esc(r.categoria || r.categoria_padre || '')}</span></td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` <span class="pequeno">(−${r.minutos_pausa})</span>` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n">${pill(e)}</td><td class="pequeno">${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${ROL === 'admin' ? `<button class="btn claro chico" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="11">Sin registros este día.</td></tr>') +
+    (data.length ? data.map(r => { const p = PID.get(r.task_id) || {}; const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${imgFoto(p.foto_path)}</td><td>${esc(r.centro.replace('MODULO ', 'Módulo '))}</td><td>${esc(r.w || '')}</td><td><b>${esc(r.estilo || '')}</b><br><span class="pequeno">${esc(r.categoria || r.categoria_padre || '')}</span></td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` <span class="pequeno">(−${r.minutos_pausa})</span>` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n">${pill(e)}</td><td class="pequeno">${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${['admin', 'supervisor'].includes(ROL) ? `<button class="btn claro chico" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="11">Sin registros este día.</td></tr>') +
     (anulados?.length ? `<tr><td colspan="11" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
   $('rtabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.anular));
 }
@@ -1553,6 +1570,7 @@ $('tvcompleta').onclick = () => {
 document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('pantalla', !!document.fullscreenElement); $('tvcompleta').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
 
 // ---------- Usuarios y centros ----------
+$('cncrear').onclick = crearCentro;
 $('ncrear').onclick = async () => {
   const correo = $('ncorreo').value.trim(), clave = $('nclave').value;
   if (!correo || clave.length < 8) return msg('nmsg', 'error', 'Pon el correo y una clave de al menos 8 caracteres.');
@@ -1563,9 +1581,34 @@ $('ncrear').onclick = async () => {
   msg('nmsg', 'ok', `Listo: ${esc(correo)} ya puede entrar con la clave temporal.`);
   ['ncorreo', 'nnombre', 'nclave'].forEach(id => $(id).value = ''); verUsuarios();
 };
+const TIPOS_CENTRO = { corte: 'Corte', estampado: 'Estampado', bordado: 'Bordado', confeccion: 'Confección', acabado: 'Acabado', empaque: 'Empaque', bodega: 'Bodega', maquila: 'Maquila', otro: 'Otro' };
+async function verCentros() {
+  const opc = (v) => Object.entries(TIPOS_CENTRO).map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('');
+  $('cntipo').innerHTML = opc('confeccion');
+  $('uctabla').innerHTML = '<tr><th>Centro</th><th>Área</th><th>Módulo</th><th>Medir</th><th>Grupo de SAM</th></tr>' + CENTROS.map(c => `<tr><td>${esc(c.nombre)}</td><td><select data-cen="${c.id}" data-c="tipo" style="max-width:160px">${opc(c.tipo)}</select></td><td><input type="checkbox" style="width:auto" data-cen="${c.id}" data-c="es_modulo" ${c.es_modulo ? 'checked' : ''}></td><td><input type="checkbox" style="width:auto" data-cen="${c.id}" data-c="medir" ${c.medir ? 'checked' : ''}></td><td><input data-cen="${c.id}" data-c="grupo_sam" value="${esc(c.grupo_sam || '')}" style="max-width:200px"></td></tr>`).join('');
+  $('uctabla').querySelectorAll('[data-cen]').forEach(el => el.onchange = async () => {
+    const v = el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : el.value.trim().toUpperCase();
+    const { error } = await sb.from('centros').update({ [el.dataset.c]: v }).eq('id', el.dataset.cen);
+    if (error) aviso('No se guardó: ' + error.message, true); else { aviso('Centro actualizado'); await cargarBase(); }
+  });
+}
+async function crearCentro() {
+  const nombre = $('cnnombre').value.trim().toUpperCase();
+  if (!nombre) return msg('cnmsg', 'error', 'Pon el nombre del centro.');
+  if (CENTROS.some(c => c.nombre === nombre)) return msg('cnmsg', 'error', 'Ya existe un centro con ese nombre.');
+  const modulo = $('cnmodulo').checked;
+  const fila = { nombre, tipo: $('cntipo').value, es_modulo: modulo, medir: $('cnmedir').checked, grupo_sam: $('cngrupo').value.trim().toUpperCase() || (modulo ? 'CONFECCION' : nombre) };
+  $('cncrear').disabled = true;
+  const { error } = await sb.from('centros').insert(fila);
+  $('cncrear').disabled = false;
+  if (error) return msg('cnmsg', 'error', 'No se creó: ' + esc(error.message));
+  $('cnnombre').value = ''; $('cngrupo').value = ''; $('cnmodulo').checked = false; $('cnmedir').checked = true;
+  await cargarBase(); await verCentros();
+  msg('cnmsg', 'ok', `Listo: ${esc(nombre)} creado.`);
+}
 async function verUsuarios() {
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
     const c = prompt('Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
     const { error } = await sb.rpc('cambiar_clave_usuario', { p_id: b.dataset.clave, p_clave: c });
@@ -1575,12 +1618,6 @@ async function verUsuarios() {
     const v = el.type === 'checkbox' ? el.checked : el.value;
     const { error } = await sb.from('perfiles').update({ [el.dataset.c]: v }).eq('id', el.dataset.u);
     if (error) alert(error.message);
-  });
-  $('uctabla').innerHTML = '<tr><th>Centro</th><th>Tipo</th><th>Módulo</th><th>Medir</th><th>Grupo de SAM</th></tr>' + CENTROS.map(c => `<tr><td>${esc(c.nombre)}</td><td>${esc(c.tipo)}</td><td>${c.es_modulo ? 'Sí' : ''}</td><td><input type="checkbox" style="width:auto" data-cen="${c.id}" data-c="medir" ${c.medir ? 'checked' : ''}></td><td><input data-cen="${c.id}" data-c="grupo_sam" value="${esc(c.grupo_sam || '')}" style="max-width:200px"></td></tr>`).join('');
-  $('uctabla').querySelectorAll('[data-cen]').forEach(el => el.onchange = async () => {
-    const v = el.type === 'checkbox' ? el.checked : el.value.trim().toUpperCase();
-    const { error } = await sb.from('centros').update({ [el.dataset.c]: v }).eq('id', el.dataset.cen);
-    if (error) alert(error.message); else await cargarBase();
   });
 }
 
