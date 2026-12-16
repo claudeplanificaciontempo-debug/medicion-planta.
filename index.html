@@ -301,7 +301,18 @@ tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:1
 .rapidos button.activo{background:#12295A;color:#fff;border-color:#12295A}
 tr.clic{cursor:pointer}
 /* TV nueva */
-#s-tv .tvtot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+#s-tv .tvtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.tvper{display:inline-flex;border:1px solid #CBD3DE;border-radius:8px;overflow:hidden}
+.tvper button{border:0;background:#fff;color:#12295A;font-weight:700;padding:7px 14px;cursor:pointer}
+.tvper button+button{border-left:1px solid #CBD3DE}
+.tvper button.activo{background:#12295A;color:#fff}
+.tvarea{grid-column:1/-1;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 0;padding-bottom:6px;border-bottom:2px solid #E3E7ED}
+.tvarea:first-child{margin-top:0}
+.tvarea h3{margin:0;font-size:20px;font-weight:800;color:#12295A}
+.tvarea span{font-size:14px;color:#5C6B80;font-weight:600}
+.tvc.vacio{opacity:.6}
+.proc b .bu{font-style:normal;font-size:.5em;font-weight:700;opacity:.75}
+.limpiar{display:flex;align-items:flex-end}
 #s-tv .tvtot div{background:#fff;border:1px solid #E3E7ED;border-radius:12px;padding:12px 16px;font-size:12.5px;font-weight:700;color:#5C6B80;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 #s-tv .tvtot b{display:block;font-size:38px;font-weight:800;color:#12295A;text-transform:none;letter-spacing:0;margin-top:2px}
 #s-tv .tvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
@@ -401,6 +412,7 @@ tr.clic{cursor:pointer}
       <div class="fila">
         <div style="flex:2"><label>Buscar</label><input id="pbuscar" placeholder="W, estilo, OC o cliente"></div>
         <div><label>Mostrar</label><select id="pfiltro"><option value="abiertos">Abiertos con W</option><option value="todos">Todos</option><option value="sinw">Sin W</option></select></div>
+        <div class="limpiar"><button class="btn claro" id="plimpiar">Borrar filtros</button></div>
       </div>
       <div id="pgrupos"></div>
       <p class="pequeno" style="margin-top:8px">Corte, estampado, bordado y empaque salen de las órdenes de trabajo de Odoo (terminada cuando tiene fecha final). La confección sale solo de lo registrado aquí por módulo.</p>
@@ -423,6 +435,7 @@ tr.clic{cursor:pointer}
         <div><label>Mostrar</label><select id="sfiltro"><option value="falta">Estilos abiertos con algún SAM faltante</option><option value="abiertos">Todos los estilos abiertos</option><option value="todos">Todos los estilos</option></select></div>
         <div><label>Línea de prenda</label><select id="slinea"><option value="">Todas</option></select></div>
         <div><label>Categoría</label><select id="scat"><option value="">Todas</option></select></div>
+        <div class="limpiar"><button class="btn claro" id="slimpiar">Borrar filtros</button></div>
       </div>
       <div class="masivo">
         <b>Edición masiva</b>
@@ -503,16 +516,19 @@ tr.clic{cursor:pointer}
   <!-- TV -->
   <section id="s-tv">
     <div class="tvcab">
-      <h2 id="tvtitulo">Módulos hoy</h2>
+      <h2 id="tvtitulo">Planta hoy</h2>
       <span class="pequeno" id="tvhora"></span>
-      <span style="margin-left:auto;display:flex;gap:8px;align-items:center">
+      <span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="tvper" id="tvper"><button data-p="dia" class="activo">Día</button><button data-p="semana">Semana</button><button data-p="mes">Mes</button></span>
+        <select id="tvarea" style="width:auto"><option value="">Todas las áreas</option></select>
         <input id="tvfecha" type="date" style="width:auto">
+        <button class="btn claro" id="tvlimpiar">Borrar filtros</button>
         <button class="btn claro" id="tvcompleta">Pantalla completa</button>
       </span>
     </div>
     <div class="tvtot" id="tvtot"></div>
     <div class="tvgrid" id="tvgrid"></div>
-    <p class="pequeno" style="margin-top:12px">La franja de color de cada módulo: verde va al ritmo de su meta diaria o la cumplió, ámbar va entre 90 % y 100 % del ritmo, rojo va por debajo, gris no tiene meta. Se actualiza sola cada 2 minutos.</p>
+    <p class="pequeno" style="margin-top:12px">La franja de color de cada centro: verde va al ritmo de su meta o la cumplió, ámbar va entre 90 % y 100 % del ritmo, rojo va por debajo, gris no tiene meta. En semana y mes la meta es la meta semanal o mensual si la pusiste; si no, la suma de las metas diarias. Se actualiza sola cada 2 minutos.</p>
   </section>
 
   <!-- REPORTES -->
@@ -525,6 +541,7 @@ tr.clic{cursor:pointer}
         <div><label>Área</label><select id="earea"><option value="">Todas</option></select></div>
         <div><label>Centro</label><select id="ecentro"><option value="">Todos</option></select></div>
         <div><label>Ver por</label><select id="eescala"><option value="dia">Día</option><option value="semana">Semana</option><option value="mes">Mes</option></select></div>
+        <div class="limpiar"><button class="btn claro" id="elimpiar">Borrar filtros</button></div>
       </div>
       <div class="rapidos" id="erapidos">
         <button class="btn claro chico" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button>
@@ -631,7 +648,7 @@ function selectorGrupos(id, opciones, sel, cambio) {
     c.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { sel.splice(+b.dataset.q, 1); pinta(); cambio('niveles'); });
     c.querySelectorAll('[data-todo]').forEach(b => b.onclick = () => cambio(b.dataset.todo === '1' ? 'abrir' : 'cerrar'));
   };
-  pinta();
+  c._pinta = pinta; pinta();
 }
 
 let YO = null, ROL = 'ninguno';
@@ -926,8 +943,8 @@ async function verPedidos() {
   base.sort((a, b) => (a.p.fecha_entrega || '9').localeCompare(b.p.fecha_entrega || '9'));
   const listos = base.filter(x => x.st.confOk);
   $('pkpis').innerHTML = PROCESOS.map(([k, n]) => { const l = base.filter(x => x.st.pend[k]); const ya = l.filter(x => x.st.pend[k].listo).length;
-    return `<button class="proc ${PPROC === k ? 'activo' : ''}" data-proc="${k}"><small>${n}</small><b>${fmt(l.length)}</b><small>pedidos · ${fmt(sumaL(l, x => x.st.pend[k].u))} u</small><small>${fmt(ya)} ya pueden entrar</small><span class="ver">${PPROC === k ? 'Mostrando estos · tocar para quitar' : 'Ver estos pedidos'}</span></button>`; }).join('') +
-    `<button class="proc ${PPROC === 'listo' ? 'activo' : ''}" data-proc="listo"><small>Confección terminada</small><b>${fmt(listos.length)}</b><small>pedidos · ${fmt(sumaL(listos, x => Number(x.p.cantidad)))} u</small><small>según lo registrado en módulos</small><span class="ver">${PPROC === 'listo' ? 'Mostrando estos · tocar para quitar' : 'Ver estos pedidos'}</span></button>`;
+    return `<button class="proc ${PPROC === k ? 'activo' : ''}" data-proc="${k}"><small>${n}</small><b>${fmt(sumaL(l, x => x.st.pend[k].u))}<i class="bu"> u</i></b><small>${fmt(l.length)} ${l.length === 1 ? 'pedido' : 'pedidos'}</small><small>${ya === 1 ? '1 ya puede entrar' : fmt(ya) + ' ya pueden entrar'}</small><span class="ver">${PPROC === k ? 'Mostrando estos · tocar para quitar' : 'Ver estos pedidos'}</span></button>`; }).join('') +
+    `<button class="proc ${PPROC === 'listo' ? 'activo' : ''}" data-proc="listo"><small>Confección terminada</small><b>${fmt(sumaL(listos, x => Number(x.p.cantidad)))}<i class="bu"> u</i></b><small>${fmt(listos.length)} ${listos.length === 1 ? 'pedido' : 'pedidos'}</small><small>según lo registrado en módulos</small><span class="ver">${PPROC === 'listo' ? 'Mostrando estos · tocar para quitar' : 'Ver estos pedidos'}</span></button>`;
   $('pkpis').querySelectorAll('[data-proc]').forEach(b => b.onclick = async () => { PPROC = PPROC === b.dataset.proc ? '' : b.dataset.proc; $('plistos').checked = false; PABIERTOS.clear(); await verPedidos(); $('ptarjeta').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   let lista = PPROC === 'listo' ? listos : PPROC ? base.filter(x => x.st.pend[PPROC]) : base;
   $('plistoscaja').style.display = PPROC && PPROC !== 'listo' ? 'flex' : 'none';
@@ -948,7 +965,8 @@ async function verPedidos() {
   $('ptabla').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
   activarGrupos($('ptabla'), PABIERTOS, verPedidos);
 }
-$('pbuscar').oninput = () => { PABIERTOS.clear(); verPedidos(); }; $('pfiltro').onchange = verPedidos; $('plistos').onchange = verPedidos;
+$('pbuscar').oninput = () => { PABIERTOS.clear(); verPedidos(); };
+$('plimpiar').onclick = () => { $('pbuscar').value = ''; $('pfiltro').value = 'abiertos'; $('plistos').checked = false; PPROC = ''; PGRUPOS.splice(0); PABIERTOS.clear(); if ($('pgrupos')._pinta) $('pgrupos')._pinta(); verPedidos(); aviso('Filtros borrados'); }; $('pfiltro').onchange = verPedidos; $('plistos').onchange = verPedidos;
 async function detallePedido(id) {
   const p = PEDIDOS.find(x => x.task_id === id);
   const [{ data: ots }, { data: rutas }, { data: regs }] = await Promise.all([
@@ -1033,6 +1051,7 @@ async function verSAM() {
   });
 }
 function textoSel() { $('ssel').textContent = SELSAM.size ? `${fmt(SELSAM.size)} estilos elegidos.` : 'Marca los estilos en sus tarjetas, o elige todos los del filtro.'; }
+$('slimpiar').onclick = () => { $('sbuscar').value = ''; $('sfiltro').value = 'falta'; $('slinea').value = ''; $('scat').value = ''; verSAM(); aviso('Filtros borrados'); };
 $('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM; $('slinea').onchange = verSAM; $('scat').onchange = verSAM;
 $('stodos').onclick = () => { LISTA_SAM.forEach(e => SELSAM.add(e.estilo)); verSAM(); };
 $('sninguno').onclick = () => { SELSAM.clear(); verSAM(); };
@@ -1310,6 +1329,7 @@ $('erapidos').querySelectorAll('button').forEach(b => b.onclick = () => { const 
 $('edesde').onchange = $('ehasta').onchange = () => { marcarRapido(''); verReportes(); };
 $('earea').onchange = () => { $('ecentro').value = ''; verReportes(); };
 $('ecentro').onchange = verReportes;
+$('elimpiar').onclick = () => { const [a, b, e] = rangoRapido('semana'); $('edesde').value = a; $('ehasta').value = b; $('eescala').value = e; marcarRapido('semana'); $('earea').value = ''; $('ecentro').value = ''; EGRUPOS.splice(0, EGRUPOS.length, 'area', 'centro'); EABIERTOS.clear(); if ($('egrupos')._pinta) $('egrupos')._pinta(); $('gdiastit').textContent = 'Unidades y eficiencia por ' + { dia: 'día', semana: 'semana', mes: 'mes' }[e]; verReportes(); aviso('Filtros borrados: esta semana, todas las áreas'); };
 $('eescala').onchange = () => { $('gdiastit').textContent = 'Unidades y eficiencia por ' + { dia: 'día', semana: 'semana', mes: 'mes' }[$('eescala').value]; verReportes(); };
 $('eexcel').onclick = () => {
   const cols = ['fecha', 'centro', 'w', 'estilo', 'cliente', 'hora_inicio', 'hora_fin', 'minutos_pausa', 'personas', 'unidades', 'sam', 'minutos_producidos', 'minutos_disponibles', 'minutos_perdidos', 'motivo_perdida', 'minutos_ausentismo', 'categoria_padre', 'notas'];
@@ -1435,54 +1455,96 @@ let RELOJ_TV = null;
 function pararTV() { if (RELOJ_TV) { clearInterval(RELOJ_TV); RELOJ_TV = null; } }
 async function verTV() {
   if (!$('tvfecha').value) $('tvfecha').value = hoy();
+  if ($('tvarea').options.length < 2) $('tvarea').innerHTML = '<option value="">Todas las áreas</option>' + AREAS.filter(a => CENTROS.some(c => c.activo !== false && c.medir && areaDe(c.nombre) === a)).map(a => `<option>${esc(a)}</option>`).join('');
   pararTV(); RELOJ_TV = setInterval(pintarTV, 120000);
   await pintarTV();
 }
+let TV_PER = 'dia';
 async function pintarTV() {
-  const f = $('tvfecha').value, esHoy = f === hoy();
+  const f = $('tvfecha').value || hoy(), per = TV_PER, hoyF = hoy();
+  const desde = Logica.inicioPeriodo(f, per), hasta = Logica.finPeriodo(f, per);
+  const enCurso = desde <= hoyF && hoyF <= hasta, esHoy = per === 'dia' && f === hoyF;
   const ahora = horaCorta();
-  const ritmo = esHoy ? Logica.avanceJornada(ahora) : 1;
+  const ritmoHoy = Logica.avanceJornada(ahora);
   const [regs, { data: metas }] = await Promise.all([
-    traerTodo('v_registros', '*', q => q.eq('fecha', f)),
-    sb.from('metas').select('*').eq('fecha', f).eq('periodo', 'dia')
+    traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
+    sb.from('metas').select('*').gte('fecha', desde).lte('fecha', hasta)
   ]);
-  const meta = new Map((metas || []).map(m => [m.centro, m]));
-  $('tvtitulo').textContent = esHoy ? 'Confección hoy' : 'Confección el ' + Logica.nombrePeriodo(f, 'dia');
-  $('tvhora').textContent = esHoy ? `Actualizado ${ahora} · a esta hora cada módulo debería llevar el ${Math.round(ritmo * 100)} % de su meta` : 'Día completo';
-  let totReal = 0, totMeta = 0, totProd = 0, totDisp = 0;
-  const tarjetas = modulos().slice().sort((a, b) => (a.orden || 999) - (b.orden || 999)).map(c => {
+  // Meta de cada centro: la del período si existe; si no, la suma de las diarias.
+  const metaDe = (c) => {
+    const ms = (metas || []).filter(m => m.centro === c && m.unidades > 0);
+    if (per !== 'dia') {
+      const mp = ms.find(m => m.periodo === per && m.fecha === desde);
+      if (mp) {
+        let esperado = mp.unidades;
+        if (enCurso) { const dias = (Date.parse(hasta) - Date.parse(desde)) / 864e5 + 1; const pas = (Date.parse(hoyF) - Date.parse(desde)) / 864e5 + ritmoHoy; esperado = Math.round(mp.unidades * Math.min(1, pas / dias)); }
+        return { u: mp.unidades, ef: mp.eficiencia, esperado, tipo: per };
+      }
+    }
+    const ds = ms.filter(m => m.periodo === 'dia');
+    if (!ds.length) return null;
+    const u = ds.reduce((a, m) => a + m.unidades, 0);
+    const esperado = Math.round(ds.reduce((a, m) => a + (m.fecha < hoyF ? m.unidades : m.fecha === hoyF ? m.unidades * ritmoHoy : 0), 0));
+    const efs = ds.filter(m => m.eficiencia != null);
+    const ef = efs.length ? efs.reduce((a, m) => a + Number(m.eficiencia) * m.unidades, 0) / efs.reduce((a, m) => a + m.unidades, 0) : null;
+    return { u, ef, esperado: enCurso ? esperado : u, tipo: 'dia' };
+  };
+  const nomPer = Logica.nombrePeriodo(desde, per);
+  $('tvtitulo').textContent = per === 'dia' ? (esHoy ? 'Planta hoy' : 'Planta el ' + nomPer) : per === 'semana' ? 'Planta · ' + nomPer : 'Planta · ' + nomPer;
+  $('tvhora').textContent = enCurso ? `Actualizado ${ahora}` + (esHoy ? ` · a esta hora cada centro debería llevar el ${Math.round(ritmoHoy * 100)} % de su meta` : ' · período en curso') : (per === 'dia' ? 'Día completo' : 'Período completo');
+  const filtroArea = $('tvarea').value;
+  const conRegs = new Set(regs.map(r => r.centro));
+  const lista = CENTROS.filter(c => c.activo !== false && (c.medir || conRegs.has(c.nombre)))
+    .filter(c => !filtroArea || areaDe(c.nombre) === filtroArea)
+    .sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || (a.orden || 999) - (b.orden || 999));
+  const areas = {};
+  const tarjeta = (c) => {
     const rs = regs.filter(r => r.centro === c.nombre);
     const real = rs.reduce((a, r) => a + (r.unidades || 0), 0);
-    const prod = rs.filter(r => r.sam != null).reduce((a, r) => a + Number(r.minutos_producidos || 0), 0);
-    const disp = rs.filter(r => r.sam != null).reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
+    const conSam = rs.filter(r => r.sam != null);
+    const prod = conSam.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0);
+    const disp = conSam.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
     const ef = disp > 0 ? prod / disp : null;
-    const m = meta.get(c.nombre); const mu = m && m.unidades > 0 ? m.unidades : null;
-    const ultimo = rs.slice().sort((a, b) => (a.hora_fin || '').localeCompare(b.hora_fin || '')).pop();
-    const personas = ultimo ? Number(ultimo.personas) : null;
-    totReal += real; totProd += prod; totDisp += disp;
-    if (!rs.length && !mu) return '';
+    const m = metaDe(c.nombre); const mu = m ? m.u : null;
+    const ar = areaDe(c.nombre); const A = areas[ar] || (areas[ar] = { real: 0, meta: 0, prod: 0, disp: 0, html: [] });
+    A.real += real; A.prod += prod; A.disp += disp; if (mu) A.meta += mu;
+    const ultimo = rs.slice().sort((a, b) => (a.fecha + (a.hora_fin || '')).localeCompare(b.fecha + (b.hora_fin || ''))).pop();
+    const dias = new Set(rs.map(r => r.fecha)).size;
+    const personas = per === 'dia' ? (ultimo ? Number(ultimo.personas) : null) : null;
     let cl = '', estado = 'Sin meta', extra = '';
     if (mu) {
-      totMeta += mu; const esperado = Math.round(mu * ritmo);
+      const esperado = m.esperado;
       if (real >= mu) { cl = 'ok'; estado = 'Meta cumplida'; }
-      else if (!esHoy) { cl = real >= mu * 0.95 ? 'warn' : 'bad'; estado = 'No llegó'; extra = `Le faltaron ${fmt(mu - real)} u`; }
+      else if (!enCurso) { cl = real >= mu * 0.95 ? 'warn' : 'bad'; estado = 'No llegó'; extra = `Le faltaron ${fmt(mu - real)} u`; }
       else if (real >= esperado) { cl = 'ok'; estado = 'Va al ritmo'; extra = `Debería llevar ${fmt(esperado)} u`; }
       else if (real >= esperado * 0.9) { cl = 'warn'; estado = 'Un poco atrás'; extra = `Debería llevar ${fmt(esperado)} u`; }
       else { cl = 'bad'; estado = 'Atrasado'; extra = `Debería llevar ${fmt(esperado)} u`; }
-    }
+    } else if (!rs.length) { cl = 'vacio'; estado = 'Sin datos'; }
     const pm = mu ? Math.round(100 * real / mu) : null;
-    const efm = m && m.eficiencia ? fmt(m.eficiencia, 0) + ' %' : '—';
-    return `<div class="tvc ${cl}"><div class="tvh"><span class="tvn">${esc(nombreCentro(c.nombre))}</span><span class="ch ${cl || 'nd'}">${estado}</span></div>
+    const efm = m && m.ef != null ? fmt(m.ef, 0) + ' %' : '—';
+    const pie = per === 'dia'
+      ? (ultimo ? `Último: ${esc(ultimo.estilo || ultimo.categoria || '')}${ultimo.w ? ' · ' + esc(ultimo.w.replace('WH/MO/', 'W ')) : ''}` : 'Sin registros todavía')
+      : (rs.length ? `${dias} ${dias === 1 ? 'día' : 'días'} con registro` : 'Sin registros en el período');
+    A.html.push(`<div class="tvc ${cl}"><div class="tvh"><span class="tvn">${esc(nombreCentro(c.nombre))}</span><span class="ch ${cl && cl !== 'vacio' ? cl : 'nd'}">${estado}</span></div>
       <div class="tvnum"><b>${fmt(real)}</b><span>${mu ? 'de ' + fmt(mu) + ' u' : 'unidades'}</span></div>
       ${mu ? `<div class="tvbar"><div><i style="width:${Math.min(100, pm)}%"></i></div><em>${pm} %</em></div>` : ''}
       ${extra ? `<div class="pequeno" style="margin-top:4px">${extra}</div>` : ''}
-      <div class="tvdat"><div><small>Eficiencia</small><b>${ef == null ? '—' : pct(ef)}</b></div><div><small>Meta efic.</small><b>${efm}</b></div><div><small>Personas</small><b>${personas ? fmt(personas, 1) : '—'}</b></div></div>
-      <div class="tvpie">${ultimo ? `Último: estilo ${esc(ultimo.estilo || '')}${ultimo.w ? ' · ' + esc(ultimo.w.replace('WH/MO/', 'W ')) : ''}` : 'Sin registros todavía'}</div></div>`;
-  }).join('');
-  $('tvgrid').innerHTML = tarjetas || '<div class="tarjeta">Todavía no hay registros ni metas para este día.</div>';
-  const efTot = totDisp > 0 ? totProd / totDisp : null;
-  $('tvtot').innerHTML = `<div>Unidades confeccionadas<b>${fmt(totReal)}</b></div><div>Meta del día<b>${totMeta ? fmt(totMeta) : '—'}</b></div><div>Cumplimiento<b>${totMeta ? pct(totReal / totMeta) : '—'}</b></div><div>Eficiencia de confección<b>${efTot == null ? '—' : pct(efTot)}</b></div>`;
+      <div class="tvdat"><div><small>Eficiencia</small><b>${ef == null ? '—' : pct(ef)}</b></div><div><small>Meta efic.</small><b>${efm}</b></div><div><small>${per === 'dia' ? 'Personas' : 'Días'}</small><b>${per === 'dia' ? (personas ? fmt(personas, 1) : '—') : (dias || '—')}</b></div></div>
+      <div class="tvpie">${pie}</div></div>`);
+  };
+  lista.forEach(tarjeta);
+  const orden = Object.keys(areas).sort((a, b) => ordenArea(a) - ordenArea(b));
+  $('tvgrid').innerHTML = orden.map(a => { const A = areas[a]; const efA = A.disp > 0 ? A.prod / A.disp : null;
+    return `<div class="tvarea"><h3>${esc(a)}</h3><span>${fmt(A.real)} u${A.meta ? ' de ' + fmt(A.meta) + ' · ' + pct(A.real / A.meta) : ''}${efA != null ? ' · eficiencia ' + pct(efA) : ''}</span></div>` + A.html.join(''); }).join('')
+    || '<div class="tarjeta">No hay centros para mostrar.</div>';
+  const C_ = areas['Confección'] || { real: 0, meta: 0, prod: 0, disp: 0 }, E_ = areas['Empaque'] || { real: 0, meta: 0 };
+  const efC = C_.disp > 0 ? C_.prod / C_.disp : null;
+  const pal = per === 'dia' ? 'del día' : per === 'semana' ? 'de la semana' : 'del mes';
+  $('tvtot').innerHTML = `<div>Confeccionadas<b>${fmt(C_.real)}</b></div><div>Meta de confección ${pal}<b>${C_.meta ? fmt(C_.meta) : '—'}</b></div><div>Cumplimiento<b>${C_.meta ? pct(C_.real / C_.meta) : '—'}</b></div><div>Eficiencia de confección<b>${efC == null ? '—' : pct(efC)}</b></div><div>Empacadas<b>${fmt(E_.real)}</b></div>`;
 }
+$('tvper').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; TV_PER = b.dataset.p; $('tvper').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); pintarTV(); };
+$('tvarea').onchange = pintarTV;
+$('tvlimpiar').onclick = () => { TV_PER = 'dia'; $('tvper').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x.dataset.p === 'dia')); $('tvarea').value = ''; $('tvfecha').value = hoy(); pintarTV(); };
 $('tvfecha').onchange = pintarTV;
 $('tvcompleta').onclick = () => {
   if (document.fullscreenElement) { document.exitFullscreen(); return; }
