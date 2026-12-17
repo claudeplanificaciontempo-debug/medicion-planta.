@@ -549,7 +549,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     </div>
     <div class="tarjeta">
       <h2>2. Órdenes de trabajo de Odoo</h2>
-      <p class="pequeno">Súbela cada día: exportación de Orden de trabajo (mrp.workorder) con las columnas Estado y Fase, sin filtros (puede traer todo el historial: solo se guardan las W abiertas o cerradas desde el mes anterior). Mueve la fase de cada W en Pedidos y deja lo cerrado en Validar Odoo. Se une por la W; cada carga reemplaza las órdenes de trabajo de esas W y no toca tus registros. Las bodegas no se cargan.</p>
+      <p class="pequeno">Súbela cada día: exportación de Orden de trabajo (mrp.workorder) con las columnas Estado y Fase, sin filtros. Solo se guardan las W que están en el archivo de tareas (manda el de tareas). Mueve la fase de cada W en Pedidos y deja lo cerrado en Validar Odoo. Se une por la W; cada carga reemplaza las órdenes de trabajo de esas W y no toca tus registros. Las bodegas no se cargan.</p>
       <input type="file" id="cots" accept=".csv">
       <div id="cots_msg"></div>
     </div>
@@ -1508,8 +1508,11 @@ $('cots').onchange = async (ev) => {
     if (nuevos.length) { const { error } = await sb.from('centros').insert(nuevos.map(n => ({ nombre: n, grupo_sam: n }))); if (error) throw error; }
     await cargarBase();
     const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
+    // Manda el archivo de tareas: solo se guardan las órdenes de las W que tienen tarea
+    const sinPedido = [...new Set(ots.filter(o => !porW.has(o.w)).map(o => o.w))];
+    ots = ots.filter(o => porW.has(o.w));
+    if (!ots.length) throw new Error('ninguna W del archivo está en las tareas cargadas. Sube primero las tareas.');
     const ws = [...new Set(ots.map(o => o.w))];
-    const sinPedido = ws.filter(w => !porW.has(w));
     carga = await nuevaCarga('ots', f.name, { filas: ots.length, omitidas: bodegas.length + canceladas.length, w_antiguas: antiguas });
     await enLotes(ws, 200, async lote => { const { error } = await sb.rpc('reemplazar_ots', { p_ws: lote }); if (error) throw error; });
     const fases = []; const vistaW = new Set(); for (const o of ots) if (o.fase && !vistaW.has(o.w)) { vistaW.add(o.w); fases.push({ w: o.w, fase: o.fase }); }
@@ -1520,7 +1523,7 @@ $('cots').onchange = async (ev) => {
     ESTADO = null;
     await sb.from('cargas').update({ detalle: { estado: 'completa', w: ws.length, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
     const cerradas = ots.filter(o => Logica.otCerrada(o) && !esModulo(o.centro) && o.fecha_fin >= sumarDias(hoy(), -7)).length;
-    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W.${fases.length ? ` Fases movidas: ${fmt(movidas)} W.` : ''} Cerradas en los últimos 7 días fuera de Confección: ${fmt(cerradas)}; revísalas en Validar Odoo. Bodegas omitidas: ${fmt(bodegas.length)}.${antiguas ? ` W viejas que no se guardan (cerradas antes del ${corte.split('-').reverse().join('-')}): ${fmt(antiguas)}.` : ''}${canceladas.length ? ` Canceladas omitidas: ${fmt(canceladas.length)}.` : ''} W sin tarea cargada: ${sinPedido.length}${sinPedido.length ? ' (quedan guardadas aparte; se enlazan cuando subas sus tareas)' : ''}.${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
+    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W.${fases.length ? ` Fases movidas: ${fmt(movidas)} W.` : ''} Cerradas en los últimos 7 días fuera de Confección: ${fmt(cerradas)}; revísalas en Validar Odoo. Bodegas omitidas: ${fmt(bodegas.length)}.${antiguas ? ` W viejas que no se guardan (cerradas antes del ${corte.split('-').reverse().join('-')}): ${fmt(antiguas)}.` : ''}${canceladas.length ? ` Canceladas omitidas: ${fmt(canceladas.length)}.` : ''} ${sinPedido.length ? `W que no están en las tareas (no se guardan): ${fmt(sinPedido.length)}.` : ''}${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
     aviso(`✓ Órdenes de trabajo cargadas: ${fmt(ots.length)} de ${fmt(ws.length)} W`);
   } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de órdenes de trabajo', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
