@@ -560,8 +560,10 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     </div>
     <div class="tarjeta">
       <h2>4. Plan (para la eficacia)</h2>
-      <p class="pequeno">Columnas: fecha, módulo (o centro) y W. Si no pones unidades, uso la cantidad del pedido, repartida entre los días en que esa W está planificada. Las fechas que subas reemplazan el plan anterior de esas fechas.</p>
-      <input type="file" id="cplan" accept=".csv">
+      <p class="pequeno">Plan de la semana: el Excel o CSV con la orden de producción (W) y el módulo, tal como llega. Elige la semana y súbelo; esas W salen en Registrar todos los días de esa semana. Volver a subir la misma semana reemplaza su plan.</p>
+      <label>Semana del plan <input type="date" id="cplansem"></label> <span class="pequeno" id="cplansem_txt"></span>
+      <p class="pequeno">Si el archivo trae columna de fecha, se usa esa fecha y no la semana. Sin columna de unidades, uso la cantidad del pedido.</p>
+      <input type="file" id="cplan" accept=".csv,.xlsx,.xls">
       <div id="cplan_msg"></div>
     </div>
     <div class="tarjeta">
@@ -942,29 +944,39 @@ let PLANDIA = [];
 async function listarPlanDia() {
   const fecha = $('rfecha').value, caja = $('rplan'), conf = $('rcentro').value === CONF, centros = centrosVista();
   if (!fecha || !centros.length || !centros[0]) { caja.innerHTML = ''; return; }
-  const [{ data: plan }, { data: hoyRegs }] = await Promise.all([
-    sb.from('plan').select('task_id,estilo,unidades,centro').eq('fecha', fecha).in('centro', centros),
-    sb.from('registros').select('task_id,unidades,centro').eq('fecha', fecha).in('centro', centros).eq('anulado', false)
+  // Plan del día (por fechas) y plan de la semana (guardado en el lunes): las W semanales salen todos los días de esa semana
+  const lunes = Logica.inicioPeriodo(fecha, 'semana'), domingo = Logica.finPeriodo(fecha, 'semana');
+  const [{ data: planD }, { data: planS }, { data: semRegs }] = await Promise.all([
+    sb.from('plan').select('task_id,estilo,unidades,centro,periodo').eq('fecha', fecha).eq('periodo', 'dia').in('centro', centros),
+    sb.from('plan').select('task_id,estilo,unidades,centro,periodo').eq('fecha', lunes).eq('periodo', 'semana').in('centro', centros),
+    sb.from('registros').select('task_id,unidades,centro,fecha').gte('fecha', lunes).lte('fecha', domingo).in('centro', centros).eq('anulado', false)
   ]);
-  PLANDIA = (plan || []).filter(p => centros.includes(p.centro)).sort((a, b) => ordenCentro(a.centro) - ordenCentro(b.centro));
+  const dia = (planD || []).filter(p => (p.periodo || 'dia') === 'dia'), sem = (planS || []).filter(p => p.periodo === 'semana');
+  const yaDia = new Set(dia.map(p => p.task_id + '|' + p.centro));
+  PLANDIA = [...dia, ...sem.filter(p => !yaDia.has(p.task_id + '|' + p.centro)).map(p => ({ ...p, semana: true }))]
+    .filter(p => centros.includes(p.centro)).sort((a, b) => ordenCentro(a.centro) - ordenCentro(b.centro));
   const PID = new Map(PEDIDOS.map(p => [p.task_id, p]));
-  const hechoHoy = new Map(); (hoyRegs || []).filter(r => centros.includes(r.centro)).forEach(r => { const k = r.task_id + '|' + r.centro; hechoHoy.set(k, (hechoHoy.get(k) || 0) + r.unidades); });
+  const regs = (semRegs || []).filter(r => centros.includes(r.centro));
+  const hechoHoy = new Map(), hechoSem = new Map();
+  regs.forEach(r => { const k = r.task_id + '|' + r.centro; hechoSem.set(k, (hechoSem.get(k) || 0) + r.unidades); if (r.fecha === fecha) hechoHoy.set(k, (hechoHoy.get(k) || 0) + r.unidades); });
   const nombreVista = conf ? 'Confección' : nombreCentro(centros[0]);
-  if (!PLANDIA.length) { caja.innerHTML = `<div class="rplan"><p class="pequeno">No hay plan para ${esc(nombreVista)} este día. Busca la W arriba para registrar.</p></div>`; return; }
+  if (!PLANDIA.length) { caja.innerHTML = `<div class="rplan"><p class="pequeno">No hay plan para ${esc(nombreVista)} este día ni esta semana. Busca la W arriba para registrar.</p></div>`; return; }
   await urlsFotos(PLANDIA.map(p => (PID.get(p.task_id) || {}).foto_path));
   const conReg = PLANDIA.filter(p => p.task_id && hechoHoy.has(p.task_id + '|' + p.centro)).length;
+  const deQue = sem.length && !dia.length ? `Plan de la ${Logica.nombrePeriodo(lunes, 'semana').toLowerCase()}` : dia.length && !sem.length ? 'Plan del día' : 'Plan del día y de la semana';
   let antes = '';
-  caja.innerHTML = `<div class="rplan"><h4>Plan del día en ${esc(nombreVista)}: ${fmt(PLANDIA.length)} W · ${fmt(conReg)} ya registradas</h4>` + PLANDIA.map(pl => {
+  caja.innerHTML = `<div class="rplan"><h4>${deQue} en ${esc(nombreVista)}: ${fmt(PLANDIA.length)} W · ${fmt(conReg)} registradas hoy</h4>` + PLANDIA.map(pl => {
     const titulo = conf && pl.centro !== antes ? `<div class="pequeno" style="margin:10px 0 4px"><b>${esc(nombreCentro(pl.centro))}</b></div>` : ''; antes = pl.centro;
-    return titulo + filaPlan(pl, PID, hechoHoy);
+    return titulo + filaPlan(pl, PID, hechoHoy, hechoSem);
   }).join('') + '</div>';
   caja.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { if (conf) $('rmodulo').value = b.dataset.cen; elegir(b.dataset.plan); });
 }
-function filaPlan(pl, PID, hechoHoy) {
+function filaPlan(pl, PID, hechoHoy, hechoSem) {
     const p = PID.get(pl.task_id);
     if (!p) return `<div class="pw sinped"><div class="info"><b>${esc(pl.estilo || 'W sin pedido')}</b><br><span class="pequeno">Esta W no está en pedidos. Sube las tareas para poder registrarla.</span></div></div>`;
-    const h = hechoHoy.get(p.task_id + '|' + pl.centro);
-    return `<div class="pw${h ? ' hecha' : ''}">${imgFoto(p.foto_path)}<div class="info"><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente || '')}<br><span class="pequeno">${esc(p.categoria_padre || p.categoria || '')} · plan ${fmt(pl.unidades)} u</span><br><span class="estado ${h ? 'bueno' : 'pequeno'}">${h ? `Hoy: ${fmt(h)} u registradas` : 'Sin registro hoy'}</span></div><button class="btn ${h ? 'claro' : 'bronce'} chico" data-plan="${esc(p.task_id)}" data-cen="${esc(pl.centro)}">${h ? 'Registrar más' : 'Registrar'}</button></div>`;
+    const k = p.task_id + '|' + pl.centro, h = hechoHoy.get(k), s = hechoSem.get(k) || 0;
+    const planTxt = pl.semana ? `plan de la semana ${fmt(pl.unidades)} u · llevan ${fmt(s)} u` : `plan ${fmt(pl.unidades)} u`;
+    return `<div class="pw${h ? ' hecha' : ''}">${imgFoto(p.foto_path)}<div class="info"><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente || '')}<br><span class="pequeno">${esc(p.categoria_padre || p.categoria || '')} · ${planTxt}</span><br><span class="estado ${h ? 'bueno' : 'pequeno'}">${h ? `Hoy: ${fmt(h)} u registradas` : 'Sin registro hoy'}</span></div><button class="btn ${h ? 'claro' : 'bronce'} chico" data-plan="${esc(p.task_id)}" data-cen="${esc(pl.centro)}">${h ? 'Registrar más' : 'Registrar'}</button></div>`;
 }
 function cerrarFormulario() { ELEGIDO = null; $('relegido').innerHTML = ''; $('rform').style.display = 'none'; $('rcalc').style.display = 'none'; $('rplan').style.display = ''; }
 $('rbuscar').oninput = async () => {
@@ -1385,23 +1397,67 @@ $('csam').onchange = async (ev) => {
   } catch (e) { msg('csam_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de SAM', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
+// Lunes de la semana elegida para el plan semanal
+function lunesPlan() { const v = $('cplansem').value || hoy(); return Logica.inicioPeriodo(v, 'semana'); }
+function textoSemanaPlan() { $('cplansem_txt').textContent = Logica.nombrePeriodo(lunesPlan(), 'semana'); }
+$('cplansem').value = Logica.inicioPeriodo(hoy(), 'semana'); textoSemanaPlan();
+$('cplansem').onchange = () => { if ($('cplansem').value) $('cplansem').value = lunesPlan(); textoSemanaPlan(); };
+// Excel (.xlsx/.xls) con SheetJS, que se baja solo cuando hace falta; CSV con PapaParse
+let XLSX_CARGA = null;
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return XLSX_CARGA || (XLSX_CARGA = new Promise((ok, mal) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.mini.min.js';
+    sc.integrity = 'sha384-6fBkVFQw1YKyYpZpKf7bguegzeJqso45fTePEWGNuVaGy70fxEhICA/yswrPjW4+'; sc.crossOrigin = 'anonymous';
+    sc.onload = () => ok(window.XLSX); sc.onerror = () => { XLSX_CARGA = null; mal(new Error('no se pudo abrir el lector de Excel; revisa la conexión o guarda el archivo como CSV')); };
+    document.head.appendChild(sc);
+  }));
+}
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+async function leerTabla(archivo) {
+  if (!/\.xlsx?$/i.test(archivo.name)) return leerCSV(archivo);
+  const X = await cargarXLSX();
+  const libro = X.read(await archivo.arrayBuffer(), { type: 'array', cellDates: true });
+  const hoja = libro.Sheets[libro.SheetNames[0]];
+  const m = X.utils.sheet_to_json(hoja, { header: 1, defval: '', raw: true })
+    .map(f => f.map(v => v instanceof Date ? isoLocal(v) : String(v ?? '').trim()));
+  const i = m.findIndex(f => f.some(v => v !== ''));
+  if (i < 0) return { filas: [], cabecera: [] };
+  const cabecera = m[i].map(v => v);
+  const filas = m.slice(i + 1).filter(f => f.some(v => v !== '')).map(f => Object.fromEntries(cabecera.map((c, j) => [c, f[j] ?? ''])));
+  return { filas, cabecera };
+}
 $('cplan').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return; let carga;
   try {
-    const { filas, cabecera } = await leerCSV(f);
-    const lista = Logica.leerPlan(filas, cabecera);
-    if (!lista.length) throw new Error('no encontré filas con fecha, módulo y W.');
+    msg('cplan_msg', '', 'Leyendo el archivo…');
+    const { filas, cabecera } = await leerTabla(f);
+    const conFecha = !!Logica.buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'] }).fecha;
+    const lunes = conFecha ? null : lunesPlan();
+    const lista = Logica.leerPlan(filas, cabecera, lunes);
+    if (!lista.length) throw new Error(conFecha ? 'no encontré filas con fecha, módulo y W.' : 'no encontré filas con W y módulo.');
     const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
-    // Sin columna de unidades: la cantidad del pedido, repartida entre los días en que esa W está planificada en ese módulo
-    const dias = new Map(); lista.forEach(p => { if (p.unidades == null) { const k = p.w + '|' + p.centro; dias.set(k, (dias.get(k) || 0) + 1); } });
     const sinW = new Set();
-    lista.forEach(p => { if (p.unidades == null) { const ped = porW.get(p.w); if (!ped) sinW.add(p.w); p.unidades = ped ? Math.round((Number(ped.cantidad) || 0) / dias.get(p.w + '|' + p.centro)) : 0; } });
+    if (lunes) {
+      // Plan semanal: una fila por W y módulo; sin unidades, la cantidad del pedido (repartida si la W está en varios módulos)
+      const vistos = new Set(); for (let i = lista.length - 1; i >= 0; i--) { const k = lista[i].w + '|' + lista[i].centro; if (vistos.has(k)) lista.splice(i, 1); else vistos.add(k); }
+      const mods = new Map(); lista.forEach(p => mods.set(p.w, (mods.get(p.w) || 0) + 1));
+      lista.forEach(p => { if (p.unidades == null) { const ped = porW.get(p.w); if (!ped) sinW.add(p.w); p.unidades = ped ? Math.round((Number(ped.cantidad) || 0) / mods.get(p.w)) : 0; } });
+    } else {
+      // Sin columna de unidades: la cantidad del pedido, repartida entre los días en que esa W está planificada en ese módulo
+      const dias = new Map(); lista.forEach(p => { if (p.unidades == null) { const k = p.w + '|' + p.centro; dias.set(k, (dias.get(k) || 0) + 1); } });
+      lista.forEach(p => { if (p.unidades == null) { const ped = porW.get(p.w); if (!ped) sinW.add(p.w); p.unidades = ped ? Math.round((Number(ped.cantidad) || 0) / dias.get(p.w + '|' + p.centro)) : 0; } });
+    }
     const fechas = [...new Set(lista.map(p => p.fecha))];
     carga = await nuevaCarga('plan', f.name, { filas: lista.length });
-    { const { error } = await sb.rpc('reemplazar_plan', { p_fechas: fechas }); if (error) throw error; }
-    await enLotes(lista.map(p => ({ fecha: p.fecha, centro: p.centro, task_id: p.w && porW.get(p.w)?.task_id || null, estilo: p.estilo || (p.w && porW.get(p.w)?.estilo) || null, unidades: p.unidades, carga_id: carga })), 500, async lote => { const { error } = await sb.from('plan').insert(lote); if (error) throw error; });
-    await cerrarCarga(carga, { estado: 'completa', dias: fechas.length });
-    msg('cplan_msg', 'ok', `Listo: plan de ${fechas.length} días, ${lista.length} filas.` + (sinW.size ? ` <span class="malo">Estas W no están en pedidos todavía: ${esc([...sinW].slice(0, 15).join(', '))}${sinW.size > 15 ? '…' : ''}. Sube las tareas y vuelve a subir el plan.</span>` : '')); aviso(`✓ Plan cargado: ${fechas.length} días`);
+    if (lunes) { const { error } = await sb.rpc('reemplazar_plan_semana', { p_lunes: lunes }); if (error) throw error; }
+    else { const { error } = await sb.rpc('reemplazar_plan', { p_fechas: fechas }); if (error) throw error; }
+    await enLotes(lista.map(p => ({ fecha: p.fecha, periodo: lunes ? 'semana' : 'dia', centro: p.centro, task_id: p.w && porW.get(p.w)?.task_id || null, estilo: p.estilo || (p.w && porW.get(p.w)?.estilo) || null, unidades: p.unidades, carga_id: carga })), 500, async lote => { const { error } = await sb.from('plan').insert(lote); if (error) throw error; });
+    await cerrarCarga(carga, lunes ? { estado: 'completa', semana: lunes } : { estado: 'completa', dias: fechas.length });
+    const que = lunes ? `plan de la ${Logica.nombrePeriodo(lunes, 'semana').toLowerCase()}` : `plan de ${fechas.length} días`;
+    const nW = new Set(lista.map(p => p.w).filter(Boolean)).size, nMod = new Set(lista.map(p => p.centro)).size;
+    msg('cplan_msg', 'ok', `Listo: ${que}, ${fmt(nW)} W en ${fmt(nMod)} módulos, ${fmt(lista.reduce((a, p) => a + (p.unidades || 0), 0))} unidades.` + (sinW.size ? ` <span class="malo">Estas W no están en pedidos todavía: ${esc([...sinW].slice(0, 15).join(', '))}${sinW.size > 15 ? '…' : ''}. Sube las tareas y vuelve a subir el plan.</span>` : '')); aviso(`✓ Plan cargado: ${que}`);
   } catch (e) { msg('cplan_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el plan', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
@@ -1499,10 +1555,15 @@ async function verReportes() {
   const pasa = (c) => (!area || areaDe(c) === area) && (!cen || c === cen);
   let [regs, plan, metas] = await Promise.all([
     traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
-    traerTodo('plan', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
+    traerTodo('plan', '*', q => q.gte('fecha', sumarDias(desde, -6)).lte('fecha', hasta)),
     traerTodo('metas', '*', q => q.gte('fecha', sumarDias(desde, -31)).lte('fecha', hasta))
   ]);
-  regs = regs.filter(r => pasa(r.centro)); plan = plan.filter(p => pasa(p.centro)); ULTIMOS = regs;
+  regs = regs.filter(r => pasa(r.centro)); ULTIMOS = regs;
+  // Plan por días y plan por semana (guardado en el lunes). El semanal se reparte de lunes a viernes para la eficacia
+  const planSem = plan.filter(p => p.periodo === 'semana' && pasa(p.centro) && Logica.finPeriodo(p.fecha, 'semana') >= desde);
+  const planDia = plan.filter(p => (p.periodo || 'dia') === 'dia' && pasa(p.centro) && p.fecha >= desde);
+  plan = [...planDia];
+  planSem.forEach(p => { for (let i = 0; i < 5; i++) { const f = sumarDias(p.fecha, i); if (f >= desde && f <= hasta) plan.push({ ...p, fecha: f, unidades: (p.unidades || 0) / 5 }); } });
   metas = metas.filter(m => pasa(m.centro) && m.unidades > 0).map(m => ({ ...m, periodo: m.periodo || 'dia', fin: Logica.finPeriodo(m.fecha, m.periodo || 'dia') })).filter(m => m.fin >= desde);
   let regsMeta = [];
   if (metas.length) {
@@ -1516,11 +1577,17 @@ async function verReportes() {
   const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
   const fc = cerradas.length ? dCumple / cerradas.length : null;
   // Plan contra lo hecho: W planificadas que sí se trabajaron ese día en ese centro, y W trabajadas fuera del plan
+  // Plan por días: W trabajada ese día en ese centro. Plan semanal: W trabajada en cualquier día de esa semana en ese centro
   const kp = x => x.task_id + '|' + x.fecha + '|' + x.centro;
-  const planW = plan.filter(p => p.task_id), setPlan = new Set(planW.map(kp)), setRegs = new Set(regs.map(kp));
-  const diasConPlan = new Set(planW.map(p => p.fecha + '|' + p.centro));
-  const wHechas = new Set(planW.map(kp).filter(k => setRegs.has(k))).size, wPlan = setPlan.size;
-  const wFuera = new Set(regs.filter(r => diasConPlan.has(r.fecha + '|' + r.centro) && !setPlan.has(kp(r))).map(kp)).size;
+  const ks = x => x.task_id + '|' + Logica.inicioPeriodo(x.fecha, 'semana') + '|' + x.centro;
+  const planW = planDia.filter(p => p.task_id), semW = planSem.filter(p => p.task_id);
+  const setPlan = new Set(planW.map(kp)), setSem = new Set(semW.map(ks)), setRegs = new Set(regs.map(kp)), setRegsSem = new Set(regs.map(ks));
+  const diasConPlan = new Set(planW.map(p => p.fecha + '|' + p.centro)), semConPlan = new Set(semW.map(p => p.fecha + '|' + p.centro));
+  const wHechas = [...setPlan].filter(k => setRegs.has(k)).length + [...setSem].filter(k => setRegsSem.has(k)).length, wPlan = setPlan.size + setSem.size;
+  const wFuera = new Set(regs.filter(r => {
+    const hayPlan = semConPlan.has(Logica.inicioPeriodo(r.fecha, 'semana') + '|' + r.centro) || diasConPlan.has(r.fecha + '|' + r.centro);
+    return hayPlan && !setSem.has(ks(r)) && !setPlan.has(kp(r));
+  }).map(ks)).size;
   const fw = wPlan ? wHechas / wPlan : null;
   $('ekpis').innerHTML = `
     <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small>${chipKpi(t.eficiencia)}</div>

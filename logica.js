@@ -186,12 +186,13 @@
     const hecho = tt - i - Math.max(0, Math.min(tt, c1) - c0);
     return Math.max(0, Math.min(1, hecho / total));
   }
-  function leerPlan(filas, cabecera) {
-    const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo'], w: ['w', 'orden de fabricación', 'orden'], estilo: ['estilo', 'ref', 'referencia'], unidades: ['unidades', 'cantidad', 'meta', 'plan'] });
-    if (!mapa.fecha || !mapa.centro || (!mapa.unidades && !mapa.w)) throw new Error('El plan necesita las columnas fecha, centro (o módulo) y W.');
+  // fechaFija: para el plan semanal, que no trae fecha (se guarda en el lunes de la semana)
+  function leerPlan(filas, cabecera, fechaFija) {
+    const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo', 'modulos', 'módulos'], w: ['w', 'orden de fabricación', 'orden de fabricacion', 'orden de producción', 'orden de produccion', 'orden'], estilo: ['estilo', 'ref', 'referencia'], unidades: ['unidades', 'cantidad', 'meta', 'plan'] });
+    if ((!mapa.fecha && !fechaFija) || !mapa.centro || (!mapa.unidades && !mapa.w)) throw new Error(fechaFija ? 'El plan necesita las columnas módulo y W (orden de producción).' : 'El plan necesita las columnas fecha, centro (o módulo) y W.');
     const out = [];
     for (const f of filas) {
-      const d = fecha(f[mapa.fecha]), centro = normCentro(f[mapa.centro]), u = mapa.unidades ? num(f[mapa.unidades]) : null;
+      const d = fechaFija || fecha(f[mapa.fecha]), centro = normCentro(f[mapa.centro]), u = mapa.unidades ? num(f[mapa.unidades]) : null;
       const w = mapa.w ? limpio(f[mapa.w]) || null : null;
       if (!d || !centro || (u == null && !w)) continue;
       out.push({ fecha: d, centro, w, estilo: mapa.estilo ? limpio(f[mapa.estilo]) || null : null, unidades: u == null ? null : Math.round(u) });

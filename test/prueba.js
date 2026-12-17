@@ -35,6 +35,10 @@ igual(L.minutosEntre('07:50', '16:20'), 510, 'minutos');
 const plan = L.leerPlan([{ Fecha: '2026-12-17', Modulo: 'Modulo 3', W: 'WH/MO/1', Unidades: '600' }], ['Fecha', 'Modulo', 'W', 'Unidades']);
 { const p2 = L.leerPlan([{ Fecha: '2026-12-17', Módulo: 'Modulo 3', W: 'WH/MO/1' }, { Fecha: '2026-12-18', Módulo: 'Modulo 3', W: '' }], ['Fecha', 'Módulo', 'W']);
   console.log('plan solo con W:', p2.length === 1 && p2[0].w === 'WH/MO/1' && p2[0].unidades === null && p2[0].centro === 'MODULO 3' ? 'ok' : 'FALLA ' + JSON.stringify(p2)); }
+{ const p3 = L.leerPlan([{ 'Orden de producción': 'WH/MO/30394', 'Modulos': 'Modulo 10' }, { 'Orden de producción': '', 'Modulos': 'Modulo 2' }], ['Orden de producción', 'Modulos'], '2026-12-14');
+  console.log('plan semanal:', p3.length === 1 && p3[0].fecha === '2026-12-14' && p3[0].centro === 'MODULO 10' && p3[0].w === 'WH/MO/30394' ? 'ok' : 'FALLA ' + JSON.stringify(p3));
+  let err = ''; try { L.leerPlan([{ 'Orden de producción': 'WH/MO/1', 'Modulos': 'Modulo 1' }], ['Orden de producción', 'Modulos']); } catch (e) { err = e.message; }
+  console.log('plan sin fecha ni semana pide fecha:', /fecha/.test(err) ? 'ok' : 'FALLA'); }
 igual(plan, [{ fecha: '2026-12-17', centro: 'MODULO 3', w: 'WH/MO/1', estilo: null, unidades: 600 }], 'plan');
 const res = L.resumir([{ centro: 'MODULO 3', unidades: 1100, sam: 3.5, minutos_producidos: 3850, minutos_disponibles: 4800, minutos_perdidos: 20 }], [{ centro: 'MODULO 3', unidades: 1200 }], x => x.centro);
 igual(Math.round(res[0].eficiencia * 1000) / 1000, 0.802, 'eficiencia 80 %');
