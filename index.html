@@ -442,7 +442,8 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <div class="paso primero"><span class="num">1</span> Qué se hizo</div>
       <div class="fila">
         <div><label>Fecha</label><input id="rfecha" type="date"></div>
-        <div><label>Centro o módulo</label><select id="rcentro"></select></div>
+        <div><label>Centro</label><select id="rcentro"></select></div>
+        <div id="rmodcaja" style="display:none"><label>Módulo</label><select id="rmodulo"></select></div>
       </div>
       <label>¿No está en el plan? Busca la W (o estilo, OC, cliente)</label>
       <input id="rbuscar" placeholder="Ej.: 29849, 4278, PRICE CLUB">
@@ -924,32 +925,46 @@ function buscarPedidos(texto, lista) {
 // ---------- Registro ----------
 function verRegistro() {
   if (!$('rfecha').value) $('rfecha').value = hoy();
-  const c = $('rcentro'); const actual = c.value;
-  c.innerHTML = CENTROS.filter(x => x.medir && x.activo).map(x => `<option>${esc(x.nombre)}</option>`).join('');
-  if (actual) c.value = actual;
+  const c = $('rcentro'); const actual = c.value, actualMod = $('rmodulo').value;
+  const activos = CENTROS.filter(x => x.medir && x.activo), mods = activos.filter(x => esModulo(x.nombre));
+  let puesto = false;
+  c.innerHTML = activos.map(x => { if (!esModulo(x.nombre)) return `<option>${esc(x.nombre)}</option>`; if (puesto) return ''; puesto = true; return `<option value="${CONF}">CONFECCIÓN · todos los módulos</option>`; }).join('');
+  $('rmodulo').innerHTML = mods.map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  if (actual) c.value = actual; if (actualMod) $('rmodulo').value = actualMod;
+  $('rmodcaja').style.display = c.value === CONF ? '' : 'none';
   listarRegistrosDia(); listarPlanDia();
 }
+// Confección agrupa todos los módulos: el plan se ve junto y el módulo sale de la fila del plan o del selector
+const CONF = '__CONF';
+const centroReg = () => $('rcentro').value === CONF ? $('rmodulo').value : $('rcentro').value;
+const centrosVista = () => $('rcentro').value === CONF ? CENTROS.filter(x => x.medir && x.activo && esModulo(x.nombre)).map(x => x.nombre) : [$('rcentro').value];
 let PLANDIA = [];
 async function listarPlanDia() {
-  const fecha = $('rfecha').value, centro = $('rcentro').value, caja = $('rplan');
-  if (!fecha || !centro) { caja.innerHTML = ''; return; }
+  const fecha = $('rfecha').value, caja = $('rplan'), conf = $('rcentro').value === CONF, centros = centrosVista();
+  if (!fecha || !centros.length || !centros[0]) { caja.innerHTML = ''; return; }
   const [{ data: plan }, { data: hoyRegs }] = await Promise.all([
-    sb.from('plan').select('task_id,estilo,unidades').eq('fecha', fecha).eq('centro', centro),
-    sb.from('registros').select('task_id,unidades').eq('fecha', fecha).eq('centro', centro).eq('anulado', false)
+    sb.from('plan').select('task_id,estilo,unidades,centro').eq('fecha', fecha).in('centro', centros),
+    sb.from('registros').select('task_id,unidades,centro').eq('fecha', fecha).in('centro', centros).eq('anulado', false)
   ]);
-  PLANDIA = plan || [];
+  PLANDIA = (plan || []).filter(p => centros.includes(p.centro)).sort((a, b) => ordenCentro(a.centro) - ordenCentro(b.centro));
   const PID = new Map(PEDIDOS.map(p => [p.task_id, p]));
-  const hechoHoy = new Map(); (hoyRegs || []).forEach(r => hechoHoy.set(r.task_id, (hechoHoy.get(r.task_id) || 0) + r.unidades));
-  if (!PLANDIA.length) { caja.innerHTML = `<div class="rplan"><p class="pequeno">No hay plan para ${esc(centro.replace('MODULO ', 'Módulo '))} este día. Busca la W arriba para registrar.</p></div>`; return; }
+  const hechoHoy = new Map(); (hoyRegs || []).filter(r => centros.includes(r.centro)).forEach(r => { const k = r.task_id + '|' + r.centro; hechoHoy.set(k, (hechoHoy.get(k) || 0) + r.unidades); });
+  const nombreVista = conf ? 'Confección' : nombreCentro(centros[0]);
+  if (!PLANDIA.length) { caja.innerHTML = `<div class="rplan"><p class="pequeno">No hay plan para ${esc(nombreVista)} este día. Busca la W arriba para registrar.</p></div>`; return; }
   await urlsFotos(PLANDIA.map(p => (PID.get(p.task_id) || {}).foto_path));
-  const conReg = PLANDIA.filter(p => p.task_id && hechoHoy.has(p.task_id)).length;
-  caja.innerHTML = `<div class="rplan"><h4>Plan del día: ${fmt(PLANDIA.length)} W · ${fmt(conReg)} ya registradas</h4>` + PLANDIA.map(pl => {
+  const conReg = PLANDIA.filter(p => p.task_id && hechoHoy.has(p.task_id + '|' + p.centro)).length;
+  let antes = '';
+  caja.innerHTML = `<div class="rplan"><h4>Plan del día en ${esc(nombreVista)}: ${fmt(PLANDIA.length)} W · ${fmt(conReg)} ya registradas</h4>` + PLANDIA.map(pl => {
+    const titulo = conf && pl.centro !== antes ? `<div class="pequeno" style="margin:10px 0 4px"><b>${esc(nombreCentro(pl.centro))}</b></div>` : ''; antes = pl.centro;
+    return titulo + filaPlan(pl, PID, hechoHoy);
+  }).join('') + '</div>';
+  caja.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => { if (conf) $('rmodulo').value = b.dataset.cen; elegir(b.dataset.plan); });
+}
+function filaPlan(pl, PID, hechoHoy) {
     const p = PID.get(pl.task_id);
     if (!p) return `<div class="pw sinped"><div class="info"><b>${esc(pl.estilo || 'W sin pedido')}</b><br><span class="pequeno">Esta W no está en pedidos. Sube las tareas para poder registrarla.</span></div></div>`;
-    const h = hechoHoy.get(p.task_id);
-    return `<div class="pw${h ? ' hecha' : ''}">${imgFoto(p.foto_path)}<div class="info"><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente || '')}<br><span class="pequeno">${esc(p.categoria_padre || p.categoria || '')} · plan ${fmt(pl.unidades)} u</span><br><span class="estado ${h ? 'bueno' : 'pequeno'}">${h ? `Hoy: ${fmt(h)} u registradas` : 'Sin registro hoy'}</span></div><button class="btn ${h ? 'claro' : 'bronce'} chico" data-plan="${esc(p.task_id)}">${h ? 'Registrar más' : 'Registrar'}</button></div>`;
-  }).join('') + '</div>';
-  caja.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => elegir(b.dataset.plan));
+    const h = hechoHoy.get(p.task_id + '|' + pl.centro);
+    return `<div class="pw${h ? ' hecha' : ''}">${imgFoto(p.foto_path)}<div class="info"><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente || '')}<br><span class="pequeno">${esc(p.categoria_padre || p.categoria || '')} · plan ${fmt(pl.unidades)} u</span><br><span class="estado ${h ? 'bueno' : 'pequeno'}">${h ? `Hoy: ${fmt(h)} u registradas` : 'Sin registro hoy'}</span></div><button class="btn ${h ? 'claro' : 'bronce'} chico" data-plan="${esc(p.task_id)}" data-cen="${esc(pl.centro)}">${h ? 'Registrar más' : 'Registrar'}</button></div>`;
 }
 function cerrarFormulario() { ELEGIDO = null; $('relegido').innerHTML = ''; $('rform').style.display = 'none'; $('rcalc').style.display = 'none'; $('rplan').style.display = ''; }
 $('rbuscar').oninput = async () => {
@@ -966,7 +981,7 @@ async function elegir(id) {
   $('rlista').style.display = 'none'; $('rbuscar').value = '';
   await urlsFotos([ELEGIDO.foto_path]);
   const { data: hechos } = await sb.from('registros').select('unidades,centro').eq('task_id', id).eq('anulado', false);
-  const enCentro = (hechos || []).filter(h => h.centro === $('rcentro').value).reduce((a, h) => a + h.unidades, 0);
+  const enCentro = (hechos || []).filter(h => h.centro === centroReg()).reduce((a, h) => a + h.unidades, 0);
   pintarElegido(enCentro);
   $('rform').style.display = ''; $('rplan').style.display = 'none';
   calcular();
@@ -975,9 +990,9 @@ async function elegir(id) {
 $('rcancelar').onclick = () => { cerrarFormulario(); sinConfirmar(); $('rmsg').innerHTML = ''; };
 function pintarElegido(enCentro) {
   const p = ELEGIDO; if (!p) { $('relegido').innerHTML = ''; return; }
-  const g = grupoDe($('rcentro').value); const sam = SAM[p.estilo + '|' + g];
+  const g = grupoDe(centroReg()); const sam = SAM[p.estilo + '|' + g];
   $('relegido').innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
-    <b>${esc(p.w)}</b> · estilo <b>${esc(p.estilo)}</b> · ${esc(p.cliente)}${PLANDIA.some(x => x.task_id === p.task_id) ? '<span class="enplan">En el plan</span>' : '<span class="fueraplan">Fuera del plan</span>'}<br>
+    <b>${esc(p.w)}</b> · estilo <b>${esc(p.estilo)}</b> · ${esc(p.cliente)}${PLANDIA.some(x => x.task_id === p.task_id && x.centro === centroReg()) ? '<span class="enplan">En el plan</span>' : '<span class="fueraplan">Fuera del plan</span>'}<br>
     <span class="pequeno">OC ${esc(p.oc)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas</span><br>
     Pedido ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}<br><b>Ya registradas en este centro: ${fmt(enCentro)} u · faltan ${fmt(Math.max(0, (Number(p.cantidad) || 0) - enCentro))}</b><br>
     SAM ${esc(g)}: ${sam ? `<b>${fmt(sam, 2)} min</b>` : `<span class="malo">falta</span> <input class="sam" id="rsamnuevo" type="number" step="0.01" placeholder="min"> <button class="btn claro" id="rsamguardar">Guardar SAM</button>`}
@@ -989,7 +1004,7 @@ function pintarElegido(enCentro) {
     SAM[p.estilo + '|' + g] = v; pintarElegido(enCentro); calcular();
   };
 }
-$('rcentro').onchange = async () => { await listarPlanDia(); if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
+$('rcentro').onchange = async () => { $('rmodcaja').style.display = $('rcentro').value === CONF ? '' : 'none'; await listarPlanDia(); if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
 $('rfecha').onchange = async () => { await listarPlanDia(); if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
 document.querySelectorAll('[data-ahora]').forEach(b => b.onclick = () => { const d = new Date(Date.now() - 5 * 3600e3); $(b.dataset.ahora).value = d.toISOString().slice(11, 16); calcular(); });
 $('rdia').onclick = () => { $('rinicio').value = '07:50'; $('rfin').value = '16:20'; $('rpausa').value = 30; calcular(); };
@@ -997,12 +1012,13 @@ $('rdia').onclick = () => { $('rinicio').value = '07:50'; $('rfin').value = '16:
 let CONFIRMAR = false;
 const sinConfirmar = () => { if (!CONFIRMAR) return; CONFIRMAR = false; $('rguardar').textContent = 'Guardar registro'; $('rrevision').innerHTML = ''; };
 ['rfecha', 'rcentro', 'rinicio', 'rfin', 'rpausa', 'rpersonas', 'runidades', 'rperdidos', 'rausentes'].forEach(id => $(id).addEventListener('input', sinConfirmar));
-['rfecha', 'rcentro'].forEach(id => $(id).addEventListener('change', sinConfirmar));
+['rfecha', 'rcentro', 'rmodulo'].forEach(id => $(id).addEventListener('change', sinConfirmar));
+$('rmodulo').onchange = () => { if (ELEGIDO) elegir(ELEGIDO.task_id); };
 function calcular() {
   const hi = $('rinicio').value, hf = $('rfin').value, pausa = +$('rpausa').value || 0, per = +$('rpersonas').value, u = +$('runidades').value;
   if (!hi || !hf || !ELEGIDO) { $('rcalc').style.display = 'none'; return; }
   const min = Logica.minutosEntre(hi, hf) - pausa;
-  const sam = SAM[ELEGIDO.estilo + '|' + grupoDe($('rcentro').value)];
+  const sam = SAM[ELEGIDO.estilo + '|' + grupoDe(centroReg())];
   let t = `Minutos trabajados: <b>${fmt(min)}</b>`;
   if (per > 0) t += ` · disponibles: <b>${fmt(per * min)}</b>`;
   if (per > 0 && sam && u >= 0 && min > 0) { const e = (u * sam) / (per * min); t += ` · eficiencia: <b class="${tono(e)}">${pct(e)}</b>`; }
@@ -1010,7 +1026,7 @@ function calcular() {
   $('rcalc').innerHTML = t; $('rcalc').style.display = 'block';
 }
 $('rguardar').onclick = async () => {
-  const centro = $('rcentro').value;
+  const centro = centroReg();
   const r = { task_id: ELEGIDO?.task_id, centro, fecha: $('rfecha').value, hora_inicio: $('rinicio').value, hora_fin: $('rfin').value, minutos_pausa: +$('rpausa').value || 0, personas: +$('rpersonas').value, unidades: +$('runidades').value, minutos_perdidos: +$('rperdidos').value || 0, motivo_perdida: $('rmotivo').value || null, minutos_ausentismo: +$('rausentes').value || 0, notas: $('rnotas').value.trim() || null, termino: $('rtermino').checked };
   const faltan = [];
   if (!r.task_id) faltan.push('el pedido'); if (!r.fecha) faltan.push('la fecha'); if (!r.hora_inicio || !r.hora_fin) faltan.push('las horas');
