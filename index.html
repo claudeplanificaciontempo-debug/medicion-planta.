@@ -433,6 +433,11 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .av{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E3E7ED;border-left:6px solid #D5DCE6;border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .av.bad{border-left-color:#C46A63}.av.warn{border-left-color:#D9B45A}.av.info{border-left-color:#5C8FC8}
 .av b{color:#12295A}.av>div{flex:1}
+#menu button .flecha{font-size:11px;opacity:.8;margin-left:2px}
+#submenu{position:fixed;z-index:60;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(18,41,90,.25);padding:6px;min-width:200px;display:flex;flex-direction:column;gap:2px}
+#submenu button{background:transparent;border:0;text-align:left;padding:10px 14px;border-radius:8px;font-size:14.5px;font-weight:600;color:#12295A;cursor:pointer}
+#submenu button:hover{background:#EEF2F8}
+#submenu button.activo{background:#12295A;color:#fff}
 #menu button .cuenta{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#C46A63;color:#fff;font-size:12px;line-height:20px}
 
 </style>
@@ -1018,18 +1023,42 @@ function mostrarLogin() {
     if (error) msg('lmsg', 'error', 'No se pudo entrar: ' + esc(error.message)); else location.reload();
   };
 }
+const MENU = [
+  ['mitrabajo'],
+  ['Producción', ['tiempos', 'registro', 'pedidos', 'validar']],
+  ['Ingeniería', ['ingenieros', 'sam', 'ingenieria']],
+  ['Planificación', ['cargar', 'metas', 'centros']],
+  ['Reportes', ['reportes', 'tv']],
+  ['usuarios']
+];
+function cerrarSubmenu() { const x = document.getElementById('submenu'); if (x) x.remove(); document.querySelectorAll('#menu button.abierto').forEach(b => b.classList.remove('abierto')); }
 function armarMenu() {
   const m = $('menu'); m.innerHTML = '';
-  const visibles = Object.entries(PANTALLAS).filter(([, p]) => p.roles.includes(ROL));
-  for (const [id, p] of visibles) {
-    const b = document.createElement('button'); b.textContent = p.nombre; b.dataset.p = id;
-    b.onclick = () => ir(id); m.appendChild(b);
+  const ve = (id) => PANTALLAS[id] && PANTALLAS[id].roles.includes(ROL);
+  const visibles = Object.keys(PANTALLAS).filter(ve);
+  for (const [a, hijos] of MENU) {
+    if (!hijos) { if (!ve(a)) continue; const b = document.createElement('button'); b.textContent = PANTALLAS[a].nombre; b.dataset.p = a; b.onclick = () => { cerrarSubmenu(); ir(a); }; m.appendChild(b); continue; }
+    const mios = hijos.filter(ve);
+    if (!mios.length) continue;
+    if (mios.length === 1) { const id = mios[0]; const b = document.createElement('button'); b.textContent = PANTALLAS[id].nombre; b.dataset.p = id; b.onclick = () => { cerrarSubmenu(); ir(id); }; m.appendChild(b); continue; }
+    const b = document.createElement('button'); b.className = 'grupo'; b.dataset.hijos = mios.join(','); b.innerHTML = esc(a) + ' <span class="flecha">▾</span>';
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      const yaAbierto = b.classList.contains('abierto'); cerrarSubmenu(); if (yaAbierto) return;
+      b.classList.add('abierto');
+      const r = b.getBoundingClientRect(), d = document.createElement('div'); d.id = 'submenu';
+      d.style.top = (r.bottom + 4) + 'px'; d.style.left = Math.max(6, Math.min(r.left, window.innerWidth - 220)) + 'px';
+      for (const id of mios) { const o = document.createElement('button'); o.textContent = PANTALLAS[id].nombre; o.dataset.p = id; if (location.hash.slice(1) === id) o.classList.add('activo'); o.onclick = (e2) => { e2.stopPropagation(); cerrarSubmenu(); ir(id); }; d.appendChild(o); }
+      document.body.appendChild(d);
+    };
+    m.appendChild(b);
   }
-  ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0][0]);
+  if (!window.MENU_LISTO) { window.MENU_LISTO = true; document.addEventListener('click', cerrarSubmenu); window.addEventListener('resize', cerrarSubmenu); $('menu').addEventListener('scroll', cerrarSubmenu); window.addEventListener('scroll', cerrarSubmenu, true); }
+  ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0]);
 }
 function ir(id) {
   document.querySelectorAll('section').forEach(s => s.classList.toggle('activo', s.id === 's-' + id));
-  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
+  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id || (b.dataset.hijos || '').split(',').includes(id)));
   location.hash = id;
   if (id !== 'tv') pararTV();
   ({ tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
