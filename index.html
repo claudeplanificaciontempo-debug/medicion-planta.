@@ -390,6 +390,15 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
   .fila.horas>*{min-width:100%;max-width:100%!important}
 }
 @media (max-width:380px){.kpis,#s-tv .tvres,.procs{grid-template-columns:1fr}}
+.ichips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ichips button{border:1px solid #C9D1DC;background:#fff;color:#12295A;border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.ichips button.sel{background:#12295A;color:#fff}
+.icab{display:flex;gap:12px;align-items:flex-start}.icab img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+.igrupo{border:1px solid #E3E7ED;border-radius:10px;margin-top:10px;overflow:hidden}
+.igrupo>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;background:#F4F6F9;cursor:pointer;font-weight:800;color:#12295A;list-style:none}
+.igrupo>summary::-webkit-details-marker{display:none}
+.igrupo table td input{min-height:32px;padding:4px 6px}
+.igrupo tr.off td{color:#8A96A8}
+.ifalta{color:#C97500;font-weight:700}
+@media (max-width:700px){.icab img{width:60px;height:60px}.igrupo table td,.igrupo table th{font-size:12.5px;padding:5px}}
 </style>
 </head>
 <body>
@@ -668,6 +677,52 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <div id="cnmsg"></div>
     </div>
   </section>
+  <section id="s-ingenieria">
+    <div class="tarjeta">
+      <h2>Ingeniería</h2>
+      <p class="pequeno">Arma cada referencia con las operaciones de la base de cada centro. El SAM de cada centro es la suma de sus tiempos; sirve para el pre costeo y, al pasarlo a SAM, lo usan todas las W de esa referencia.</p>
+      <div class="fila">
+        <div><label>Buscar o crear referencia</label><input id="ibuscar" placeholder="Ej.: 5547" list="iestilos"><datalist id="iestilos"></datalist></div>
+        <div style="align-self:end;flex:none;min-width:0"><button class="btn" id="iabrir">Abrir</button></div>
+      </div>
+      <div id="ireflista" class="ichips"></div>
+    </div>
+    <div class="tarjeta" id="iarmar" style="display:none">
+      <div class="icab"><div id="ifoto"></div><div style="flex:1;min-width:0">
+        <h3 style="margin:0" id="ititulo"></h3>
+        <div class="fila" style="margin-top:6px"><div><label>Nombre</label><input id="inombre"></div><div><label>Categoría</label><input id="icategoria" placeholder="Ej.: CAMISETAS"></div></div>
+      </div></div>
+      <div class="kpis" id="itotales" style="margin-top:12px"></div>
+      <div id="igrupos"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" id="iguardar">Guardar referencia</button>
+        <button class="btn bronce" id="ipasar">Guardar y pasar SAM a la pestaña SAM</button>
+        <select id="icopiar" style="width:auto;flex:1;min-width:160px"><option value="">Copiar operaciones de otra referencia…</option></select>
+      </div>
+      <div id="imsg"></div>
+    </div>
+    <div class="tarjeta">
+      <h3>Base de operaciones</h3>
+      <div class="fila">
+        <div><label>Centro (grupo de SAM)</label><select id="ibgrupo"></select></div>
+        <div><label>Puntadas por minuto (bordado)</label><input id="ippm" type="number" min="1"></div>
+      </div>
+      <p class="pequeno">Los cambios se guardan solos. Minutos = tiempo estándar de la operación por prenda.</p>
+      <div class="tabla"><table id="ibase"></table></div>
+      <div class="fila" style="margin-top:10px">
+        <div><label>Subproceso</label><input id="inSub" placeholder="Opcional"></div>
+        <div><label>Operación</label><input id="inNom" placeholder="Ej.: Pegar cuello"></div>
+        <div><label>Minutos</label><input id="inMin" type="number" min="0" step="0.001"></div>
+        <div><label>Máquina</label><input id="inMaq" placeholder="Opcional"></div>
+        <div style="align-self:end"><button class="btn claro" id="inAgregar">Agregar operación</button></div>
+      </div>
+      <details style="margin-top:10px"><summary class="pequeno" style="cursor:pointer">Pegar varias desde Excel</summary>
+        <p class="pequeno">Copia de Excel las columnas Centro, Subproceso, Operación, Minutos, Máquina (en ese orden) y pégalas aquí. Si una operación ya existe en ese centro, se actualiza su tiempo.</p>
+        <textarea id="ipegar" rows="6" placeholder="CONFECCION	Cuello	Pegar cuello	0,45	Recta"></textarea>
+        <button class="btn claro" id="ipegarbtn" style="margin-top:6px">Cargar operaciones</button>
+      </details>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -740,6 +795,7 @@ const PANTALLAS = {
   centros: { nombre: 'Centros', roles: ['admin', 'supervisor'] },
   reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
   tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
+  ingenieria: { nombre: 'Ingeniería', roles: ['admin'] },
   usuarios: { nombre: 'Usuarios', roles: ['admin'] }
 };
 
@@ -797,7 +853,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, centros: verCentros, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
+  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
 }
 
 async function cargarBase() {
@@ -1731,6 +1787,169 @@ async function crearCentro() {
   await cargarBase(); await verCentros();
   msg('cnmsg', 'ok', `Listo: ${esc(nombre)} creado.`);
 }
+
+// ---------- Ingeniería: base de operaciones y SAM por referencia ----------
+const ING = { ops: [], refs: [], ppm: 700, sel: null, lin: new Map() };
+const num = (v) => { if (v == null || v === '') return null; const x = Number(String(v).replace(',', '.')); return isNaN(x) ? null : x; };
+function gruposIng() {
+  const g = gruposSAM(); for (const o of ING.ops) if (!g.includes(o.grupo)) g.push(o.grupo); return g;
+}
+function minLinea(o, l) {
+  if (o.tipo === 'puntadas') return l.puntadas != null && ING.ppm > 0 ? (l.puntadas / ING.ppm) * (l.veces || 1) : null;
+  const m = l.minutos ?? o.minutos; return m == null ? null : Number(m) * (l.veces || 1);
+}
+async function cargarIng() {
+  const [ops, refs, cfg] = await Promise.all([
+    traerTodo('ing_operaciones', '*', q => q.order('grupo').order('orden').order('id')),
+    traerTodo('ing_referencias', '*', q => q.order('referencia')),
+    sb.from('ing_config').select('*')
+  ]);
+  ING.ops = ops; ING.refs = refs;
+  const c = (cfg.data || []).find(x => x.clave === 'puntadas_por_minuto'); if (c) ING.ppm = Number(c.valor);
+}
+async function verIngenieria() {
+  await cargarIng();
+  const estilos = [...new Set(PEDIDOS.map(p => p.estilo).filter(Boolean))].sort();
+  $('iestilos').innerHTML = estilos.map(e => `<option value="${esc(e)}">`).join('');
+  $('ireflista').innerHTML = ING.refs.length ? '<span class="pequeno" style="align-self:center">Referencias armadas:</span>' + ING.refs.map(r => `<button data-ref="${esc(r.referencia)}" class="${ING.sel === r.referencia ? 'sel' : ''}">${esc(r.referencia)}</button>`).join('') : '<span class="pequeno">Todavía no hay referencias armadas.</span>';
+  $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.onclick = () => abrirRef(b.dataset.ref));
+  const gs = gruposIng(), gsel = $('ibgrupo').value || gs[0];
+  $('ibgrupo').innerHTML = gs.map(g => `<option ${g === gsel ? 'selected' : ''}>${esc(g)}</option>`).join('');
+  $('ippm').value = ING.ppm;
+  pintarBaseIng();
+  if (ING.sel) pintarRef();
+}
+function pintarBaseIng() {
+  const g = $('ibgrupo').value, l = ING.ops.filter(o => o.grupo === g);
+  $('ibase').innerHTML = '<tr><th>Subproceso</th><th>Operación</th><th class="n">Minutos</th><th>Máquina</th><th>Activa</th></tr>' + (l.length ? l.map(o => `<tr>
+    <td><input data-op="${o.id}" data-c="subproceso" value="${esc(o.subproceso || '')}"></td>
+    <td><input data-op="${o.id}" data-c="nombre" value="${esc(o.nombre)}"></td>
+    <td class="n">${o.tipo === 'puntadas' ? '<span class="pequeno">según puntadas</span>' : `<input data-op="${o.id}" data-c="minutos" type="number" min="0" step="0.001" style="max-width:110px" value="${o.minutos ?? ''}" placeholder="falta">`}</td>
+    <td><input data-op="${o.id}" data-c="maquina" value="${esc(o.maquina || '')}"></td>
+    <td><input data-op="${o.id}" data-c="activo" type="checkbox" style="width:auto" ${o.activo ? 'checked' : ''}></td></tr>`).join('') : '<tr><td colspan="5">Este centro todavía no tiene operaciones. Agrégalas abajo.</td></tr>');
+  $('ibase').querySelectorAll('[data-op]').forEach(el => el.onchange = async () => {
+    const c = el.dataset.c; let v = el.type === 'checkbox' ? el.checked : el.value.trim();
+    if (c === 'minutos') v = num(v); if (c === 'nombre' && !v) return aviso('La operación necesita nombre', true);
+    const { error } = await sb.from('ing_operaciones').update({ [c]: v === '' ? null : v, actualizado: new Date().toISOString() }).eq('id', el.dataset.op);
+    if (error) return aviso('No se guardó: ' + esc(error.message), true);
+    const o = ING.ops.find(x => x.id == el.dataset.op); if (o) o[c] = v === '' ? null : v; aviso('Guardado'); if (ING.sel) pintarRef();
+  });
+}
+$('ibgrupo').onchange = pintarBaseIng;
+$('ippm').onchange = async () => {
+  const v = num($('ippm').value); if (!v || v <= 0) return aviso('Pon un número mayor a 0', true);
+  const { error } = await sb.from('ing_config').upsert({ clave: 'puntadas_por_minuto', valor: v });
+  if (error) return aviso('No se guardó: ' + esc(error.message), true);
+  ING.ppm = v; aviso('Puntadas por minuto: ' + fmt(v)); if (ING.sel) pintarRef();
+};
+$('inAgregar').onclick = async () => {
+  const g = $('ibgrupo').value, nombre = $('inNom').value.trim();
+  if (!nombre) return aviso('Pon el nombre de la operación', true);
+  const orden = Math.max(0, ...ING.ops.filter(o => o.grupo === g).map(o => o.orden || 0)) + 1;
+  const { error } = await sb.from('ing_operaciones').insert({ grupo: g, subproceso: $('inSub').value.trim() || null, nombre, minutos: num($('inMin').value), maquina: $('inMaq').value.trim() || null, orden });
+  if (error) return aviso(/duplicate|unique/i.test(error.message) ? 'Esa operación ya existe en ' + esc(g) : 'No se agregó: ' + esc(error.message), true);
+  $('inNom').value = ''; $('inMin').value = ''; $('inMaq').value = '';
+  await verIngenieria(); aviso('Operación agregada');
+};
+$('ipegarbtn').onclick = async () => {
+  const filas = $('ipegar').value.split(/\r?\n/).map(l => l.split('\t').map(x => x.trim())).filter(f => f.length >= 3 && f[2]);
+  if (!filas.length) return aviso('No encontré filas. Copia las columnas desde Excel y pégalas.', true);
+  const datos = filas.filter(f => !/^centro$/i.test(f[0])).map((f, i) => ({ grupo: (f[0] || $('ibgrupo').value).toUpperCase(), subproceso: f[1] || null, nombre: f[2], minutos: num(f[3]), maquina: f[4] || null, orden: 1000 + i }));
+  const { error } = await sb.from('ing_operaciones').upsert(datos, { onConflict: 'grupo,nombre' });
+  if (error) return aviso('No se cargaron: ' + esc(error.message), true);
+  $('ipegar').value = ''; await verIngenieria(); aviso(`${datos.length} operaciones cargadas`);
+};
+
+async function abrirRef(ref) {
+  ref = String(ref || '').trim().toUpperCase(); if (!ref) return aviso('Escribe la referencia', true);
+  ING.sel = ref; ING.lin = new Map();
+  const { data, error } = await sb.from('ing_ref_ops').select('*').eq('referencia', ref);
+  if (error) return aviso('No se pudo abrir: ' + esc(error.message), true);
+  for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos) });
+  const r = ING.refs.find(x => x.referencia === ref), p = PEDIDOS.find(x => x.estilo === ref);
+  $('inombre').value = r?.nombre || (p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '');
+  $('icategoria').value = r?.categoria || p?.categoria_padre || '';
+  // Si el pedido trae puntadas, propónlas en bordado
+  const bord = ING.ops.find(o => o.tipo === 'puntadas' && o.activo);
+  if (!r && p && Number(p.puntadas) > 0 && bord && !ING.lin.has(bord.id)) ING.lin.set(bord.id, { veces: 1, puntadas: Number(p.puntadas), minutos: null });
+  $('icopiar').innerHTML = '<option value="">Copiar operaciones de otra referencia…</option>' + ING.refs.filter(x => x.referencia !== ref).map(x => `<option>${esc(x.referencia)}</option>`).join('');
+  $('iarmar').style.display = '';
+  if (p?.foto_path) await urlsFotos([p.foto_path]);
+  $('ifoto').innerHTML = p?.foto_path ? imgFoto(p.foto_path, 'fotog') : '';
+  $('ititulo').textContent = 'Referencia ' + ref + (r ? '' : ' (nueva)');
+  $('imsg').innerHTML = '';
+  $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.toggle('sel', b.dataset.ref === ref));
+  pintarRef();
+  $('iarmar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('iabrir').onclick = () => abrirRef($('ibuscar').value);
+$('ibuscar').onkeydown = (e) => { if (e.key === 'Enter') abrirRef($('ibuscar').value); };
+function totalesRef() {
+  const t = {}; let falta = {};
+  for (const [id, l] of ING.lin) { const o = ING.ops.find(x => x.id === id); if (!o) continue; const m = minLinea(o, l); if (m == null) falta[o.grupo] = (falta[o.grupo] || 0) + 1; else t[o.grupo] = (t[o.grupo] || 0) + m; }
+  return { t, falta };
+}
+function pintarRef() {
+  const abiertos = new Set([...$('igrupos').querySelectorAll('details[open]')].map(d => d.dataset.g));
+  const { t, falta } = totalesRef();
+  $('igrupos').innerHTML = gruposIng().map(g => {
+    const ops = ING.ops.filter(o => o.grupo === g && (o.activo || ING.lin.has(o.id)));
+    const n = ops.filter(o => ING.lin.has(o.id)).length;
+    const abierto = abiertos.size ? abiertos.has(g) : n > 0;
+    return `<details class="igrupo" data-g="${esc(g)}" ${abierto ? 'open' : ''}><summary><span>${esc(g)} <span class="pequeno">${n ? n + ' operaciones' : 'sin operaciones'}</span></span><span>${t[g] ? fmt(t[g], 3) + ' min' : '—'}${falta[g] ? ` <span class="ifalta">· ${falta[g]} sin tiempo</span>` : ''}</span></summary>
+      <div class="tabla" style="border:0;border-radius:0;max-height:none"><table><tr><th></th><th>Operación</th><th class="n">Veces</th><th class="n">${ops.some(o => o.tipo === 'puntadas') ? 'Puntadas / ' : ''}Minutos</th><th class="n">Total</th></tr>
+      ${ops.length ? ops.map(o => { const l = ING.lin.get(o.id), on = !!l, m = on ? minLinea(o, l) : null;
+        const base = o.tipo === 'puntadas' ? `<input data-l="${o.id}" data-c="puntadas" type="number" min="0" style="max-width:110px" placeholder="puntadas" value="${l?.puntadas ?? ''}" ${on ? '' : 'disabled'}>` : `<input data-l="${o.id}" data-c="minutos" type="number" min="0" step="0.001" style="max-width:100px" placeholder="${o.minutos == null ? 'falta' : fmt(o.minutos, 3)}" value="${l?.minutos ?? ''}" ${on ? '' : 'disabled'} title="Vacío = usa el tiempo de la base">`;
+        return `<tr class="${on ? '' : 'off'}"><td><input type="checkbox" data-sel="${o.id}" style="width:auto" ${on ? 'checked' : ''}></td><td>${esc(o.nombre)}${o.subproceso ? `<br><span class="pequeno">${esc(o.subproceso)}</span>` : ''}</td>
+          <td class="n"><input data-l="${o.id}" data-c="veces" type="number" min="0.1" step="0.5" style="max-width:64px" value="${l?.veces ?? 1}" ${on ? '' : 'disabled'}></td><td class="n">${base}</td><td class="n">${on ? (m == null ? '<span class="ifalta">falta</span>' : fmt(m, 3)) : ''}</td></tr>`; }).join('') : '<tr><td colspan="5"><span class="pequeno">Este centro no tiene operaciones en la base todavía.</span></td></tr>'}
+      </table></div></details>`;
+  }).join('');
+  const total = Object.values(t).reduce((a, b) => a + b, 0), nf = Object.values(falta).reduce((a, b) => a + b, 0);
+  $('itotales').innerHTML = `<div class="kpi"><small>SAM total de la prenda</small><b>${fmt(total, 3)}</b><small>minutos, suma de todos los centros${nf ? ` · <span class="ifalta">${nf} ${nf === 1 ? "operación" : "operaciones"} sin tiempo</span>` : ''}</small></div>` +
+    Object.entries(t).sort((a, b) => gruposIng().indexOf(a[0]) - gruposIng().indexOf(b[0])).map(([g, m]) => `<div class="kpi"><small>${esc(g)}</small><b>${fmt(m, 3)}</b><small>${SAM[ING.sel + '|' + g] != null ? 'en SAM hoy: ' + fmt(SAM[ING.sel + '|' + g], 3) : 'todavía no está en SAM'}</small></div>`).join('');
+  $('igrupos').querySelectorAll('[data-sel]').forEach(el => el.onchange = () => {
+    const id = Number(el.dataset.sel), o = ING.ops.find(x => x.id === id);
+    if (el.checked) ING.lin.set(id, { veces: 1, puntadas: null, minutos: null }); else ING.lin.delete(id);
+    pintarRef(); if (el.checked && o?.tipo === 'puntadas') { const i = $('igrupos').querySelector(`[data-l="${id}"][data-c="puntadas"]`); i && i.focus(); }
+  });
+  $('igrupos').querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
+    const l = ING.lin.get(Number(el.dataset.l)); if (!l) return; const v = num(el.value);
+    l[el.dataset.c] = el.dataset.c === 'veces' ? (v && v > 0 ? v : 1) : v; pintarRef();
+  });
+}
+$('icopiar').onchange = async () => {
+  const de = $('icopiar').value; if (!de) return;
+  const { data } = await sb.from('ing_ref_ops').select('*').eq('referencia', de);
+  for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos) });
+  $('icopiar').value = ''; pintarRef(); aviso(`Copiadas ${fmt((data || []).length)} operaciones de ${esc(de)}. Revisa y guarda.`);
+};
+async function guardarRef() {
+  const ref = ING.sel; if (!ref) return false;
+  let r = await sb.from('ing_referencias').upsert({ referencia: ref, nombre: $('inombre').value.trim() || null, categoria: $('icategoria').value.trim().toUpperCase() || null, actualizado: new Date().toISOString() });
+  if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
+  r = await sb.from('ing_ref_ops').delete().eq('referencia', ref);
+  if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
+  const filas = [...ING.lin].map(([id, l]) => ({ referencia: ref, operacion_id: id, veces: l.veces || 1, puntadas: l.puntadas, minutos: l.minutos }));
+  if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
+  await cargarIng(); return true;
+}
+$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { msg('imsg', 'ok', `Referencia ${esc(ING.sel)} guardada con ${ING.lin.size} operaciones.`); await verIngenieria(); } };
+$('ipasar').onclick = async () => {
+  $('ipasar').disabled = true;
+  try {
+    if (!await guardarRef()) return;
+    const { t, falta } = totalesRef();
+    const filas = Object.entries(t).filter(([g, m]) => m > 0 && !falta[g]).map(([g, m]) => ({ estilo: ING.sel, centro: g, sam: Math.round(m * 1000) / 1000, nota: 'Desde Ingeniería', actualizado: new Date().toISOString() }));
+    const omitidos = Object.keys(falta);
+    if (!filas.length) return msg('imsg', 'error', 'No hay centros completos para pasar. ' + (omitidos.length ? 'Faltan tiempos en: ' + esc(omitidos.join(', ')) : 'Marca operaciones con tiempo.'));
+    const { error } = await sb.from('sam').upsert(filas, { onConflict: 'estilo,centro' });
+    if (error) return msg('imsg', 'error', 'Se guardó la referencia, pero no el SAM: ' + esc(error.message));
+    await cargarBase();
+    const nW = new Set(PEDIDOS.filter(p => p.estilo === ING.sel && p.w).map(p => p.w)).size;
+    msg('imsg', 'ok', `SAM pasado: ${filas.map(f => esc(f.centro) + ' ' + fmt(f.sam, 3)).join(' · ')}. Lo usan ${fmt(nW)} W de esta referencia y las que lleguen.` + (omitidos.length ? ` <span class="ifalta">No pasé ${esc(omitidos.join(', '))} porque tienen operaciones sin tiempo.</span>` : ''));
+    await verIngenieria();
+  } finally { $('ipasar').disabled = false; }
+};
 async function verUsuarios() {
   const { data } = await sb.from('perfiles').select('*').order('creado');
   $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
