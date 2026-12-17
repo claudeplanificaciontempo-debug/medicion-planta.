@@ -426,6 +426,9 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .tallas .t small{display:block;color:#5C6B80;font-size:12px}
 .tallas .t input{text-align:center;font-size:18px;font-weight:700;margin-top:4px}
 .botonera{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.proc{border:1px solid #E3E7ED;border-radius:12px;padding:12px;margin-top:10px}
+.proc .pcab{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.proc .pcab .pinfo{flex:1;min-width:200px}
 .btn.grande{min-height:52px;font-size:17px;padding:12px 22px}
 .av{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E3E7ED;border-left:6px solid #D5DCE6;border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .av.bad{border-left-color:#C46A63}.av.warn{border-left-color:#D9B45A}.av.info{border-left-color:#5C8FC8}
@@ -531,6 +534,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <div class="tcab"><div><h2 style="margin:0">Mi trabajo</h2><span class="pequeno" id="mtsub"></span></div>
         <div><button class="btn claro chico" id="mtactualizar">Actualizar</button> <button class="btn claro chico" id="mtnotif" style="display:none">Avisarme también en este equipo</button></div></div>
     </div>
+    <div id="mtproc" style="display:none"></div>
     <div id="mtlista"></div>
   </section>
 
@@ -2971,7 +2975,63 @@ function pintarAvisos() {
     ir(a.ir);
   });
 }
-async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await refrescarAvisos(); pintarAvisos(); }
+// ---------- Mi trabajo: lo que está en proceso ----------
+const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor'].includes(ROL);
+async function pintarEnProceso() {
+  const caja = $('mtproc');
+  if (!PUEDE_PROC()) { caja.style.display = 'none'; caja.innerHTML = ''; return; }
+  const mods = ROL === 'jefa' ? [MI_MODULO].filter(Boolean) : modulosActivos().map(x => x.nombre);
+  caja.style.display = '';
+  if (!mods.length) { caja.innerHTML = '<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">Tu usuario no tiene módulo asignado.</p></div>'; return; }
+  const { data: abiertos, error } = await sb.from('registros').select('*').is('hora_fin', null).eq('anulado', false).in('centro', mods).order('creado');
+  if (error) { caja.innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso: ' + esc(error.message) + '</div>'; return; }
+  const lista = abiertos || [];
+  if (!lista.length) { caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${ROL === 'jefa' ? 'Tu módulo no tiene ninguna W corriendo. Para empezar una, ve a Registrar y toca Iniciar.' : 'Ningún módulo tiene una W corriendo ahora.'}</p></div>`; return; }
+  const { data: pz } = await sb.from('pausas').select('id,registro_id,inicio,motivo').in('registro_id', lista.map(a => a.id)).is('fin', null);
+  await urlsFotos(lista.map(a => (PEDIDOS.find(p => p.task_id === a.task_id) || {}).foto_path)).catch(() => { });
+  caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Desde aquí puedes ponerla en pausa, reanudarla y registrar las unidades por talla. Para finalizar el tiempo, entra a Registrar.</p>${lista.map(a => {
+    const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id);
+    return `<div class="proc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas · llevan ${fmt(a.unidades || 0)} u</span><br><span class="estado-corre ${pa ? 'pausa' : 'corre'}" style="margin-top:6px">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
+      <div class="botonera">${pa ? `<button class="btn bronce" data-reanudar="${pa.id}">Reanudar</button>` : `<select data-motivo style="max-width:220px">${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn claro" data-pausar>Poner en pausa</button>`}<button class="btn" data-unid>Registrar unidades</button></div>
+      <div data-panel style="display:none"></div></div>`;
+  }).join('')}</div>`;
+  caja.querySelectorAll('.proc').forEach(d => {
+    const a = lista.find(x => String(x.id) === d.dataset.r);
+    const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]');
+    if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
+    if (bP) bP.onclick = async () => { bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: d.querySelector('[data-motivo]').value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta.'); pintarEnProceso(); refrescarAvisos(); };
+    d.querySelector('[data-unid]').onclick = () => abrirUnidades(a, d.querySelector('[data-panel]'));
+  });
+}
+async function abrirUnidades(a, panel) {
+  if (panel.style.display !== 'none') { panel.style.display = 'none'; return; }
+  panel.style.display = ''; panel.innerHTML = '<p class="pequeno">Cargando tallas…</p>';
+  const [{ data: pt }, { data: rt }, antes] = await Promise.all([
+    sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', a.task_id).order('orden'),
+    sb.from('registro_tallas').select('talla,unidades').eq('registro_id', a.id),
+    hechoPorTalla(a.task_id, a.id)
+  ]);
+  const ptl = pt || [], tallas = ptl.length ? ptl.map(t => t.talla) : ['Total'];
+  const ahora = (t) => ((rt || []).find(x => x.talla === t) || {}).unidades || 0;
+  const ant = (t) => t === 'Total' ? (antes._total || 0) : (antes[t] || 0);
+  panel.innerHTML = `<p class="pequeno" style="margin-top:10px">Escribe cuántas llevan de cada talla en este tiempo y toca Guardar. ${ptl.length ? (ptl.some(t => t.validado_en) ? 'Debajo de cada talla salen las cortadas que validó el ingeniero.' : 'Debajo de cada talla sale lo pedido; el corte aún no está validado.') : 'Esta W no tiene tallas cargadas; registra el total.'}</p>
+    <div class="tallas">${tallas.map(t => { const x = ptl.find(y => y.talla === t) || {}; const b = x.cortado != null ? 'cortadas ' + fmt(x.cortado) : x.pedido != null ? 'pedidas ' + fmt(x.pedido) : ''; return `<div class="t"><b>${esc(t)}</b><small>${b}${ant(t) ? ' · antes ' + fmt(ant(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${ahora(t) || ''}" placeholder="0"></div>`; }).join('')}</div>
+    <div class="botonera"><button class="btn bronce" data-guardar>Guardar unidades</button><span class="pequeno" data-total style="align-self:center"></span></div>`;
+  const ins = [...panel.querySelectorAll('input[data-talla]')];
+  const sumar = () => { panel.querySelector('[data-total]').textContent = `Total de este tiempo: ${fmt(ins.reduce((s, i) => s + (parseInt(i.value) || 0), 0))} u`; };
+  ins.forEach(i => i.oninput = sumar); sumar();
+  panel.querySelector('[data-guardar]').onclick = async (ev) => {
+    const b = ev.target; b.disabled = true;
+    const filas = ins.map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
+    const { error } = await sb.from('registro_tallas').upsert(filas, { onConflict: 'registro_id,talla' });
+    if (error) { b.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); }
+    const total = filas.reduce((s, x) => s + x.unidades, 0);
+    const { error: e2 } = await sb.from('registros').update({ unidades: total }).eq('id', a.id);
+    if (e2) { b.disabled = false; return aviso('No se guardó el total: ' + esc(e2.message), true); }
+    aviso(`Unidades guardadas: ${fmt(total)} u.`); pintarEnProceso();
+  };
+}
+async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await Promise.all([pintarEnProceso().catch(e => { $('mtproc').innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso.</div>'; }), refrescarAvisos()]); pintarAvisos(); }
 $('mtactualizar').onclick = verMiTrabajo;
 $('mtnotif').onclick = async () => { try { await Notification.requestPermission(); } catch (e) { } pintarAvisos(); };
 
