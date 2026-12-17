@@ -20,6 +20,7 @@ nav button{background:transparent;color:var(--crema);border:1px solid transparen
 nav button.activo{border-color:var(--bronce);color:var(--bronce)}
 #quien{margin-left:auto;font-size:13px;opacity:.85}
 #quien button{margin-left:8px}
+#quien .minombre{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;display:inline-block;vertical-align:middle}
 main{padding:16px;max-width:1300px;margin:0 auto}
 section{display:none}section.activo{display:block}
 .tarjeta{background:var(--blanco);border:1px solid var(--linea);border-radius:10px;padding:16px;margin-bottom:14px}
@@ -384,7 +385,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .horas input[type=time]{flex:1 1 auto}.horas .btn{flex:none}
 @media (max-width:700px){
   header{position:static}
-  #quien .correo{display:none}
+  #quien .minombre{max-width:42vw}
   #quien{display:flex;align-items:center;gap:6px}#quien button{margin-left:0}
   input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;width:100%;text-align:left;background:#fff}
   .fila.horas>*{min-width:100%;max-width:100%!important}
@@ -548,7 +549,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     </div>
     <div class="tarjeta">
       <h2>2. Órdenes de trabajo de Odoo</h2>
-      <p class="pequeno">Exportación de Orden de trabajo (mrp.workorder). Se une por la W. Cada carga reemplaza las órdenes de trabajo de esas W; tus registros y correcciones no se tocan. Las bodegas no se cargan.</p>
+      <p class="pequeno">Súbela cada día: exportación de Orden de trabajo (mrp.workorder) con las columnas Estado y Fase, incluidas las terminadas. Mueve la fase de cada W en Pedidos y deja lo cerrado en Validar Odoo. Se une por la W; cada carga reemplaza las órdenes de trabajo de esas W y no toca tus registros. Las bodegas no se cargan.</p>
       <input type="file" id="cots" accept=".csv">
       <div id="cots_msg"></div>
     </div>
@@ -613,6 +614,36 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
   </section>
 
   <!-- REPORTES -->
+  <section id="s-validar">
+    <div class="tarjeta ancho">
+      <h2>Validar lo cerrado en Odoo</h2>
+      <p class="pequeno">Salen las órdenes de trabajo que Odoo marca como terminadas, por su día de cierre. Solo lo que valides suma a los reportes. Confección no sale aquí: los módulos registran en el sistema. Sube cada día el archivo de órdenes de trabajo en Cargar archivos.</p>
+      <div class="fila">
+        <div><label>Cerradas desde</label><input id="vdesde" type="date"></div>
+        <div><label>Hasta</label><input id="vhasta" type="date"></div>
+        <div><label>Área</label><select id="varea"><option value="">Todas</option></select></div>
+        <div><label>Mostrar</label><select id="vmostrar"><option value="pend">Por validar</option><option value="ok">Validadas</option><option value="no">Rechazadas</option><option value="sint">Falta la tarea</option><option value="">Todas</option></select></div>
+        <div><label>Buscar</label><input id="vbuscar" placeholder="W, cliente o estilo"></div>
+        <div class="limpiar"><button class="btn claro" id="vlimpiar">Borrar filtros</button></div>
+      </div>
+      <div class="rapidos" id="vrapidos">
+        <button class="btn claro chico" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button>
+        <button class="btn claro chico" data-r="semana">Esta semana</button><button class="btn claro chico" data-r="mes">Este mes</button>
+      </div>
+    </div>
+    <div class="kpis" id="vkpis"></div>
+    <div class="tarjeta ancho">
+      <div id="vgrupos"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0">
+        <button class="btn" id="vvalidar">Validar seleccionadas</button>
+        <button class="btn claro" id="vrechazar">Rechazar seleccionadas</button>
+        <span class="pequeno" id="vsel"></span>
+      </div>
+      <div id="vmsg"></div>
+      <div class="tabla"><table id="vtabla"></table></div>
+    </div>
+  </section>
+
   <section id="s-reportes">
     <div class="tarjeta ancho">
       <h2>Reportes</h2>
@@ -818,6 +849,7 @@ const PANTALLAS = {
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
   cargar: { nombre: 'Cargar archivos', roles: ['admin', 'supervisor'] },
+  validar: { nombre: 'Validar Odoo', roles: ['admin', 'supervisor', 'operativo'] },
   centros: { nombre: 'Centros', roles: ['admin', 'supervisor'] },
   reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
   tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
@@ -845,7 +877,9 @@ async function iniciar() {
   YO = data.session.user;
   const r = await sb.rpc('mi_rol');
   ROL = r.data || 'ninguno';
-  $('quien').innerHTML = `<span class="correo">${esc(nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  let miNombre = '';
+  try { const pf = await sb.from('perfiles').select('nombre').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); } catch (e) { }
+  $('quien').innerHTML = `<span class="minombre" title="${esc(nombreCuenta(YO.email))}">${esc(miNombre || nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await cargarBase();
@@ -877,7 +911,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
+  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
 }
 
 async function cargarBase() {
@@ -1084,16 +1118,119 @@ async function anular(id) {
   if (error) alert(error.message); listarRegistrosDia();
 }
 
+// ---------- Validar lo cerrado en Odoo ----------
+const VGRUPOS = ['area', 'centro']; const VABIERTOS = new Set(); const VSEL = new Set(); let VSELECTOR = false; let VDATOS = []; let VLISTA = []; let VGL = [];
+const OPC_VAL = { area: 'Área', centro: 'Centro', fecha: 'Día de cierre', cliente: 'Cliente', linea: 'Línea de prenda', fase: 'Fase en Odoo', w: 'W' };
+const EST_V = { pend: ['Por validar', 'medio'], ok: ['Validada', 'bueno'], no: ['Rechazada', 'malo'], sint: ['Falta la tarea', ''] };
+function nivelVal(k) {
+  if (k === 'fecha') return { clave: x => x.fecha, ordenar: (a, b) => b[0].localeCompare(a[0]) };
+  if (k === 'cliente') return { clave: x => x.p && x.p.cliente };
+  if (k === 'linea') return { clave: x => x.p && x.p.categoria_padre };
+  return { clave: x => x[k] };
+}
+function rangoV(r) { const h = hoy(); return r === 'hoy' ? [h, h] : r === 'ayer' ? [sumarDias(h, -1), sumarDias(h, -1)] : r === 'semana' ? [Logica.inicioPeriodo(h, 'semana'), h] : [h.slice(0, 8) + '01', h]; }
+async function cargarValidar() {
+  const desde = $('vdesde').value, hasta = $('vhasta').value;
+  // fecha_fin se guarda en UTC: el día en Ecuador va de 05:00 UTC a 05:00 UTC del día siguiente
+  const [ots, todas, regs] = await Promise.all([
+    traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin,duracion_real,empleados,produccion_total,estado,fase', q => q.gte('fecha_fin', desde + 'T05:00:00Z').lt('fecha_fin', sumarDias(hasta, 1) + 'T05:00:00Z')),
+    traerTodo('ots', 'w,centro'),
+    traerTodo('registros', 'id,ot_clave,anulado', q => q.not('ot_clave', 'is', null).gte('fecha', desde).lte('fecha', hasta))
+  ]);
+  const nOT = {}; for (const o of todas) { const k = o.w + '|' + o.centro; nOT[k] = (nOT[k] || 0) + 1; }
+  const regPor = new Map(regs.map(r => [r.ot_clave, r]));
+  const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
+  VDATOS = [];
+  for (const o of ots) {
+    if (!Logica.otCerrada(o) || esModulo(o.centro) || o.centro.startsWith('BODEGA') || (CENTROS.find(c => c.nombre === o.centro) || {}).tipo === 'bodega') continue;
+    const p = porW.get(o.w) || null; const reg = Logica.otARegistro(o, nOT[o.w + '|' + o.centro] || 1, p ? p.task_id : null);
+    const r = regPor.get(reg.ot_clave);
+    VDATOS.push({ o, p, w: o.w, centro: o.centro, area: areaDe(o.centro), fecha: reg.fecha, fase: o.fase || (p && p.etapa) || '', reg, clave: reg.ot_clave, est: r ? (r.anulado ? 'no' : 'ok') : p ? 'pend' : 'sint', rid: r ? r.id : null });
+  }
+}
+async function verValidar() {
+  if (!$('vdesde').value) { const [a, b] = rangoV('mes'); $('vdesde').value = a; $('vhasta').value = b; marcarRapidoV('mes'); }
+  if ($('varea').options.length <= 1) { const areas = [...new Set(CENTROS.filter(c => !esModulo(c.nombre) && c.tipo !== 'bodega' && !c.nombre.startsWith('BODEGA')).map(c => areaDe(c.nombre)))]; $('varea').innerHTML = '<option value="">Todas</option>' + areas.map(a => `<option>${esc(a)}</option>`).join(''); }
+  if (!VSELECTOR) { VSELECTOR = true; selectorGrupos('vgrupos', OPC_VAL, VGRUPOS, (que) => { if (que !== 'abrir') VABIERTOS.clear(); else abrirTodo(VLISTA, VGRUPOS.map(nivelVal), VABIERTOS); pintarValidar(); }); }
+  $('vtabla').innerHTML = '<tr><td class="pequeno">Cargando…</td></tr>';
+  try { await cargarValidar(); } catch (e) { $('vtabla').innerHTML = `<tr><td class="malo">No se pudo leer: ${esc(e.message)}</td></tr>`; return; }
+  pintarValidar();
+}
+const selecV = (x) => x.est !== 'sint';
+function pintarValidar() {
+  const area = $('varea').value, most = $('vmostrar').value, q = $('vbuscar').value.trim().toLowerCase();
+  const base = VDATOS.filter(x => (!area || x.area === area) && (!q || [x.w, x.p && x.p.cliente, x.p && x.p.estilo].some(v => String(v || '').toLowerCase().includes(q))));
+  $('vkpis').innerHTML = Object.entries(EST_V).map(([k, [n, t]]) => { const l = base.filter(x => x.est === k);
+    return `<button class="proc ${most === k ? 'activo' : ''}" data-m="${k}"><small>${n}</small><b class="${t}">${fmt(sumaL(l, x => x.reg.unidades))}<i class="bu"> u</i></b><small>${fmt(l.length)} órdenes de trabajo</small>${k === 'sint' && l.length ? '<small>se enlazan al subir las tareas</small>' : ''}</button>`; }).join('');
+  $('vkpis').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { $('vmostrar').value = $('vmostrar').value === b.dataset.m ? '' : b.dataset.m; VABIERTOS.clear(); pintarValidar(); });
+  const lista = most ? base.filter(x => x.est === most) : base;
+  lista.sort((a, b) => b.o.fecha_fin.localeCompare(a.o.fecha_fin));
+  VLISTA = lista; VGL = [];
+  for (const k of [...VSEL]) if (!lista.some(x => x.clave === k && selecV(x))) VSEL.delete(k);
+  const chk = (l) => { const s = l.filter(selecV); const n = s.filter(x => VSEL.has(x.clave)).length; VGL.push(s); return `<input type="checkbox" data-g="${VGL.length - 1}" ${s.length && n === s.length ? 'checked' : ''} ${s.length ? '' : 'disabled'} style="width:auto">`; };
+  const resumen = (l) => Object.entries(EST_V).map(([k, [n]]) => { const c = l.filter(x => x.est === k).length; return c ? `${c} ${n.toLowerCase()}` : ''; }).filter(Boolean).join(' · ');
+  const cab = '<tr><th></th><th>Cierre</th><th>Centro</th><th>W</th><th>Cliente y estilo</th><th>Fase en Odoo</th><th class="n">Unidades</th><th class="n">Minutos</th><th class="n">Personas</th><th>Estado</th></tr>';
+  const celdas = (et, l) => `<td>${chk(l)}</td><td colspan="5">${et}</td><td class="n"><b>${fmt(sumaL(l, x => x.reg.unidades))}</b></td><td class="n">${fmt(sumaL(l, x => Number(x.o.duracion_real)))}</td><td></td><td><span class="pequeno">${esc(resumen(l))}</span></td>`;
+  const hoja = (x) => { const [n, t] = EST_V[x.est]; return `<tr><td><input type="checkbox" data-k="${esc(x.clave)}" ${VSEL.has(x.clave) ? 'checked' : ''} ${selecV(x) ? '' : 'disabled'} style="width:auto"></td><td>${esc(x.fecha.slice(8, 10) + '-' + x.fecha.slice(5, 7))} ${esc(Logica.aLocal(x.o.fecha_fin).slice(11, 16))}</td><td>${esc(x.centro)}</td><td><b>${esc(x.w)}</b></td><td>${esc(x.p ? x.p.cliente : 'Sin tarea cargada')}<br><span class="pequeno">${esc(x.p ? x.p.estilo || '' : '')}</span></td><td>${esc(x.fase)}</td><td class="n"><b>${fmt(x.reg.unidades)}</b></td><td class="n">${fmt(x.o.duracion_real)}</td><td class="n">${fmt(x.o.empleados)}</td><td><span class="ch ${t}">${n}</span></td></tr>`; };
+  const op = { cols: 10, max: 500, abiertos: VABIERTOS, grupo: celdas, hoja };
+  const niveles = VGRUPOS.map(nivelVal);
+  const total = `<tr class="total">${celdas(`Total · ${fmt(lista.length)} órdenes de trabajo`, lista)}</tr>`;
+  $('vtabla').innerHTML = cab + (lista.length ? total + filasAgrupadas(lista, niveles, op) : `<tr><td colspan="10">${VDATOS.length ? 'Nada con estos filtros.' : 'No hay órdenes de trabajo cerradas en estas fechas. Sube el archivo del día en Cargar archivos.'}</td></tr>`);
+  activarGrupos($('vtabla'), VABIERTOS, pintarValidar);
+  $('vtabla').querySelectorAll('input[data-g]').forEach(c => { c.onclick = (e) => e.stopPropagation(); c.onchange = () => { for (const x of VGL[+c.dataset.g]) c.checked ? VSEL.add(x.clave) : VSEL.delete(x.clave); pintarValidar(); }; });
+  $('vtabla').querySelectorAll('input[data-k]').forEach(c => c.onchange = () => { c.checked ? VSEL.add(c.dataset.k) : VSEL.delete(c.dataset.k); contarSelV(); });
+  contarSelV();
+}
+function contarSelV() {
+  const s = VLISTA.filter(x => VSEL.has(x.clave));
+  $('vsel').textContent = s.length ? `${fmt(s.length)} seleccionadas · ${fmt(sumaL(s, x => x.reg.unidades))} u` : 'Marca las órdenes o un grupo entero.';
+  $('vvalidar').disabled = !s.some(x => x.est !== 'ok'); $('vrechazar').disabled = !s.some(x => x.est !== 'no');
+}
+async function insertarRegs(filas) {
+  let n = 0;
+  await enLotes(filas, 200, async (lote) => {
+    const { error } = await sb.from('registros').insert(lote);
+    if (!error) { n += lote.length; return; }
+    if (error.code !== '23505') throw error;
+    for (const f of lote) { const { error: e } = await sb.from('registros').insert(f); if (!e) n++; else if (e.code !== '23505') throw e; }
+  });
+  return n;
+}
+async function accionValidar(validar) {
+  const s = VLISTA.filter(x => VSEL.has(x.clave) && selecV(x));
+  const nuevas = s.filter(x => x.est === 'pend');
+  const cambiar = s.filter(x => x.est === (validar ? 'no' : 'ok'));
+  if (!nuevas.length && !cambiar.length) return;
+  $('vvalidar').disabled = $('vrechazar').disabled = true;
+  try {
+    const motivo = 'Rechazado al validar lo cerrado en Odoo';
+    const n = await insertarRegs(nuevas.map(x => validar ? x.reg : { ...x.reg, anulado: true, motivo_anulacion: motivo, anulado_por: YO.id }));
+    if (cambiar.length) await enLotes(cambiar.map(x => x.rid), 200, async (ids) => { const { error } = await sb.from('registros').update(validar ? { anulado: false, motivo_anulacion: null, anulado_por: null } : { anulado: true, motivo_anulacion: motivo, anulado_por: YO.id }).in('id', ids); if (error) throw error; });
+    const u = sumaL(s.filter(x => x.est !== (validar ? 'ok' : 'no')), x => x.reg.unidades);
+    msg('vmsg', 'ok', validar ? `Validadas ${fmt(n + cambiar.length)} órdenes de trabajo (${fmt(u)} u). Ya suman en los reportes.` : `Rechazadas ${fmt(n + cambiar.length)} órdenes de trabajo (${fmt(u)} u). No suman en los reportes.`);
+    aviso(validar ? '✓ Validadas' : 'Rechazadas');
+    VSEL.clear(); await cargarValidar(); pintarValidar();
+  } catch (e) { msg('vmsg', 'error', 'No se guardó: ' + esc(e.message)); contarSelV(); }
+}
+function marcarRapidoV(r) { $('vrapidos').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.r === r)); }
+$('vvalidar').onclick = () => accionValidar(true);
+$('vrechazar').onclick = () => accionValidar(false);
+$('vrapidos').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const [a, h] = rangoV(b.dataset.r); $('vdesde').value = a; $('vhasta').value = h; marcarRapidoV(b.dataset.r); VSEL.clear(); verValidar(); };
+['vdesde', 'vhasta'].forEach(id => $(id).onchange = () => { marcarRapidoV(''); VSEL.clear(); verValidar(); });
+['varea', 'vmostrar'].forEach(id => $(id).onchange = () => { VABIERTOS.clear(); pintarValidar(); });
+$('vbuscar').oninput = () => { VABIERTOS.clear(); pintarValidar(); };
+$('vlimpiar').onclick = () => { const [a, b] = rangoV('mes'); $('vdesde').value = a; $('vhasta').value = b; marcarRapidoV('mes'); $('varea').value = ''; $('vmostrar').value = 'pend'; $('vbuscar').value = ''; VGRUPOS.splice(0, VGRUPOS.length, 'area', 'centro'); VABIERTOS.clear(); VSEL.clear(); if ($('vgrupos')._pinta) $('vgrupos')._pinta(); verValidar(); aviso('Filtros borrados'); };
+
 // ---------- Pedidos ----------
 let ESTADO = null;
 async function cargarEstado() {
   if (ESTADO && Date.now() - ESTADO.t < 120000) return ESTADO;
   const [ots, rutas, regs] = await Promise.all([
-    traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin'),
+    traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin,estado'),
     traerTodo('rutas', 'task_id,centro,orden,anulado'),
     traerTodo('registros', 'task_id,centro,unidades,termino', q => q.eq('anulado', false))
   ]);
-  const porW = {}; for (const o of ots) (porW[o.w] = porW[o.w] || {})[o.centro] = o;
+  const porW = {}; for (const o of ots) { const m = (porW[o.w] = porW[o.w] || {}); const e = Logica.estadoOT(o); const a = m[o.centro] || { ok: true, proc: false }; a.ok = a.ok && e === 'ok'; a.proc = a.proc || e !== 'pend'; m[o.centro] = a; }
   const porTask = {}; for (const r of rutas) (porTask[r.task_id] = porTask[r.task_id] || []).push(r);
   const hechas = {}, terminado = {};
   for (const r of regs) if (esModulo(r.centro)) { hechas[r.task_id] = (hechas[r.task_id] || 0) + r.unidades; if (r.termino) terminado[r.task_id] = true; }
@@ -1114,7 +1251,7 @@ function estadoPedido(p) {
   const ponConf = () => { if (conf) return; conf = true; const e = term || (hechas >= cant && cant > 0) ? 'ok' : hechas > 0 ? 'proc' : 'pend'; etapas.push({ nombre: 'Confección', estado: e, proceso: 'confeccionar', texto: term && hechas < cant ? `Terminado (${fmt(hechas)} de ${fmt(cant)})` : `${fmt(hechas)} de ${fmt(cant)}`, falta: e === 'ok' ? 0 : Math.max(0, cant - hechas), conf: true }); };
   for (const c of ruta) {
     if (esModulo(c)) { ponConf(); continue; }
-    const o = otsW[c]; const e = o && o.fecha_fin ? 'ok' : o && o.fecha_inicio ? 'proc' : 'pend';
+    const o = otsW[c]; const e = o && o.ok ? 'ok' : o && o.proc ? 'proc' : 'pend';
     etapas.push({ nombre: nombreEtapa(c), centro: c, proceso: procesoDe(c), estado: e, texto: e === 'ok' ? 'Terminado' : e === 'proc' ? 'En proceso' : 'Pendiente', falta: e === 'ok' ? 0 : cant });
   }
   if (!conf && (hechas > 0 || !ruta.length)) {
@@ -1134,13 +1271,13 @@ function estadoPedido(p) {
 const chipEtapa = (e) => `<span class="et et-${e.estado}" title="${esc(e.nombre)}: ${esc(e.texto)}">${esc(e.nombre)}${e.conf ? ' ' + esc(e.texto) : ''}</span>`;
 function filaPedido(p, st) {
   const cant = Number(p.cantidad) || 0; const av = st.confOk ? 1 : cant ? Math.min(1, st.hechas / cant) : 0;
-  return `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '—')}</b><br><span class="pequeno">OC ${esc(p.oc || '')}</span></td><td>${esc(p.estilo)}<br><span class="pequeno">${esc(p.categoria || p.categoria_padre || '')}</span></td><td>${esc(p.cliente)}</td><td class="n">${fmt(cant)}</td><td>${esc(p.fecha_entrega || '')}</td>
+  return `<tr data-id="${esc(p.task_id)}" style="cursor:pointer"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '—')}</b><br><span class="pequeno">OC ${esc(p.oc || '')}${p.etapa ? ' · ' + esc(p.etapa) : ''}</span></td><td>${esc(p.estilo)}<br><span class="pequeno">${esc(p.categoria || p.categoria_padre || '')}</span></td><td>${esc(p.cliente)}</td><td class="n">${fmt(cant)}</td><td>${esc(p.fecha_entrega || '')}</td>
     <td class="n">${st.faltaCortar == null ? '<span class="pequeno">sin OT</span>' : st.faltaCortar ? `<b>${fmt(st.faltaCortar)}</b>` : '<span class="ch ok">Cortado</span>'}</td>
     <td style="min-width:150px"><div class="mini"><i style="width:${Math.round(av * 100)}%"></i></div><span class="pequeno">${fmt(st.hechas)} de ${fmt(cant)}${st.confOk ? ' · terminado' : ' · faltan ' + fmt(st.faltaConf)}</span></td>
     <td><div class="etapas">${st.etapas.map(chipEtapa).join('')}</div></td></tr>`;
 }
 const PGRUPOS = []; const PABIERTOS = new Set(); let PPROC = ''; let PLISTA = []; let PSELECTOR = false;
-const OPC_PED = { siguiente: 'Dónde está ahora', cliente: 'Cliente', categoria_padre: 'Línea de prenda', categoria: 'Categoría', departamento: 'Departamento', tecnica: 'Técnica', estilo: 'Estilo', oc: 'OC', etapa: 'Etapa en Odoo', semana: 'Semana de entrega', mes: 'Mes de entrega' };
+const OPC_PED = { siguiente: 'Dónde está ahora', cliente: 'Cliente', categoria_padre: 'Línea de prenda', categoria: 'Categoría', departamento: 'Departamento', tecnica: 'Técnica', estilo: 'Estilo', oc: 'OC', etapa: 'Fase en Odoo', semana: 'Semana de entrega', mes: 'Mes de entrega' };
 function nivelPed(k) {
   if (k === 'siguiente') return { clave: x => x.st.siguiente };
   if (k === 'mes' || k === 'semana') return { clave: x => x.p.fecha_entrega ? Logica.inicioPeriodo(x.p.fecha_entrega, k) : 'Sin fecha', etiqueta: v => v === 'Sin fecha' ? v : Logica.nombrePeriodo(v, k), ordenar: (a, b) => a[0].localeCompare(b[0]) };
@@ -1206,8 +1343,8 @@ async function detallePedido(id) {
   </table>
   ${puedeEditar ? `<div style="display:flex;gap:8px;margin-top:8px;max-width:420px"><select id="pnuevocentro">${CENTROS.map(c => `<option>${esc(c.nombre)}</option>`).join('')}</select><button class="btn claro" id="pagregar">Agregar centro</button></div>` : ''}
   <h3>Órdenes de trabajo en Odoo (${(ots || []).length})</h3>
-  <div class="tabla" style="max-height:260px"><table><tr><th>Centro</th><th>Inicio</th><th>Fin</th><th class="n">Duración (min)</th><th class="n">Empleados</th><th class="n">Producción</th></tr>
-  ${(ots || []).map(o => `<tr><td>${esc(o.centro)}</td><td>${o.fecha_inicio ? new Date(o.fecha_inicio).toLocaleString('es-EC') : ''}</td><td>${o.fecha_fin ? new Date(o.fecha_fin).toLocaleString('es-EC') : ''}</td><td class="n">${fmt(o.duracion_real, 1)}</td><td class="n">${fmt(o.empleados)}</td><td class="n">${fmt(o.produccion_total)}</td></tr>`).join('')}</table></div>`;
+  <div class="tabla" style="max-height:260px"><table><tr><th>Centro</th><th>Estado</th><th>Inicio</th><th>Fin</th><th class="n">Duración (min)</th><th class="n">Empleados</th><th class="n">Producción</th></tr>
+  ${(ots || []).map(o => `<tr><td>${esc(o.centro)}</td><td>${esc(o.estado || (o.fecha_fin ? 'Terminado' : ''))}</td><td>${o.fecha_inicio ? new Date(o.fecha_inicio).toLocaleString('es-EC') : ''}</td><td>${o.fecha_fin ? new Date(o.fecha_fin).toLocaleString('es-EC') : ''}</td><td class="n">${fmt(o.duracion_real, 1)}</td><td class="n">${fmt(o.empleados)}</td><td class="n">${fmt(o.produccion_total)}</td></tr>`).join('')}</table></div>`;
   d.scrollIntoView({ behavior: 'smooth' });
   d.querySelectorAll('[data-ruta]').forEach(b => b.onclick = async () => { await sb.from('rutas').update({ anulado: b.dataset.anulado !== 'true' }).eq('id', b.dataset.ruta); detallePedido(id); });
   if ($('pagregar')) $('pagregar').onclick = async () => {
@@ -1366,12 +1503,15 @@ $('cots').onchange = async (ev) => {
     const sinPedido = ws.filter(w => !porW.has(w));
     carga = await nuevaCarga('ots', f.name, { filas: ots.length, omitidas: bodegas.length });
     await enLotes(ws, 200, async lote => { const { error } = await sb.rpc('reemplazar_ots', { p_ws: lote }); if (error) throw error; });
+    const fases = []; const vistaW = new Set(); for (const o of ots) if (o.fase && !vistaW.has(o.w)) { vistaW.add(o.w); fases.push({ w: o.w, fase: o.fase }); }
     await enLotes(ots.map(o => ({ ...o, carga_id: carga })), 500, async lote => { const { error } = await sb.from('ots').insert(lote); if (error) throw error; }, (a, t) => barra('cots_msg', 'Guardando órdenes de trabajo', a, t));
+    let movidas = 0; await enLotes(fases, 500, async lote => { const { data, error } = await sb.rpc('mover_fases', { p: lote }); if (error) throw error; movidas += data || 0; });
     await cargarBase();
     await armarRutas();
     ESTADO = null;
     await sb.from('cargas').update({ detalle: { estado: 'completa', w: ws.length, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
-    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W. Bodegas omitidas: ${fmt(bodegas.length)}. W sin tarea cargada: ${sinPedido.length}${sinPedido.length ? ' (quedan guardadas aparte; se enlazan cuando subas sus tareas)' : ''}.${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
+    const cerradas = ots.filter(o => Logica.otCerrada(o) && !esModulo(o.centro) && o.fecha_fin >= sumarDias(hoy(), -7)).length;
+    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W.${fases.length ? ` Fases movidas: ${fmt(movidas)} W.` : ''} Cerradas en los últimos 7 días fuera de Confección: ${fmt(cerradas)}; revísalas en Validar Odoo. Bodegas omitidas: ${fmt(bodegas.length)}. W sin tarea cargada: ${sinPedido.length}${sinPedido.length ? ' (quedan guardadas aparte; se enlazan cuando subas sus tareas)' : ''}.${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
     aviso(`✓ Órdenes de trabajo cargadas: ${fmt(ots.length)} de ${fmt(ws.length)} W`);
   } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de órdenes de trabajo', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();

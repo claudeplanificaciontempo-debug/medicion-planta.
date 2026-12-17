@@ -34,7 +34,9 @@
     puntadas: ['Num. Puntadas'],
     operacion: ['Operaciones', 'operation_id'],
     cantidad: ['Pedido'],
-    produccion_total: ['Producción Total']
+    produccion_total: ['Producción Total'],
+    estado: ['Estado', 'state'],
+    fase: ['Fase', 'Etapa']
   };
   const NUMEROS = ['puntadas', 'cantidad', 'produccion_total', 'pvp', 'total', 'duracion_real', 'empleados'];
 
@@ -116,6 +118,35 @@
       ots.push(o);
     }
     return ots;
+  }
+  // ---------- Órdenes de trabajo cerradas en Odoo -> registro por validar ----------
+  const aLocal = (iso) => iso ? new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(0, 19) : null;
+  const hhmmss = (min) => { const h = Math.floor(min / 60), m = Math.round(min % 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00'; };
+  const claveOT = (o) => `${o.w}|${o.centro}|${Date.parse(o.fecha_fin)}`;
+  const otCerrada = (o) => !!o.fecha_fin && (!o.estado || /terminad|done|hecho|cerrad/i.test(o.estado));
+  function estadoOT(o) {
+    if (otCerrada(o)) return 'ok';
+    if (/progreso|progress/i.test(o.estado || '') || (!o.estado && o.fecha_inicio)) return 'proc';
+    return 'pend';
+  }
+  // n = cuántas OT tiene la W en ese centro (las unidades de la W se reparten entre ellas)
+  function otARegistro(o, n, task_id) {
+    const fin = aLocal(o.fecha_fin), ini = aLocal(o.fecha_inicio);
+    const dur = Math.max(1, Number(o.duracion_real) || 0);
+    const emp = Number(o.empleados) > 0 ? Number(o.empleados) : 1;
+    const fecha = fin.slice(0, 10);
+    const pasado = ini ? (Date.parse(o.fecha_fin) - Date.parse(o.fecha_inicio)) / 60000 : 0;
+    const r = { task_id, centro: o.centro, fecha, unidades: Math.round((Number(o.produccion_total) || 0) / (n || 1)), minutos_perdidos: 0, termino: false, ot_clave: claveOT(o) };
+    let varios = false;
+    if (ini && ini.slice(0, 10) === fecha && pasado >= dur && ini.slice(11) < fin.slice(11)) {
+      Object.assign(r, { hora_inicio: ini.slice(11), hora_fin: fin.slice(11), minutos_pausa: Math.floor(pasado - dur), personas: emp });
+    } else {
+      varios = true;
+      const m = Math.min(Math.round(dur), 1439) || 1; const desde = m <= 1019 ? 420 : 0;
+      Object.assign(r, { hora_inicio: hhmmss(desde), hora_fin: hhmmss(desde + m), minutos_pausa: 0, personas: Math.round(emp * dur / m * 100) / 100 });
+    }
+    r.notas = 'De órdenes de trabajo de Odoo' + (varios ? '. OT de varios días: los minutos van en el día de cierre' : '');
+    return r;
   }
   function leerSAM(filas, cabecera) {
     const mapa = buscarColumnas(cabecera, { estilo: ['estilo', 'REF', 'referencia', 'x_studio_stilo'], centro: ['centro', 'grupo', 'proceso'], sam: ['sam', 'minutos', 'tiempo estandar', 'tiempo estándar'] });
@@ -251,6 +282,6 @@
     }
     return Object.values(g);
   }
-  const api = { ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir, periodoDe, inicioPeriodo, finPeriodo, nombrePeriodo };
+  const api = { claveOT, otCerrada, estadoOT, otARegistro, aLocal, ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir, periodoDe, inicioPeriodo, finPeriodo, nombrePeriodo };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Logica = api;
 })(this);
