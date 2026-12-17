@@ -304,7 +304,17 @@ tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:1
 .rapidos button.activo{background:#12295A;color:#fff;border-color:#12295A}
 #itabs{gap:6px}
 .compacta{max-width:560px}.compacta td,.compacta th{padding:4px 10px !important}.compacta input{height:32px;min-height:0;padding:4px 8px;max-width:100px;font-size:14px}
-.hcentros{max-width:640px}.hcentros td,.hcentros th{padding:4px 10px !important}.hcentros td input[type=time]{max-width:130px;height:32px;min-height:0;padding:4px 8px;font-size:14px}.hcentros .usa{color:#6B7A90;font-size:12.5px}
+.hlay{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:22px;align-items:start}.hgen{border-right:1px solid #E3E7ED;padding-right:20px}
+.hgen .fila>div{max-width:none}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 10px;margin-top:6px}
+.hgrid .harea{grid-column:1/-1;font-weight:800;color:#12295A;font-size:13px;text-transform:uppercase;letter-spacing:.03em;margin-top:8px;border-bottom:1px solid #E3E7ED;padding-bottom:2px}
+.hgrid .hc{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #E3E7ED;border-radius:8px;padding:5px 8px}
+.hgrid .hc b{font-size:13.5px;line-height:1.15}.hgrid .hc small{display:block;color:#6B7A90;font-size:11.5px;font-weight:400}
+.hgrid .hc.propio{border-color:#12295A;background:#F4F7FC}
+.hgrid input[type=time]{width:108px;height:30px;min-height:0;padding:2px 6px;font-size:13.5px}
+@media (max-width:800px){.hlay{grid-template-columns:1fr}.hgen{border-right:0;padding-right:0}}
+.aush{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.aush .kpi b{font-size:22px}.hcentros .usa{color:#6B7A90;font-size:12.5px}
 tr.clic{cursor:pointer}
 /* TV nueva */
 #s-tv .tvtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
@@ -518,6 +528,11 @@ body.con-ventana{overflow:hidden}
       <h3 style="margin-top:16px">Todas las salidas del día</h3>
       <div class="tabla"><table id="iatabla"></table></div>
       <div id="iamsg"></div>
+      <h3 style="margin-top:22px">Historial de ausentismo</h3>
+      <p class="pequeno">Todas las salidas y retornos con su día y hora, y las faltas del día completo. Estos minutos se restan del tiempo del módulo al finalizar cada W, para que la eficiencia y la eficacia salgan con las personas que de verdad estuvieron.</p>
+      <div class="fila"><div style="max-width:180px"><label>Desde</label><input id="ihdesde" type="date"></div><div style="max-width:180px"><label>Hasta</label><input id="ihhasta" type="date"></div><div style="max-width:220px"><label>Módulo</label><select id="ihmod"></select></div><div style="max-width:200px"><label>Motivo</label><select id="ihmot"></select></div><div style="align-self:end;display:flex;gap:6px"><button class="btn claro" id="ihver">Ver</button><button class="btn claro" id="ihcsv">Descargar CSV</button></div></div>
+      <div id="ihres"></div>
+      <div class="tabla" style="max-height:420px"><table id="ihlista"></table></div>
     </div>
     <div class="tarjeta itab" id="i-corte" style="display:none">
       <h3>Corte real por tallas</h3>
@@ -537,15 +552,18 @@ body.con-ventana{overflow:hidden}
       <div id="ipmsg"></div>
     </div>
     <div class="tarjeta itab" id="i-hor" style="display:none">
+      <div class="hlay"><div class="hgen">
       <h3>Horario general de planta</h3>
       <p class="pequeno">Es el horario de los centros y módulos que no tienen uno propio. Si un tiempo sigue abierto después de la hora de salida de su módulo, les llega un aviso en Mi trabajo a los ingenieros y a la jefa del módulo.</p>
-      <div class="fila"><div style="max-width:200px"><label>Entrada</label><input id="ihini" type="time"></div><div style="max-width:200px"><label>Salida</label><input id="ihfin" type="time"></div><div style="align-self:end;max-width:200px"><button class="btn" id="ihguardar">Guardar horario</button></div></div>
+      <div class="fila"><div><label>Entrada</label><input id="ihini" type="time"></div><div><label>Salida</label><input id="ihfin" type="time"></div></div>
+      <div style="margin-top:8px"><button class="btn" id="ihguardar">Guardar horario</button></div>
       <div id="ihmsg"></div>
-      <h3 style="margin-top:22px">Horario por módulo y centro</h3>
-      <p class="pequeno">Pon la entrada y la salida solo donde sea distinto del general. Si dejas las dos vacías, ese centro usa el horario general.</p>
-      <div class="tabla hcentros"><table id="ihtabla"></table></div>
-      <div class="botonera" style="margin-top:10px"><button class="btn" id="ihcguardar">Guardar horarios por centro</button></div>
+      </div><div class="hcen">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><h3 style="margin:0">Horario por módulo y centro</h3><button class="btn" id="ihcguardar">Guardar horarios por centro</button></div>
+      <p class="pequeno">Pon la entrada y la salida solo donde sea distinto del general. Vacío = usa el general.</p>
+      <div id="ihtabla" class="hgrid"></div>
       <div id="ihcmsg"></div>
+      </div></div>
     </div>
   </section>
 
@@ -2829,7 +2847,7 @@ async function verIngenieros() {
   const opc = modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   for (const id of ['iamod', 'ipmod']) { const v = $(id).value; $(id).innerHTML = opc; if (v) $(id).value = v; }
   if (!$('iafecha').value) $('iafecha').value = hoy();
-  if (ITAB === 'aus') return pintarAusentismo();
+  if (ITAB === 'aus') { pintarHistorialAus().catch(() => { }); return pintarAusentismo(); }
   if (ITAB === 'corte') return pintarCortes();
   if (ITAB === 'pers') return pintarPersonas();
   if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario general.'); pintarHorarioCentros(); }
@@ -2860,13 +2878,13 @@ async function pintarAusentismo() {
     if (!fila.sale) return aviso('Pon la hora de salida.', true);
     const { error } = await sb.from('ausencias').insert(fila);
     if (error) return aviso('No se guardó: ' + esc(error.message), true);
-    aviso('Salida anotada.'); pintarAusentismo(); refrescarAvisos();
+    aviso('Salida anotada.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
   });
   caja.querySelectorAll('[data-vuelve]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.vuelve, h = $('iav' + id).value; if (!h) return;
-    const { error } = await sb.from('ausencias').update({ vuelve: h }).eq('id', id);
+    const { error } = await sb.from('ausencias').update({ vuelve: h, vuelve_por: YO.id, vuelve_en: new Date().toISOString() }).eq('id', id);
     if (error) return aviso('No se guardó: ' + (/check/.test(error.message) ? 'la hora de retorno tiene que ser después de la salida.' : esc(error.message)), true);
-    aviso('Retorno anotado.'); pintarAusentismo(); refrescarAvisos();
+    aviso('Retorno anotado.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
   });
   $('iatabla').innerHTML = '<tr><th>Módulo</th><th>Persona</th><th>Salió</th><th>Volvió</th><th>Motivo</th><th class="n">Minutos</th><th></th></tr>' + ((todas || []).length ? todas.map(a => {
     const jf = aMin(jornadaDe(a.centro).fin), fin = a.vuelve ? aMin(a.vuelve) : (f === hoy() ? Math.min(ahoraMin(), jf) : jf);
@@ -2876,7 +2894,7 @@ async function pintarAusentismo() {
     if (!confirm('¿Quitar esta salida?')) return;
     const { error } = await sb.from('ausencias').delete().eq('id', +b.dataset.borra);
     if (error) return aviso('No se quitó: ' + esc(error.message), true);
-    pintarAusentismo(); refrescarAvisos();
+    pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
   });
 }
 // ---- Corte por tallas ----
@@ -2946,6 +2964,43 @@ async function abrirCorte(task, quieto) {
   };
   pinta();
 }
+// ---- Historial de ausentismo ----
+let HISTAUS = [];
+function minutosAusencia(a) {
+  const j = jornadaDe(a.centro);
+  if (a.nota === 'No vino') return aMin(j.fin) - aMin(j.ini);
+  const jf = aMin(j.fin), fin = a.vuelve ? aMin(a.vuelve) : (a.fecha === hoy() ? Math.min(ahoraMin(), jf) : jf);
+  return Math.max(0, fin - aMin(a.sale));
+}
+async function pintarHistorialAus() {
+  if (!$('ihdesde').value) { const d = new Date(); d.setDate(d.getDate() - 6); $('ihdesde').value = d.toLocaleDateString('en-CA'); $('ihhasta').value = hoy(); }
+  if (!$('ihmod').options.length) $('ihmod').innerHTML = '<option value="">Todos</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  if (!$('ihmot').options.length) $('ihmot').innerHTML = '<option value="">Todos</option>' + MOTIVOS_AUSENCIA.map(m => `<option>${esc(m)}</option>`).join('');
+  const de = $('ihdesde').value, ha = $('ihhasta').value, mod = $('ihmod').value, mot = $('ihmot').value;
+  if (ha < de) return msg('ihres', 'error', 'La fecha Hasta tiene que ser después de Desde.');
+  $('ihres').innerHTML = '<p class="pequeno">Cargando…</p>';
+  let q = sb.from('ausencias').select('*').gte('fecha', de).lte('fecha', ha).order('fecha', { ascending: false }).order('sale');
+  if (mod) q = q.eq('centro', mod); if (mot) q = q.eq('motivo', mot);
+  const [{ data, error }, { data: tp }] = await Promise.all([q, sb.from('personas').select('id,nombre')]);
+  if (error) return msg('ihres', 'error', 'No pude leer el historial: ' + esc(error.message));
+  const nom = new Map((tp || []).map(p => [p.id, p.nombre]));
+  HISTAUS = (data || []).map(a => ({ ...a, persona: nom.get(a.persona_id) || '', minutos: minutosAusencia(a) }));
+  const sal = HISTAUS.filter(a => a.nota !== 'No vino'), faltas = HISTAUS.filter(a => a.nota === 'No vino');
+  const min = HISTAUS.reduce((s, a) => s + a.minutos, 0), sinVolver = sal.filter(a => !a.vuelve && a.fecha < hoy()).length;
+  const porMot = {}; for (const a of HISTAUS) porMot[a.motivo] = (porMot[a.motivo] || 0) + a.minutos;
+  $('ihres').innerHTML = `<div class="aush"><div class="kpi"><small>Salidas</small><b>${fmt(sal.length)}</b></div><div class="kpi"><small>Faltas de día completo</small><b>${fmt(faltas.length)}</b></div><div class="kpi"><small>Personas</small><b>${fmt(new Set(HISTAUS.map(a => a.persona_id)).size)}</b></div><div class="kpi"><small>Tiempo ausente</small><b>${durTexto(min)}</b></div></div>
+    ${Object.keys(porMot).length ? `<p class="pequeno"><b>Por motivo:</b> ${Object.entries(porMot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `${esc(m)} ${durTexto(v)}`).join(' · ')}</p>` : ''}
+    ${sinVolver ? `<div class="aviso">${sinVolver} ${sinVolver === 1 ? 'salida quedó' : 'salidas quedaron'} sin hora de retorno en días pasados. Se cuentan hasta la hora de salida del módulo.</div>` : ''}`;
+  $('ihlista').innerHTML = '<tr><th>Día</th><th>Módulo</th><th>Persona</th><th>Salió</th><th>Volvió</th><th>Motivo</th><th class="n">Minutos</th><th>Anotado</th></tr>' + (HISTAUS.length ? HISTAUS.map(a => `<tr><td>${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</td><td>${esc(nombreCentro(a.centro))}</td><td>${esc(a.persona)}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : a.fecha < hoy() ? '<span class="malo">sin retorno</span>' : '<span class="malo">no ha vuelto</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${fmt(a.minutos)}</td><td class="pequeno">${a.en ? horaDe(a.en) : ''}${a.vuelve_en ? ' · retorno ' + horaDe(a.vuelve_en) : ''}</td></tr>`).join('') : '<tr><td colspan="8">No hay ausencias en esas fechas.</td></tr>');
+}
+$('ihver').onclick = pintarHistorialAus;
+['ihdesde', 'ihhasta', 'ihmod', 'ihmot'].forEach(id => $(id).onchange = pintarHistorialAus);
+$('ihcsv').onclick = () => {
+  if (!HISTAUS.length) return msg('ihres', 'aviso', 'No hay datos para descargar.');
+  const cols = [['fecha', 'Día'], ['centro', 'Módulo'], ['persona', 'Persona'], ['sale', 'Salió'], ['vuelve', 'Volvió'], ['motivo', 'Motivo'], ['nota', 'Nota'], ['minutos', 'Minutos']];
+  const csv = '\ufeff' + cols.map(c => c[1]).join(';') + '\n' + HISTAUS.map(r => cols.map(([c]) => { let v = r[c] ?? ''; if (c === 'sale' && r.nota === 'No vino') v = ''; return typeof v === 'number' ? String(v) : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `ausentismo_${$('ihdesde').value}_${$('ihhasta').value}.csv`; a.click();
+};
 // ---- Personas ----
 $('ipmod').onchange = pintarPersonas;
 async function pintarPersonas() {
@@ -2969,12 +3024,12 @@ $('ipagregar').onclick = async () => {
 };
 function pintarHorarioCentros() {
   const lista = (CENTROS || []).filter(c => c.activo !== false).sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || ordenCentro(a.nombre) - ordenCentro(b.nombre));
-  let area = null, h = '<tr><th>Centro o módulo</th><th>Entrada</th><th>Salida</th><th>Queda</th></tr>';
+  let area = null, h = '';
   for (const c of lista) {
     const ar = areaDe(c.nombre);
-    if (ar !== area) { area = ar; h += `<tr class="sub"><td colspan="4"><b>${esc(ar)}</b></td></tr>`; }
-    const j = jornadaDe(c.nombre);
-    h += `<tr data-c="${esc(c.nombre)}"><td><b>${esc(nombreCentro(c.nombre))}</b></td><td><input type="time" data-h="ini" value="${esc(c.hora_entrada || '')}"></td><td><input type="time" data-h="fin" value="${esc(c.hora_salida || '')}"></td><td class="usa">${c.hora_entrada || c.hora_salida ? `${j.ini} a ${j.fin}` : `General (${j.ini} a ${j.fin})`}</td></tr>`;
+    if (ar !== area) { area = ar; h += `<div class="harea">${esc(ar)}</div>`; }
+    const j = jornadaDe(c.nombre), propio = c.hora_entrada || c.hora_salida;
+    h += `<div class="hc${propio ? ' propio' : ''}" data-c="${esc(c.nombre)}"><div><b>${esc(nombreCentro(c.nombre))}</b><small>${propio ? `${j.ini} a ${j.fin}` : 'General'}</small></div><input type="time" data-h="ini" title="Entrada" value="${esc(c.hora_entrada || '')}"><input type="time" data-h="fin" title="Salida" value="${esc(c.hora_salida || '')}"></div>`;
   }
   $('ihtabla').innerHTML = h;
   const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
@@ -2983,7 +3038,7 @@ function pintarHorarioCentros() {
 }
 $('ihcguardar').onclick = async () => {
   const cambios = [];
-  for (const tr of $('ihtabla').querySelectorAll('tr[data-c]')) {
+  for (const tr of $('ihtabla').querySelectorAll('[data-c]')) {
     const nombre = tr.dataset.c, c = CENTROS.find(x => x.nombre === nombre); if (!c) continue;
     const ini = tr.querySelector('[data-h="ini"]').value || null, fin = tr.querySelector('[data-h="fin"]').value || null;
     if ((ini || null) === (c.hora_entrada || null) && (fin || null) === (c.hora_salida || null)) continue;
