@@ -421,13 +421,13 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 <main>
   <div id="login" class="tarjeta" style="display:none">
     <h2>Entrar</h2>
-    <label>Correo</label><input id="lcorreo" type="email" autocomplete="username">
-    <label>Contraseña</label><input id="lclave" type="password" autocomplete="current-password">
+    <label>Correo o ID de operario</label><input id="lcorreo" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label>Contraseña o PIN</label><input id="lclave" type="password" autocomplete="current-password">
     <div style="margin-top:14px;display:flex;gap:8px">
       <button class="btn" id="bentrar">Entrar</button>
       <button class="btn claro" id="bcrear">Crear mi cuenta</button>
     </div>
-    <p class="pequeno">Si es tu primera vez, pon tu correo y una contraseña y pulsa Crear mi cuenta. La administradora te asigna el permiso.</p>
+    <p class="pequeno">Operarios: escriban su ID y su PIN de 6 números. Si es tu primera vez con correo, pon tu correo y una contraseña y pulsa Crear mi cuenta; la administradora te asigna el permiso.</p>
     <div id="lmsg"></div>
   </div>
   <div id="pendiente" class="tarjeta" style="display:none">
@@ -667,6 +667,17 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       </div>
       <div id="nmsg"></div>
     </div>
+    <div class="tarjeta">
+      <h3>Crear operario con ID y PIN</h3>
+      <p class="pequeno">Para quien no tiene correo. Entra escribiendo su ID donde va el correo y su PIN donde va la contraseña. Queda con permiso de Operario.</p>
+      <div class="fila">
+        <div><label>ID</label><input id="oid" placeholder="Ej.: 1045 o jperez" autocomplete="off"></div>
+        <div><label>Nombre</label><input id="onombre"></div>
+        <div><label>PIN (6 números)</label><input id="opin" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <div style="align-self:end"><button class="btn" id="ocrear">Crear operario</button></div>
+      </div>
+      <div id="omsg"></div>
+    </div>
   </section>
 
   <!-- CENTROS -->
@@ -831,20 +842,25 @@ async function iniciar() {
   YO = data.session.user;
   const r = await sb.rpc('mi_rol');
   ROL = r.data || 'ninguno';
-  $('quien').innerHTML = `<span class="correo">${esc(YO.email)}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
-  $('bsalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+  $('quien').innerHTML = `<span class="correo">${esc(nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await cargarBase();
   armarMenu();
+  urlsFotos(PEDIDOS.filter(abierto).map(p => p.foto_path)).catch(() => { });
 }
+const DOMINIO_OPERARIO = '@operario.planta.local';
+const correoLogin = (v) => { v = v.trim(); return v.includes('@') ? v : v.toLowerCase() + DOMINIO_OPERARIO; };
+const nombreCuenta = (e) => String(e || '').endsWith(DOMINIO_OPERARIO) ? 'ID ' + e.slice(0, -DOMINIO_OPERARIO.length) : e;
 function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', operativo: 'Operario', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
 function mostrarLogin() {
   $('login').style.display = 'block';
   $('bentrar').onclick = async () => {
-    const { error } = await sb.auth.signInWithPassword({ email: $('lcorreo').value.trim(), password: $('lclave').value });
+    const { error } = await sb.auth.signInWithPassword({ email: correoLogin($('lcorreo').value), password: $('lclave').value });
     if (error) msg('lmsg', 'error', 'No se pudo entrar: ' + esc(error.message)); else location.reload();
   };
   $('bcrear').onclick = async () => {
+    if (!$('lcorreo').value.includes('@')) return msg('lmsg', 'error', 'Los operarios no crean su cuenta: la administradora les da su ID y su PIN.');
     const { data, error } = await sb.auth.signUp({ email: $('lcorreo').value.trim(), password: $('lclave').value, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) msg('lmsg', 'error', 'No se pudo crear: ' + esc(error.message));
     else if (data.session) location.reload();
@@ -885,12 +901,19 @@ const ordenCentro = (c) => (CENTROS.find(x => x.nombre === c) || {}).orden || 99
 const nombreCentro = (c) => String(c || '').replace(/^MODULO /, 'Módulo ');
 const nombreGrupo = (g) => g.charAt(0) + g.slice(1).toLowerCase().replace('confeccion', 'confección');
 
+// Enlaces de fotos: se piden en paralelo y se guardan en el navegador 12 horas para no pedirlos en cada pantalla
+const FOTOS_CLAVE = 'medicion_fotos_v1', FOTOS_VENCE = {}, FOTOS_FALLA = new Set();
+try { const c = JSON.parse(localStorage.getItem(FOTOS_CLAVE) || '{}'), lim = Date.now() + 30 * 60e3; for (const [p, [u, e]] of Object.entries(c)) if (e > lim) { FOTOS[p] = u; FOTOS_VENCE[p] = e; } } catch (e) { }
+function guardarFotosCache() { try { const c = {}; for (const p in FOTOS_VENCE) c[p] = [FOTOS[p], FOTOS_VENCE[p]]; localStorage.setItem(FOTOS_CLAVE, JSON.stringify(c)); } catch (e) { } }
 async function urlsFotos(paths) {
-  const faltan = [...new Set(paths.filter(p => p && !FOTOS[p]))];
-  for (let i = 0; i < faltan.length; i += 100) {
-    const { data } = await sb.storage.from('fotos').createSignedUrls(faltan.slice(i, i + 100), 3600);
-    for (const d of data || []) if (d.signedUrl) FOTOS[d.path] = d.signedUrl;
-  }
+  const faltan = [...new Set(paths.filter(p => p && !FOTOS[p] && !FOTOS_FALLA.has(p)))];
+  if (!faltan.length) return;
+  const lotes = []; for (let i = 0; i < faltan.length; i += 200) lotes.push(faltan.slice(i, i + 200));
+  const vence = Date.now() + 12 * 3600e3;
+  const res = await Promise.all(lotes.map(l => sb.storage.from('fotos').createSignedUrls(l, 12 * 3600)));
+  for (const { data } of res) for (const d of data || []) if (d.signedUrl) { FOTOS[d.path] = d.signedUrl; FOTOS_VENCE[d.path] = vence; }
+  faltan.forEach(p => { if (!FOTOS[p]) FOTOS_FALLA.add(p); });
+  guardarFotosCache();
 }
 const imgFoto = (p, clase = 'foto') => p && FOTOS[p] ? `<img class="${clase}" src="${FOTOS[p]}" loading="lazy">` : `<div class="${clase}"></div>`;
 function buscarPedidos(texto, lista) {
@@ -1104,6 +1127,7 @@ function nivelPed(k) {
 }
 const sumaL = (l, k) => l.reduce((a, x) => a + (k(x) || 0), 0);
 const resumenProc = (l) => PROCESOS.map(([k, n]) => { const c = l.filter(x => x.st.pend[k]).length; return c ? `${c} ${n.toLowerCase()}` : ''; }).filter(Boolean).join(' · ');
+let PTURNO = 0, PESPERA;
 async function verPedidos() {
   if (!PSELECTOR) { PSELECTOR = true; selectorGrupos('pgrupos', OPC_PED, PGRUPOS, (que) => { if (que !== 'abrir') PABIERTOS.clear(); else abrirTodo(PLISTA, PGRUPOS.map(nivelPed), PABIERTOS); verPedidos(); }); }
   if (!$('ptabla').innerHTML) $('ptabla').innerHTML = '<tr><td class="pequeno">Cargando…</td></tr>';
@@ -1127,7 +1151,9 @@ async function verPedidos() {
   const fotos = [];
   const op = { cols: 9, max: 300, abiertos: PABIERTOS, grupo: celdas, hoja: (x) => { fotos.push(x.p.foto_path); return ''; } };
   filasAgrupadas(lista, niveles, op);
-  await urlsFotos(fotos);
+  const turno = ++PTURNO;
+  const sinUrl = fotos.filter(f => f && !FOTOS[f] && !FOTOS_FALLA.has(f));
+  if (sinUrl.length) urlsFotos(sinUrl).then(() => { if (turno === PTURNO) verPedidos(); });
   op.hoja = (x) => filaPedido(x.p, x.st);
   const total = `<tr class="total">${celdas(`Total · ${fmt(lista.length)} pedidos`, lista)}</tr>`;
   const nombreProc = PPROC === 'listo' ? 'con confección terminada' : PPROC ? (PROCESOS.find(x => x[0] === PPROC) || [])[1].toLowerCase() : '';
@@ -1136,7 +1162,7 @@ async function verPedidos() {
   $('ptabla').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => detallePedido(tr.dataset.id));
   activarGrupos($('ptabla'), PABIERTOS, verPedidos);
 }
-$('pbuscar').oninput = () => { PABIERTOS.clear(); verPedidos(); };
+$('pbuscar').oninput = () => { PABIERTOS.clear(); clearTimeout(PESPERA); PESPERA = setTimeout(verPedidos, 250); };
 $('plimpiar').onclick = () => { $('pbuscar').value = ''; $('pfiltro').value = 'abiertos'; $('plistos').checked = false; PPROC = ''; PGRUPOS.splice(0); PABIERTOS.clear(); if ($('pgrupos')._pinta) $('pgrupos')._pinta(); verPedidos(); aviso('Filtros borrados'); }; $('pfiltro').onchange = verPedidos; $('plistos').onchange = verPedidos;
 async function detallePedido(id) {
   const p = PEDIDOS.find(x => x.task_id === id);
@@ -1802,6 +1828,16 @@ document.addEventListener('fullscreenchange', () => { document.body.classList.to
 
 // ---------- Usuarios y centros ----------
 $('cncrear').onclick = crearCentro;
+$('ocrear').onclick = async () => {
+  const id = $('oid').value.trim(), pin = $('opin').value.trim();
+  if (!id || !/^[0-9]{6}$/.test(pin)) return msg('omsg', 'error', 'Pon el ID y un PIN de 6 números.');
+  $('ocrear').disabled = true;
+  const { error } = await sb.rpc('crear_operario', { p_codigo: id, p_pin: pin, p_nombre: $('onombre').value.trim() });
+  $('ocrear').disabled = false;
+  if (error) return msg('omsg', 'error', 'No se creó: ' + esc(error.message));
+  msg('omsg', 'ok', `Listo: el operario ${esc(id.toLowerCase())} ya puede entrar con su PIN.`);
+  ['oid', 'onombre', 'opin'].forEach(x => $(x).value = ''); verUsuarios();
+};
 $('ncrear').onclick = async () => {
   const correo = $('ncorreo').value.trim(), clave = $('nclave').value;
   if (!correo || clave.length < 8) return msg('nmsg', 'error', 'Pon el correo y una clave de al menos 8 caracteres.');
@@ -2002,9 +2038,10 @@ $('ipasar').onclick = async () => {
 };
 async function verUsuarios() {
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(u.email)}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
-    const c = prompt('Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
+    const op = (b.dataset.correo || '').endsWith(DOMINIO_OPERARIO);
+    const c = prompt(op ? 'Nuevo PIN de 6 números para ' + nombreCuenta(b.dataset.correo) + ':' : 'Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
     const { error } = await sb.rpc('cambiar_clave_usuario', { p_id: b.dataset.clave, p_clave: c });
     alert(error ? 'No se cambió: ' + error.message : 'Clave cambiada.');
   });
