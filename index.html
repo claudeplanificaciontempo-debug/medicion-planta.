@@ -299,11 +299,12 @@ tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:1
 .estmeta{font-size:12px;font-weight:700;color:#3F6B2E;white-space:nowrap}
 /* Reportes */
 .rapidos{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.rapidos button{background:#fff;color:#12295A;border:1px solid #C9D3E3;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer;min-height:42px}
+.rapidos button{background:#fff;color:#12295A;border:1px solid #C9D3E3;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:34px}
 .rapidos button:hover{background:#EEF2F8}
 .rapidos button.activo{background:#12295A;color:#fff;border-color:#12295A}
-#itabs{gap:8px}#itabs button{padding:12px 22px;font-size:15.5px}
-.hcentros td input[type=time]{max-width:140px}.hcentros .usa{color:#6B7A90;font-size:12.5px}
+#itabs{gap:6px}
+.compacta{max-width:560px}.compacta td,.compacta th{padding:4px 10px !important}.compacta input{height:32px;min-height:0;padding:4px 8px;max-width:100px;font-size:14px}
+.hcentros{max-width:640px}.hcentros td,.hcentros th{padding:4px 10px !important}.hcentros td input[type=time]{max-width:130px;height:32px;min-height:0;padding:4px 8px;font-size:14px}.hcentros .usa{color:#6B7A90;font-size:12.5px}
 tr.clic{cursor:pointer}
 /* TV nueva */
 #s-tv .tvtot{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
@@ -497,7 +498,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
   <!-- INGENIEROS -->
   <section id="s-ingenieros">
     <div class="tarjeta">
-      <h2>Ingenieros</h2>
+      <h2>Control de planta</h2>
       <p class="pequeno">Ausentismo de los módulos, corte real por talla antes de que el módulo empiece, las personas de cada módulo y el horario de planta.</p>
       <div class="rapidos" id="itabs">
         <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button>
@@ -536,7 +537,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <div id="ihmsg"></div>
       <h3 style="margin-top:22px">Horario por módulo y centro</h3>
       <p class="pequeno">Pon la entrada y la salida solo donde sea distinto del general. Si dejas las dos vacías, ese centro usa el horario general.</p>
-      <div class="tabla"><table id="ihtabla" class="hcentros"></table></div>
+      <div class="tabla hcentros"><table id="ihtabla"></table></div>
       <div class="botonera" style="margin-top:10px"><button class="btn" id="ihcguardar">Guardar horarios por centro</button></div>
       <div id="ihcmsg"></div>
     </div>
@@ -977,7 +978,7 @@ let ELEGIDO = null;
 const PANTALLAS = {
   tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'operativo', 'jefa'] },
   mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'jefa'] },
-  ingenieros: { nombre: 'Ingenieros', roles: ['admin', 'supervisor', 'ingeniero'] },
+  ingenieros: { nombre: 'Control de planta', roles: ['admin', 'supervisor', 'ingeniero'] },
   registro: { nombre: 'Registrar a mano', roles: ['admin', 'supervisor', 'operativo'] },
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
@@ -2602,7 +2603,7 @@ const fueraAhora = () => new Set(TJ.ausencias.filter(a => !a.vuelve).map(a => a.
 function pintarAsistencia() {
   const c = $('tasis'), tomada = TJ.asis.length > 0;
   if (!TJ.personas.length) {
-    c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor'].includes(ROL) ? 'Cárgalas en Ingenieros, en Personas por módulo.' : 'Las carga Planificación o un supervisor, en Ingenieros.'}</div>`;
+    c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor', 'ingeniero'].includes(ROL) ? 'Cárgalas en Control de planta, en Personas por módulo.' : 'Las carga Planificación, un supervisor o un ingeniero, en Control de planta.'}</div>`;
     return;
   }
   if (tomada && !TJ.editarAsis) {
@@ -2797,9 +2798,6 @@ async function pintarHoyModulo() {
 let ITAB = 'aus';
 $('itabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ITAB = b.dataset.t; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + ITAB ? '' : 'none'); verIngenieros(); };
 async function verIngenieros() {
-  const soloIng = ROL === 'ingeniero';
-  $('itabs').querySelectorAll('button').forEach(b => { if (['pers', 'hor'].includes(b.dataset.t)) b.style.display = soloIng ? 'none' : ''; });
-  if (soloIng && ['pers', 'hor'].includes(ITAB)) { ITAB = 'aus'; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x.dataset.t === 'aus')); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-aus' ? '' : 'none'); }
   const opc = modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   for (const id of ['iamod', 'ipmod']) { const v = $(id).value; $(id).innerHTML = opc; if (v) $(id).value = v; }
   if (!$('iafecha').value) $('iafecha').value = hoy();
@@ -2893,7 +2891,7 @@ async function abrirCorte(task, quieto) {
     const val = filas.length && filas.every(x => x.validado_en);
     $('iceditor').innerHTML = `<div style="border-top:1px solid #E3E7ED;margin-top:14px;padding-top:12px">
       <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')}<br><span class="pequeno">Pedido ${fmt(p.cantidad)} u · ${esc(p.categoria || '')} · ${esc(p.color || '')}</span>${val ? '<br><span class="ch ok">Corte validado</span>' : ''}</div></div>
-      <div class="tabla" style="margin-top:10px"><table><tr><th>Talla</th><th class="n">Pedido</th><th class="n">Cortado</th><th></th></tr>${filas.map((x, i) => `<tr><td><b>${esc(x.talla)}</b></td><td class="n">${x.pedido != null ? fmt(x.pedido) : ''}</td><td class="n"><input type="number" min="0" data-ic="${i}" value="${x.cortado ?? ''}" style="max-width:110px;text-align:right"></td><td>${x.pedido == null ? `<button class="btn claro chico" data-icq="${i}">Quitar</button>` : ''}</td></tr>`).join('')}
+      <div class="tabla compacta" style="margin-top:10px"><table><tr><th>Talla</th><th class="n">Pedido</th><th class="n">Cortado</th><th></th></tr>${filas.map((x, i) => `<tr><td><b>${esc(x.talla)}</b></td><td class="n">${x.pedido != null ? fmt(x.pedido) : ''}</td><td class="n"><input type="number" min="0" data-ic="${i}" value="${x.cortado ?? ''}" style="max-width:110px;text-align:right"></td><td>${x.pedido == null ? `<button class="btn claro chico" data-icq="${i}">Quitar</button>` : ''}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td class="n"><b>${fmt(tp || p.cantidad)}</b></td><td class="n"><b id="ictot">${fmt(tc)}</b></td><td class="pequeno" id="icdif"></td></tr></table></div>
       <div class="fila" style="margin-top:8px"><div style="max-width:200px"><label>Agregar talla</label><input id="ictalla" placeholder="Ej.: M o 12"></div><div style="align-self:end"><button class="btn claro chico" id="icagregar">Agregar</button></div></div>
       ${filas.length ? '' : `<div class="pequeno" style="margin-top:6px">Rápido: ${TALLAS_RAPIDAS.map(t => `<button class="btn claro chico" data-ict="${t}">${t}</button>`).join(' ')}</div>`}
@@ -2951,7 +2949,7 @@ function pintarHorarioCentros() {
     h += `<tr data-c="${esc(c.nombre)}"><td><b>${esc(nombreCentro(c.nombre))}</b></td><td><input type="time" data-h="ini" value="${esc(c.hora_entrada || '')}"></td><td><input type="time" data-h="fin" value="${esc(c.hora_salida || '')}"></td><td class="usa">${c.hora_entrada || c.hora_salida ? `${j.ini} a ${j.fin}` : `General (${j.ini} a ${j.fin})`}</td></tr>`;
   }
   $('ihtabla').innerHTML = h;
-  const puede = ['admin', 'supervisor'].includes(ROL);
+  const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
   $('ihtabla').querySelectorAll('input').forEach(i => i.disabled = !puede);
   $('ihcguardar').disabled = !puede;
 }
@@ -2967,7 +2965,7 @@ $('ihcguardar').onclick = async () => {
   }
   if (!cambios.length) return msg('ihcmsg', 'aviso', 'No cambiaste ningún horario.');
   for (const x of cambios) {
-    const { error } = await sb.from('centros').update({ hora_entrada: x.ini, hora_salida: x.fin }).eq('id', x.c.id);
+    const { error } = await sb.rpc('guardar_horario_centro', { p_id: x.c.id, p_entrada: x.ini || '', p_salida: x.fin || '' });
     if (error) return msg('ihcmsg', 'error', `${esc(nombreCentro(x.c.nombre))} no se guardó: ` + esc(error.message));
     x.c.hora_entrada = x.ini; x.c.hora_salida = x.fin;
   }
@@ -3006,7 +3004,7 @@ async function calcularAvisos() {
   if (sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Falta marcar quién está hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: 'La jefa del módulo marca a las personas que vinieron antes de iniciar.', ir: 'tiempos', mod: sinAsis[0] });
   if (!jefa) {
     const sinPers = mods.filter(m => !conPers.has(m));
-    if (sinPers.length && ROL !== 'ingeniero') lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
+    if (sinPers.length) lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
     const { data: fuera } = await sb.from('ausencias').select('centro,sale,persona_id,nota').eq('fecha', f).is('vuelve', null);
     const sal = (fuera || []).filter(x => x.nota !== 'No vino');
     if (sal.length) lista.push({ n: 'info', t: `${sal.length} ${sal.length === 1 ? 'persona fuera' : 'personas fuera'} de su módulo`, d: [...new Set(sal.map(x => nombreCentro(x.centro)))].join(', ') + '. Marca el retorno cuando vuelvan.', ir: 'ingenieros', tab: 'aus' });
