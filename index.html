@@ -2622,10 +2622,12 @@ const ahoraMin = () => aMin(horaCorta());
 const modulosActivos = () => CENTROS.filter(x => x.activo && esModulo(x.nombre)).sort((a, b) => a.orden - b.orden);
 // minutos de una pausa dentro del tramo [ini, fin] (en minutos del día de la fecha del registro)
 function minutosPausas(pausas, fecha, iniMin, finMin) {
-  let pausa = 0, paro = 0; const motivos = {};
-  for (const p of pausas || []) {
+  let pausa = 0, paro = 0, hasta = iniMin; const motivos = {};
+  // si dos pausas se cruzan, el tramo repetido cuenta una sola vez
+  for (const p of [...(pausas || [])].sort((a, b) => Date.parse(a.inicio) - Date.parse(b.inicio))) {
     const ini = minutosDelDia(p.inicio, fecha), fin = p.fin ? minutosDelDia(p.fin, fecha) : finMin;
-    const m = Math.max(0, Math.min(fin, finMin) - Math.max(ini, iniMin));
+    const m = Math.max(0, Math.min(fin, finMin) - Math.max(ini, hasta));
+    hasta = Math.max(hasta, Math.min(fin, finMin));
     if (tipoPausa(p.motivo) === 'pausa') pausa += m; else { paro += m; motivos[p.motivo] = (motivos[p.motivo] || 0) + m; }
   }
   const motivo = Object.entries(motivos).sort((a, b) => b[1] - a[1])[0];
@@ -2757,11 +2759,19 @@ function segundosTiempo(a, pausas) {
   const t0 = Date.parse(a.fecha + 'T' + a.hora_inicio.slice(0, 5) + ':00-05:00');
   const tope = a.fecha < hoy() ? Date.parse(a.fecha + 'T' + jornadaDe(a.centro, a.fecha).fin + ':00-05:00') : null;
   const ahoraMs = tope || Date.now(), abiertaP = (pausas || []).find(x => !x.fin);
-  const enPausa = (pausas || []).reduce((s2, x) => s2 + Math.max(0, Math.min(x.fin ? Date.parse(x.fin) : ahoraMs, ahoraMs) - Math.max(Date.parse(x.inicio), t0)), 0);
+  let enPausa = 0, hasta = t0;
+  for (const x of [...(pausas || [])].sort((p1, p2) => Date.parse(p1.inicio) - Date.parse(p2.inicio))) {
+    const f = Math.min(x.fin ? Date.parse(x.fin) : ahoraMs, ahoraMs);
+    enPausa += Math.max(0, f - Math.max(Date.parse(x.inicio), hasta)); hasta = Math.max(hasta, f);
+  }
   return { trab: (ahoraMs - t0 - enPausa) / 1000, pausa: (abiertaP ? ahoraMs - Date.parse(abiertaP.inicio) : enPausa) / 1000, vivo: !tope };
 }
 function ventanaCorre() { let d = document.getElementById('vcorre'); if (!d) { d = document.createElement('div'); d.id = 'vcorre'; d.style.display = 'none'; document.body.appendChild(d); } return d; }
 const alCerrarCorre = () => { if (CR && CR.reloj) clearInterval(CR.reloj); CR = null; const v = ventanaCorre(); v.style.display = 'none'; v.innerHTML = ''; };
+async function hayPausaAbierta(registroId) {
+  const { data } = await sb.from('pausas').select('id').eq('registro_id', registroId).is('fin', null);
+  return (data || []).length > 0;
+}
 async function abrirCorriendo(a) {
   if (!a) return;
   const v = ventanaCorre(); v.style.display = ''; v.innerHTML = '<p class="pequeno">Cargando…</p>';
@@ -2838,6 +2848,7 @@ function pintarCorriendo() {
     $('tpausar').onclick = async () => {
       const mot = $('tpmotivo').value;
       if (!mot) { $('tpmotivo').classList.add('falta'); $('tpmotivo').focus(); return aviso('Escoge el motivo de la pausa.', true); }
+      if (await hayPausaAbierta(a.id)) { aviso('Esta W ya estaba en pausa. Te muestro cómo está ahora.', true); await cargarCorriendo(a.id); return refrescarListas(); }
       const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: mot });
       if (error) return aviso('No se guardó: ' + esc(error.message), true);
       aviso('Pausa puesta: ' + esc(mot) + '.'); await cargarCorriendo(a.id); refrescarListas();
@@ -3426,7 +3437,7 @@ async function pintarEnProceso() {
     const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]'), sm = d.querySelector('[data-motivo]');
     if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
     if (sm) sm.onchange = () => sm.classList.remove('falta');
-    if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
+    if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; if (await hayPausaAbierta(a.id)) { aviso('Esta W ya estaba en pausa. Te muestro cómo está ahora.', true); return pintarEnProceso(); } const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
     d.querySelector('[data-unid]').onclick = () => abrirCorriendo(a);
   });
 }
