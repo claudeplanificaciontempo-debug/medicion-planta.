@@ -456,6 +456,8 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .enproc .pcab{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.enproc .pinfo{flex:1;min-width:220px}.enproc .ew{font-size:20px;color:#12295A}
 .pdatos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pdatos>div{background:#F1F7FE;border-radius:10px;padding:6px 12px;min-width:120px}.pdatos small{display:block;font-size:12px;color:#5C6B80}.pdatos b{font-size:22px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
 .enproc .botonera{margin-top:6px}
+.asis label.nopuede{opacity:.55;cursor:default}.asis label small{font-weight:500;color:#6B7A90}
+.confirmar{border:2px solid #3F8A16;background:#F2FAD9;border-radius:12px;padding:12px;margin-top:10px}
 .tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
 .tallas .t{border:1px solid #E3E7ED;border-radius:12px;padding:8px;text-align:center}
 .tallas .t b{display:block;font-size:20px;color:#12295A}
@@ -521,7 +523,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta" id="tcorre" style="display:none"></div>
     <div class="tarjeta">
       <h3>Plan del módulo</h3>
-      <p class="pequeno">Busca la W y toca Iniciar. Pueden correr varias W al mismo tiempo.</p>
+      <p class="pequeno">Busca la W, toca Iniciar y escoge quiénes van en ella. Pueden correr varias W al mismo tiempo.</p>
       <label>Buscar W</label>
       <input id="tbuscar" placeholder="Ej.: WH/MO/29849, 29849, estilo o cliente">
       <p class="pequeno" id="tbuscartxt" style="display:none"></p>
@@ -2613,7 +2615,8 @@ const MOTIVOS_PAUSA = [
   { m: 'Falta de material', t: 'paro' }, { m: 'Espera de corte', t: 'paro' }, { m: 'Máquina dañada', t: 'paro' },
   { m: 'Cambio de estilo', t: 'paro' }, { m: 'Reproceso o calidad', t: 'paro' }, { m: 'Reunión o capacitación', t: 'paro' }, { m: 'Otro', t: 'paro' }
 ];
-const tipoPausa = (m) => (MOTIVOS_PAUSA.find(x => x.m === m) || { t: 'paro' }).t;
+const PAUSA_REABIERTO = 'Estuvo cerrado';
+const tipoPausa = (m) => m === PAUSA_REABIERTO ? 'pausa' : (MOTIVOS_PAUSA.find(x => x.m === m) || { t: 'paro' }).t;
 const MOTIVOS_AUSENCIA = ['Cita médica', 'Enfermedad', 'Calamidad doméstica', 'Permiso personal', 'Trámite', 'Salió sin aviso', 'Otro'];
 const aMin = (h) => { const [a, b] = String(h || '0:0').slice(0, 5).split(':').map(Number); return a * 60 + b; };
 const deMin = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
@@ -2645,7 +2648,7 @@ function minutosAusentismo(ausencias, presentes, iniMin, finMin) {
   }
   return Math.round(t);
 }
-let TJ = { mod: null, personas: [], asis: [], ausencias: [], abiertos: [], editarAsis: false, relojMT: null };
+let TJ = { mod: null, personas: [], asis: [], ausencias: [], abiertos: [], ocupados: new Map(), editarAsis: false, relojMT: null };
 let CR = null; // el tiempo abierto en la ventana grande: { a, pausas, rtallas, ptallas, hechoAntes, reloj }
 
 async function verTiempos() {
@@ -2676,6 +2679,8 @@ async function pintarTiempos() {
   ]);
   TJ.personas = pers.data || []; TJ.asis = asis.data || []; TJ.ausencias = aus.data || [];
   TJ.abiertos = abiertos.data || [];
+  const rp = TJ.abiertos.length ? (await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', TJ.abiertos.map(a => a.id))).data : [];
+  TJ.ocupados = new Map((rp || []).map(x => [x.persona_id, x.registro_id]));
   pintarAsistencia(); pintarAlerta();
   await Promise.all([pintarCorriendoLista(), pintarPlanModulo(), pintarHoyModulo()]);
 }
@@ -2703,13 +2708,13 @@ function pintarAsistencia() {
     return;
   }
   if (ROL === 'jefa' && !tomada) {
-    c.innerHTML = `<h3 style="margin:0">¿Quién está hoy?</h3><p class="pequeno" style="margin:6px 0 0">Todavía no marcan la asistencia de hoy. La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo sí hace falta.</p>`;
+    c.innerHTML = `<h3 style="margin:0">¿Quién está hoy?</h3><p class="pequeno" style="margin:6px 0 0">Todavía no marcan la asistencia de hoy. ¿Necesita un cambio? Diríjase donde un supervisor. Puede iniciar igual.</p>`;
     return;
   }
   if (tomada && (!TJ.editarAsis || ROL === 'jefa')) {
     const pres = presentesHoy(), fuera = fueraAhora();
     const chips = TJ.personas.map(p => { const cl = !pres.has(p.id) ? 'no' : fuera.has(p.id) ? 'fuera' : 'si'; const a = TJ.ausencias.find(x => x.persona_id === p.id && !x.vuelve); return `<span class="pers-chip ${cl}" title="${cl === 'fuera' ? esc('Salió ' + a.sale.slice(0, 5) + ' · ' + a.motivo) : ''}">${esc(p.nombre)}${cl === 'fuera' ? ' · salió ' + a.sale.slice(0, 5) : ''}</span>`; }).join('');
-    c.innerHTML = `<div class="tcab"><h3 style="margin:0">Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</h3>${ROL === 'jefa' ? '<span class="pequeno">La marcan los ingenieros o supervisión</span>' : '<button class="btn claro chico" id="tasiscambiar">Cambiar asistencia</button>'}</div><div style="margin-top:8px">${chips}</div>`;
+    c.innerHTML = `<div class="tcab"><h3 style="margin:0">Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</h3>${ROL === 'jefa' ? '<span class="pequeno">¿Necesita un cambio? Diríjase donde un supervisor.</span>' : '<button class="btn claro chico" id="tasiscambiar">Cambiar asistencia</button>'}</div><div style="margin-top:8px">${chips}</div>`;
     if ($('tasiscambiar')) $('tasiscambiar').onclick = () => { TJ.editarAsis = true; pintarAsistencia(); };
     return;
   }
@@ -2737,7 +2742,7 @@ function pintarAlerta() {
     const j = jornadaDe(a.centro, a.fecha);
     if (a.fecha < hoy() || (!j.libre && ahoraMin() > aMin(j.fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + j.fin}.</b> Ciérralo en Mi trabajo con la hora real de fin. <button class="btn verde chico" data-irmt>Ir a Mi trabajo</button></div>`);
   }
-  if (TJ.personas.length && !TJ.asis.length) partes.push(`<div class="aviso">${ROL === 'jefa' ? 'Todavía no marcan la asistencia de hoy. La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo sí hace falta.' : 'Falta marcar quién está hoy en este módulo. Se puede iniciar igual, pero para cerrar un tiempo hace falta.'}</div>`);
+  if (TJ.personas.length && !TJ.asis.length) partes.push(`<div class="aviso">${ROL === 'jefa' ? 'Todavía no marcan la asistencia de hoy. ¿Necesita un cambio? Diríjase donde un supervisor. Puede iniciar igual.' : 'Falta marcar quién está hoy en este módulo. Se puede iniciar igual.'}</div>`);
   $('talerta').innerHTML = partes.join('');
   $('talerta').querySelectorAll('[data-irmt]').forEach(b => b.onclick = () => ir('mitrabajo'));
 }
@@ -2880,7 +2885,8 @@ function abrirCierre() {
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '560px');
   $('tfin').value = a.fecha < hoy() ? jornadaDe(a.centro, a.fecha).fin : horaCorta();
   $('tcancelar').onclick = () => cerrarVentana(v);
-  $('tfinalizar').onclick = finalizarTiempo;
+  $('tfinalizar').onclick = () => finalizarTiempo(false);
+  ['tfin', 'ttermino', 'tsinpausa', 'tnotas'].forEach(id => { const e = $(id); if (e) e.onchange = () => { $('tfinmsg').innerHTML = ''; $('tfinalizar').style.display = ''; }; });
 }
 const horaDe = (iso) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(11, 16);
 async function guardarTallas(avisar) {
@@ -2893,22 +2899,34 @@ async function guardarTallas(avisar) {
   if (avisar) aviso(`Avance guardado: ${fmt(total)} u.`);
   return total;
 }
-async function finalizarTiempo() {
+async function finalizarTiempo(confirmado) {
   const a = CR.a, fin = $('tfin').value;
   if (!fin) return msg('tfinmsg', 'error', 'Pon la hora de fin.');
   const ini = aMin(a.hora_inicio), finM = aMin(fin);
   if (finM <= ini) return msg('tfinmsg', 'error', `La hora de fin tiene que ser después de las ${a.hora_inicio.slice(0, 5)}.`);
   if (a.fecha === hoy() && finM > ahoraMin() + 1) return msg('tfinmsg', 'error', 'La hora de fin no puede ser más tarde que ahora.');
   if (!CR.pausas.length && !($('tsinpausa') && $('tsinpausa').checked)) return msg('tfinmsg', 'error', 'Pon las pausas y el almuerzo de este tiempo, o marca que no hubo pausas.');
-  $('tfinalizar').disabled = true;
+  if (!confirmado) {
+    const ins = [...ventanaCorre().querySelectorAll('input[data-talla]')], tot = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
+    const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
+    $('tfinmsg').innerHTML = `<div class="confirmar"><b>¿Seguro que quieres cerrar este tiempo?</b><br>W ${esc(p.w || '')}, de ${a.hora_inicio.slice(0, 5)} a ${fin}, ${fmt(tot)} u${$('ttermino').checked ? ', W terminada en el módulo' : ''}. Revisa las tallas y la hora de fin.<br><span class="pequeno">${ROL === 'jefa' ? 'Si te equivocas, solo los ingenieros, supervisión o administración lo pueden volver a abrir.' : 'Si hay un error, se puede volver a abrir desde Registrar, en Terminado hoy.'}</span>
+      <div class="botonera"><button class="btn verde grande" id="tconfirmar">Sí, cerrar el tiempo</button><button class="btn claro" id="tnoconf">No, voy a revisar</button></div></div>`;
+    $('tfinalizar').style.display = 'none';
+    $('tconfirmar').onclick = () => finalizarTiempo(true);
+    $('tnoconf').onclick = () => { $('tfinmsg').innerHTML = ''; $('tfinalizar').style.display = ''; };
+    return;
+  }
+  $('tconfirmar').disabled = true;
   try {
-    const [{ data: asis }, { data: aus }, { data: otros }] = await Promise.all([
+    const [{ data: asis }, { data: aus }, { data: otros }, { data: rpers }] = await Promise.all([
       sb.from('asistencia').select('persona_id,presente').eq('fecha', a.fecha).eq('centro', a.centro),
       sb.from('ausencias').select('persona_id,sale,vuelve').eq('fecha', a.fecha).eq('centro', a.centro),
-      sb.from('registros').select('id,hora_inicio,hora_fin').eq('fecha', a.fecha).eq('centro', a.centro).eq('anulado', false)
+      sb.from('registros').select('id,hora_inicio,hora_fin').eq('fecha', a.fecha).eq('centro', a.centro).eq('anulado', false),
+      sb.from('registro_personas').select('persona_id').eq('registro_id', a.id)
     ]);
     const pres = new Set((asis || []).filter(x => x.presente).map(x => x.persona_id));
-    if (!pres.size) return msg('tfinmsg', 'error', `Falta que marquen la asistencia del ${a.fecha === hoy() ? 'día' : esc(Logica.nombrePeriodo(a.fecha, 'dia'))} en este módulo. ${ROL === 'jefa' ? 'Pídeles a los ingenieros o a supervisión que la marquen' : 'Márcala en Registrar'} y vuelve a cerrar; sin eso no sale la eficiencia.`);
+    const elegidas = new Set((rpers || []).map(x => x.persona_id));
+    if (!elegidas.size && !pres.size) return msg('tfinmsg', 'error', `Falta que marquen la asistencia del ${a.fecha === hoy() ? 'día' : esc(Logica.nombrePeriodo(a.fecha, 'dia'))} en este módulo. ${ROL === 'jefa' ? 'Pídeles a los ingenieros o a supervisión que la marquen' : 'Márcala en Registrar'} y vuelve a cerrar; sin eso no sale la eficiencia.`);
     const total = await guardarTallas(false); if (total == null) return;
     // cerrar la pausa que quedó abierta a la hora de fin
     const finIso = new Date(Date.parse(a.fecha + 'T' + fin + ':00-05:00')).toISOString();
@@ -2917,10 +2935,15 @@ async function finalizarTiempo() {
     const { data: pz } = await sb.from('pausas').select('*').eq('registro_id', a.id);
     const m = minutosPausas(pz, a.fecha, ini, finM);
     // si otra W corrió al mismo tiempo en el módulo, el módulo se repartió: se queda con las personas que se pusieron al iniciar
-    const junto = (otros || []).some(o => o.id !== a.id && aMin(o.hora_inicio) < finM && (!o.hora_fin || aMin(o.hora_fin) > ini));
-    const personas = junto ? Math.max(1, Math.min(a.personas || pres.size, pres.size)) : pres.size;
-    let ausent = minutosAusentismo(aus, pres, ini, finM);
-    if (junto) ausent = Math.round(ausent * personas / pres.size);
+    let personas, ausent;
+    if (elegidas.size) { personas = elegidas.size; ausent = minutosAusentismo(aus, elegidas, ini, finM); }
+    else {
+      // tiempos viejos sin personas escogidas: si otra W corrió a la vez, se queda con las personas que se pusieron al iniciar
+      const junto = (otros || []).some(o => o.id !== a.id && aMin(o.hora_inicio) < finM && (!o.hora_fin || aMin(o.hora_fin) > ini));
+      personas = junto ? Math.max(1, Math.min(a.personas || pres.size, pres.size)) : pres.size;
+      ausent = minutosAusentismo(aus, pres, ini, finM);
+      if (junto) ausent = Math.round(ausent * personas / pres.size);
+    }
     ausent = Math.min(ausent, Math.max(0, personas * (finM - ini - m.pausa) - m.paro));
     if (finM - ini - m.pausa <= 0) return msg('tfinmsg', 'error', 'Las pausas ocupan todo el tiempo; revisa la hora de fin.');
     const cambio = { hora_fin: fin, minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: ausent, personas, unidades: total, termino: $('ttermino').checked, notas: $('tnotas').value.trim() || null };
@@ -2930,35 +2953,53 @@ async function finalizarTiempo() {
     const vg = $('vgen'); if (vg && vg.classList.contains('ventana')) cerrarVentana(vg);
     const vc = $('vcorre'); if (vc && vc.classList.contains('ventana')) cerrarVentana(vc);
     refrescarListas();
-  } finally { const b = $('tfinalizar'); if (b) b.disabled = false; }
+  } finally { const b = $('tconfirmar'); if (b) b.disabled = false; }
 }
 async function iniciarTiempo(task, extra) {
-  if (TJ.abiertos.some(x => x.task_id === task)) return aviso('Esa W ya está corriendo en este módulo.', true);
+  if (TJ.abiertos.some(x => x.task_id === task)) return aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala en Mi trabajo.', true);
   const hayAsis = TJ.asis.length > 0, pres = presentesHoy(), fuera = fueraAhora();
-  const libres = hayAsis ? [...pres].filter(x => !fuera.has(x)).length : TJ.personas.length;
-  if (!libres) return aviso(hayAsis ? 'No hay nadie marcado como presente.' : 'Este módulo no tiene personas cargadas.', true);
-  let n = libres;
-  if (TJ.abiertos.length) {
-    const ocup = TJ.abiertos.reduce((s, x) => s + (x.personas || 0), 0), sug = Math.max(1, libres - ocup);
-    const r = prompt(`Ya hay ${TJ.abiertos.length === 1 ? 'otra W corriendo' : TJ.abiertos.length + ' W corriendo'} en el módulo. ¿Cuántas personas van a trabajar en esta W? (hay ${libres}${hayAsis ? ' presentes' : ' en el módulo'})`, String(sug));
-    if (r == null) return;
-    n = parseInt(r);
-    if (!(n >= 1) || n > libres) return aviso(`Pon un número de personas entre 1 y ${libres}.`, true);
-  }
+  const lista = TJ.personas.filter(x => !hayAsis || pres.has(x.id));
+  if (!lista.length) return aviso(hayAsis ? 'No hay nadie marcado como presente.' : 'Este módulo no tiene personas cargadas.', true);
+  const p = PEDIDOS.find(y => y.task_id === task) || {};
+  const wDe = (rid) => { const r = TJ.abiertos.find(x => x.id === rid); return r ? ((PEDIDOS.find(y => y.task_id === r.task_id) || {}).w || 'otra W') : 'otra W'; };
+  const v = ventanaGeneral(); v.style.display = '';
+  v.innerHTML = `<h3 style="margin:0">¿Quiénes van a trabajar en la W ${esc(p.w || task)}?</h3>
+    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Las que ya están en otra W o fuera del módulo no se pueden escoger.</p>
+    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = !!oc || fu; return `<label class="${dis ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : 'checked'}>${esc(x.nombre)}${oc ? ` <small>· en ${esc(wDe(oc))}</small>` : fu ? ' <small>· fuera del módulo</small>' : ''}</label>`; }).join('')}</div>
+    <div class="botonera"><button class="btn azul grande" id="epOk">Iniciar</button><button class="btn claro" id="epTodos">Quitar a todas</button><button class="btn claro" id="epNo">Cancelar</button></div><div id="epMsg"></div>`;
+  abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '760px');
+  const ins = () => [...v.querySelectorAll('input[data-p]:not([disabled])')];
+  const cuenta = () => { const n = ins().filter(i => i.checked).length; $('epOk').textContent = `▶ Iniciar con ${n} ${n === 1 ? 'persona' : 'personas'}`; $('epTodos').textContent = n ? 'Quitar a todas' : 'Poner a todas'; };
+  ins().forEach(i => i.onchange = () => { i.parentElement.classList.toggle('si', i.checked); cuenta(); });
+  $('epTodos').onclick = () => { const marcar = !ins().some(i => i.checked); ins().forEach(i => { i.checked = marcar; i.parentElement.classList.toggle('si', marcar); }); cuenta(); };
+  cuenta();
+  $('epNo').onclick = () => cerrarVentana(v);
+  $('epOk').onclick = async () => {
+    const ids = ins().filter(i => i.checked).map(i => +i.dataset.p);
+    if (!ids.length) return msg('epMsg', 'error', 'Escoge al menos una persona.');
+    $('epOk').disabled = true;
+    const ok = await crearInicio(task, extra, ids);
+    if (ok) cerrarVentana(v); else { const b = $('epOk'); if (b) b.disabled = false; }
+  };
+}
+async function crearInicio(task, extra, ids) {
   const { data: ya } = await sb.from('registros').select('id').eq('task_id', task).eq('centro', TJ.mod).is('hora_fin', null).eq('anulado', false);
-  if ((ya || []).length) { aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala.', true); return pintarTiempos(); }
-  const { data: nuevo, error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id }).select('id').single();
-  if (DUPLICADO(error)) { aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala.', true); return pintarTiempos(); }
-  if (error) return aviso('No se inició: ' + esc(error.message), true);
-  const dondeVer = PANTALLAS.mitrabajo.roles.includes(ROL) ? ' La ves corriendo en Mi trabajo.' : '';
+  if ((ya || []).length) { aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala en Mi trabajo.', true); pintarTiempos(); return true; }
+  const { data: nuevo, error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: ids.length, unidades: 0, termino: false, por: YO.id }).select('id').single();
+  if (DUPLICADO(error)) { aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala en Mi trabajo.', true); pintarTiempos(); return true; }
+  if (error) { aviso('No se inició: ' + esc(error.message), true); return false; }
+  const { error: eP } = await sb.from('registro_personas').insert(ids.map(pid => ({ registro_id: nuevo.id, persona_id: pid })));
+  const dondeVer = ' La ves corriendo en Mi trabajo.';
   const fueraPlan = !!TJ.planIds && !TJ.planIds.has(task);
-  if (fueraPlan) {
+  if (eP) aviso('Tiempo iniciado, pero no se guardó quiénes van: ' + esc(eP.message), true);
+  else if (fueraPlan) {
     const p = PEDIDOS.find(y => y.task_id === task) || {};
     const { error: e2 } = await sb.from('fuera_plan').insert({ centro: TJ.mod, task_id: task, w: p.w || null, nueva: !!(extra && extra.nueva), nota: (extra && extra.nota) || null, registro_id: nuevo && nuevo.id });
-    aviso(e2 ? 'Tiempo iniciado. No pude avisar a los ingenieros: ' + esc(e2.message) : 'Tiempo iniciado. Les avisé a los ingenieros que esta W no estaba en tu plan.' + dondeVer, !!e2);
-  } else aviso('Tiempo iniciado.' + dondeVer);
+    aviso(e2 ? 'Tiempo iniciado. No pude avisar a los ingenieros: ' + esc(e2.message) : 'Tiempo iniciado con ' + ids.length + ' personas. Les avisé a los ingenieros que esta W no estaba en tu plan.' + dondeVer, !!e2);
+  } else aviso('Tiempo iniciado con ' + ids.length + (ids.length === 1 ? ' persona.' : ' personas.') + dondeVer);
   $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
   await pintarTiempos(); refrescarAvisos();
+  return true;
 }
 async function pintarPlanModulo() {
   const f = hoy(), mod = TJ.mod, lunes = Logica.inicioPeriodo(f, 'semana');
@@ -3026,10 +3067,22 @@ function abrirNuevaW(texto) {
     await iniciarTiempo(task, { nueva, nota });
   };
 }
+async function reabrirTiempo(r) {
+  if (!r || ROL === 'jefa') return;
+  if (!confirm(`¿Volver a abrir el tiempo de la W ${r.w || ''} (${r.hora_inicio.slice(0, 5)} a ${r.hora_fin.slice(0, 5)})? Queda en pausa desde las ${r.hora_fin.slice(0, 5)}; se reanuda o se vuelve a cerrar en Mi trabajo.`)) return;
+  const { error } = await sb.from('registros').update({ hora_fin: null, termino: false }).eq('id', r.id);
+  if (DUPLICADO(error)) return aviso('Esa W ya tiene otro tiempo corriendo en el módulo. Ciérralo primero.', true);
+  if (error) return aviso('No se abrió: ' + esc(error.message), true);
+  // el rato que estuvo cerrado no cuenta como trabajo
+  const { error: e2 } = await sb.from('pausas').insert({ registro_id: r.id, inicio: new Date(Date.parse(r.fecha + 'T' + r.hora_fin.slice(0, 5) + ':00-05:00')).toISOString(), motivo: PAUSA_REABIERTO });
+  aviso(e2 ? 'Tiempo abierto otra vez, pero no pude poner la pausa: ' + esc(e2.message) : 'Tiempo abierto otra vez. Lo ves en Mi trabajo.', !!e2);
+  refrescarListas();
+}
 async function pintarHoyModulo() {
   const { data } = await sb.from('v_registros').select('*').eq('centro', TJ.mod).eq('fecha', hoy()).order('hora_inicio');
-  $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Pausas y ausentismo</th></tr>' +
-    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td><td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td></tr>`; }).join('') : '<tr><td colspan="7">Todavía no hay tiempos finalizados hoy.</td></tr>');
+  $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Pausas y ausentismo</th>' + (ROL === 'jefa' ? '' : '<th></th>') + '</tr>' +
+    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td><td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td>${ROL === 'jefa' ? '' : `<td><button class="btn claro chico" data-reabrir="${r.id}">Volver a abrir</button></td>`}</tr>`; }).join('') : '<tr><td colspan="8">Todavía no hay tiempos finalizados hoy.</td></tr>');
+  $('thoy').querySelectorAll('[data-reabrir]').forEach(b => b.onclick = () => reabrirTiempo((data || []).find(r => String(r.id) === b.dataset.reabrir)));
 }
 
 // ======================= Ingenieros =======================
@@ -3367,7 +3420,7 @@ async function calcularAvisos() {
   ]);
   const conPers = new Set((pers || []).map(x => x.centro)), conAsis = new Set((asis || []).map(x => x.centro));
   const sinAsis = mods.filter(m => conPers.has(m) && !conAsis.has(m) && tarde(m));
-  if (sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Todavía no marcan la asistencia de hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: jefa ? 'La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo hace falta.' : 'Márcala en Registrar. Las jefas ya no la marcan, y sin ella no se puede cerrar ningún tiempo.', ir: 'tiempos', mod: sinAsis[0] });
+  if (sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Todavía no marcan la asistencia de hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: jefa ? '¿Necesita un cambio? Diríjase donde un supervisor.' : 'Márcala en Registrar. Las jefas no la marcan.', ir: 'tiempos', mod: sinAsis[0] });
   if (!jefa) {
     const sinPers = mods.filter(m => !conPers.has(m));
     if (sinPers.length) lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
@@ -3430,10 +3483,14 @@ async function pintarEnProceso() {
   const { data: pz } = await sb.from('pausas').select('id,registro_id,inicio,fin,motivo').in('registro_id', lista.map(a => a.id));
   await urlsFotos(lista.map(a => (PEDIDOS.find(p => p.task_id === a.task_id) || {}).foto_path)).catch(() => { });
   const pausasDe = (a) => (pz || []).filter(x => x.registro_id === a.id);
+  const { data: rp } = await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', lista.map(a => a.id));
+  const idsP = [...new Set((rp || []).map(x => x.persona_id))];
+  const { data: np } = idsP.length ? await sb.from('personas').select('id,nombre').in('id', idsP) : { data: [] };
+  const nombresDe = (a) => (rp || []).filter(x => x.registro_id === a.id).map(x => ((np || []).find(y => y.id === x.persona_id) || {}).nombre).filter(Boolean);
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin);
     return `<div class="enproc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
-      <div class="pdatos"><div><small>Tiempo trabajando</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Unidades que llevan</small><b>${fmt(a.unidades || 0)} u</b></div></div>
+      <div class="pdatos"><div><small>Tiempo trabajando</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Unidades que llevan</small><b>${fmt(a.unidades || 0)} u</b></div></div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
       <span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
       <div class="botonera">${pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn verde" data-unid>Registrar unidades</button></div></div>`;
   }).join('')}</div>`;
