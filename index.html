@@ -472,10 +472,11 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     <div class="tarjeta">
       <h3>Plan del módulo</h3>
       <p class="pequeno">Primero marca quién está. Luego toca Iniciar en la W que van a coser.</p>
-      <div id="tplan"></div>
-      <label style="margin-top:12px">¿No está en el plan? Busca la W</label>
-      <input id="tbuscar" placeholder="Ej.: 29849, estilo o cliente">
+      <label>Buscar W</label>
+      <input id="tbuscar" placeholder="Ej.: WH/MO/29849, 29849, estilo o cliente">
+      <p class="pequeno" id="tbuscartxt" style="display:none"></p>
       <div id="tlista" class="lista-pedidos" style="display:none"></div>
+      <div id="tplan" style="margin-top:10px"></div>
     </div>
     <div class="tarjeta"><h3>Terminado hoy en este módulo</h3><div class="tabla"><table id="thoy"></table></div></div>
     <div id="tmsg"></div>
@@ -2698,7 +2699,7 @@ async function iniciarTiempo(task) {
   if (!n) return aviso('No hay nadie marcado como presente.', true);
   const { error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id });
   if (error) return aviso('No se inició: ' + esc(error.message), true);
-  aviso('Tiempo iniciado.'); $('tbuscar').value = ''; $('tlista').style.display = 'none';
+  aviso('Tiempo iniciado.'); $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
   await pintarTiempos(); $('tcorre').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function pintarPlanModulo() {
@@ -2722,13 +2723,23 @@ async function pintarPlanModulo() {
     const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
     const cort = t.reduce((s, y) => s + (y.cortado || 0), 0), val = t.length && t.every(y => y.validado_en);
     const corriendo = TJ.abierto && TJ.abierto.task_id === x.task_id;
-    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn bronce chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
+    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn bronce chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
   }).join('')}</table></div>`;
   $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => iniciarTiempo(b.dataset.ini));
+  filtrarPlan();
+}
+function filtrarPlan() {
+  const t = ($('tbuscar').value || '').trim().toLowerCase();
+  const trs = [...$('tplan').querySelectorAll('tr[data-b]')]; let n = 0;
+  trs.forEach(tr => { const ok = !t || tr.dataset.b.includes(t); tr.style.display = ok ? '' : 'none'; if (ok) n++; });
+  return { total: trs.length, n };
 }
 $('tbuscar').oninput = () => {
-  const t = $('tbuscar').value.trim(), l = $('tlista');
-  if (t.length < 2) { l.style.display = 'none'; return; }
+  const t = $('tbuscar').value.trim(), l = $('tlista'), txt = $('tbuscartxt');
+  const { total, n } = filtrarPlan();
+  txt.style.display = t ? '' : 'none';
+  txt.textContent = n ? `${n} ${n === 1 ? 'W del plan coincide' : 'W del plan coinciden'}.` : (total ? 'No está en el plan de este módulo. ' : '') + 'Abajo salen las W de todos los pedidos que coinciden; toca una para iniciarla.';
+  if (t.length < 2 || n) { l.style.display = 'none'; return; }
   const r = buscarPedidos(t, PEDIDOS.filter(abierto)).slice(0, 30);
   l.style.display = ''; l.innerHTML = r.length ? r.map(p => `<div data-t="${esc(p.task_id)}">${imgFoto(p.foto_path)}<span><b>${esc(p.w)}</b> · ${esc(p.estilo)} · ${esc(p.cliente)}<br><span class="pequeno">pedido ${fmt(p.cantidad)} u · ${esc(p.etapa || '')}</span></span></div>`).join('') : '<div>No se encontró.</div>';
   l.querySelectorAll('[data-t]').forEach(d => d.onclick = () => { if (confirm('¿Iniciar la W ' + d.textContent.trim().split(' ')[0] + ' en ' + nombreCentro(TJ.mod) + '?')) iniciarTiempo(d.dataset.t); });
