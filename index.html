@@ -1158,6 +1158,7 @@ async function verValidar() {
   pintarValidar();
 }
 const selecV = (x) => x.est !== 'sint';
+let VTURNO = 0;
 function pintarValidar() {
   const area = $('varea').value, most = $('vmostrar').value, q = $('vbuscar').value.trim().toLowerCase();
   const base = VDATOS.filter(x => (!area || x.area === area) && (!q || [x.w, x.p && x.p.cliente, x.p && x.p.estilo].some(v => String(v || '').toLowerCase().includes(q))));
@@ -1170,17 +1171,20 @@ function pintarValidar() {
   for (const k of [...VSEL]) if (!lista.some(x => x.clave === k && selecV(x))) VSEL.delete(k);
   const chk = (l) => { const s = l.filter(selecV); const n = s.filter(x => VSEL.has(x.clave)).length; VGL.push(s); return `<input type="checkbox" data-g="${VGL.length - 1}" ${s.length && n === s.length ? 'checked' : ''} ${s.length ? '' : 'disabled'} style="width:auto">`; };
   const resumen = (l) => Object.entries(EST_V).map(([k, [n]]) => { const c = l.filter(x => x.est === k).length; return c ? `${c} ${n.toLowerCase()}` : ''; }).filter(Boolean).join(' · ');
-  const cab = '<tr><th></th><th>Cierre</th><th>Centro</th><th>W</th><th>Cliente y estilo</th><th>Fase en Odoo</th><th class="n">Unidades</th><th class="n">Minutos</th><th class="n">Personas</th><th>Estado</th></tr>';
-  const celdas = (et, l) => `<td>${chk(l)}</td><td colspan="5">${et}</td><td class="n"><b>${fmt(sumaL(l, x => x.reg.unidades))}</b></td><td class="n">${fmt(sumaL(l, x => Number(x.o.duracion_real)))}</td><td></td><td><span class="pequeno">${esc(resumen(l))}</span></td>`;
-  const hoja = (x) => { const [n, t] = EST_V[x.est]; return `<tr><td><input type="checkbox" data-k="${esc(x.clave)}" ${VSEL.has(x.clave) ? 'checked' : ''} ${selecV(x) ? '' : 'disabled'} style="width:auto"></td><td>${esc(x.fecha.slice(8, 10) + '-' + x.fecha.slice(5, 7))} ${esc(Logica.aLocal(x.o.fecha_fin).slice(11, 16))}</td><td>${esc(x.centro)}</td><td><b>${esc(x.w)}</b></td><td>${esc(x.p ? x.p.cliente : 'Sin tarea cargada')}<br><span class="pequeno">${esc(x.p ? x.p.estilo || '' : '')}</span></td><td>${esc(x.fase)}</td><td class="n"><b>${fmt(x.reg.unidades)}</b></td><td class="n">${fmt(x.o.duracion_real)}</td><td class="n">${fmt(x.o.empleados)}</td><td><span class="ch ${t}">${n}</span></td></tr>`; };
-  const op = { cols: 10, max: 500, abiertos: VABIERTOS, grupo: celdas, hoja };
+  const cab = '<tr><th></th><th>Foto</th><th>Cierre</th><th>Centro</th><th>W</th><th>Cliente y estilo</th><th>Fase en Odoo</th><th class="n">Unidades</th><th class="n">Minutos</th><th class="n">Personas</th><th>Estado</th></tr>';
+  const celdas = (et, l) => `<td>${chk(l)}</td><td colspan="6">${et}</td><td class="n"><b>${fmt(sumaL(l, x => x.reg.unidades))}</b></td><td class="n">${fmt(sumaL(l, x => Number(x.o.duracion_real)))}</td><td></td><td><span class="pequeno">${esc(resumen(l))}</span></td>`;
+  const fotosV = [];
+  const hoja = (x) => { const [n, t] = EST_V[x.est]; return `<tr><td><input type="checkbox" data-k="${esc(x.clave)}" ${VSEL.has(x.clave) ? 'checked' : ''} ${selecV(x) ? '' : 'disabled'} style="width:auto"></td><td>${(x.p && x.p.foto_path && fotosV.push(x.p.foto_path), imgFoto(x.p && x.p.foto_path))}</td><td>${esc(x.fecha.slice(8, 10) + '-' + x.fecha.slice(5, 7))} ${esc(Logica.aLocal(x.o.fecha_fin).slice(11, 16))}</td><td>${esc(x.centro)}</td><td><b>${esc(x.w)}</b></td><td>${esc(x.p ? x.p.cliente : 'Sin tarea cargada')}<br><span class="pequeno">${esc(x.p ? x.p.estilo || '' : '')}</span></td><td>${esc(x.fase)}</td><td class="n"><b>${fmt(x.reg.unidades)}</b></td><td class="n">${fmt(x.o.duracion_real)}</td><td class="n">${fmt(x.o.empleados)}</td><td><span class="ch ${t}">${n}</span></td></tr>`; };
+  const op = { cols: 11, max: 500, abiertos: VABIERTOS, grupo: celdas, hoja };
   const niveles = VGRUPOS.map(nivelVal);
   const total = `<tr class="total">${celdas(`Total · ${fmt(lista.length)} órdenes de trabajo`, lista)}</tr>`;
-  $('vtabla').innerHTML = cab + (lista.length ? total + filasAgrupadas(lista, niveles, op) : `<tr><td colspan="10">${VDATOS.length ? 'Nada con estos filtros.' : 'No hay órdenes de trabajo cerradas en estas fechas. Sube el archivo del día en Cargar archivos.'}</td></tr>`);
+  $('vtabla').innerHTML = cab + (lista.length ? total + filasAgrupadas(lista, niveles, op) : `<tr><td colspan="11">${VDATOS.length ? 'Nada con estos filtros.' : 'No hay órdenes de trabajo cerradas en estas fechas. Sube el archivo del día en Cargar archivos.'}</td></tr>`);
   activarGrupos($('vtabla'), VABIERTOS, pintarValidar);
   $('vtabla').querySelectorAll('input[data-g]').forEach(c => { c.onclick = (e) => e.stopPropagation(); c.onchange = () => { for (const x of VGL[+c.dataset.g]) c.checked ? VSEL.add(x.clave) : VSEL.delete(x.clave); pintarValidar(); }; });
   $('vtabla').querySelectorAll('input[data-k]').forEach(c => c.onchange = () => { c.checked ? VSEL.add(c.dataset.k) : VSEL.delete(c.dataset.k); contarSelV(); });
   contarSelV();
+  const turno = ++VTURNO; const sinUrl = [...new Set(fotosV)].filter(x => !FOTOS[x] && !FOTOS_FALLA.has(x));
+  if (sinUrl.length) urlsFotos(sinUrl).then(() => { if (turno === VTURNO) pintarValidar(); });
 }
 function contarSelV() {
   const s = VLISTA.filter(x => VSEL.has(x.clave));
