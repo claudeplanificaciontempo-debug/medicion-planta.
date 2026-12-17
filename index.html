@@ -439,6 +439,18 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .reloj{font-size:34px;font-weight:800;color:#12295A;line-height:1}
 .estado-corre{display:inline-block;padding:4px 12px;border-radius:14px;font-weight:700;font-size:14px}
 .estado-corre.corre{background:#E3EFDC;color:#2F5D1E}.estado-corre.pausa{background:#FAEBC8;color:#6B4E0E}
+.cor2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:10px;align-items:start}
+.cor2 .elegido{margin-top:0}.cortallas{border:1px solid #E3E7ED;border-radius:12px;padding:12px}
+.reloj{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}.reloj>div{background:#F1F7FE;border-radius:12px;padding:8px 12px}
+.reloj small{display:block;font-size:12px;color:#5C6B80}.reloj b{font-size:30px;font-variant-numeric:tabular-nums;color:#12295A;letter-spacing:.02em}
+.reloj.pausa>div:last-child{background:#FFF1E0}.reloj.pausa>div:last-child b{color:#C25E00}
+.tlista{display:flex;flex-direction:column;gap:5px;margin:8px 0 10px}.tfila{display:grid;grid-template-columns:62px 1fr 110px;gap:8px;align-items:center;border-bottom:1px solid #EEF1F5;padding:3px 0;margin:0}
+.tfila b{font-size:17px;color:#12295A}.tfila small{color:#6B7A90;font-size:12px}.tfila input{height:34px;min-height:0;text-align:center;font-size:16px;font-weight:700}
+.tfila.ttot{border-bottom:0;border-top:2px solid #12295A;padding-top:6px}.tfila.ttot span{text-align:center;font-weight:800;font-size:17px;color:#12295A}
+input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
+.corbotones{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid #E3E7ED}.corbotones select{max-width:240px;height:42px}
+.btn.naranja{background:#F28C1B;color:#fff}.btn.azul{background:#1F5FD1;color:#fff}.btn.verde{background:#3F8A16;color:#fff}.corbotones #tcerrar{margin-left:auto}
+@media (max-width:800px){.cor2{grid-template-columns:1fr}.corbotones #tcerrar{margin-left:0}}
 .tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
 .tallas .t{border:1px solid #E3E7ED;border-radius:12px;padding:8px;text-align:center}
 .tallas .t b{display:block;font-size:20px;color:#12295A}
@@ -2734,49 +2746,82 @@ function pintarCorriendo() {
   const base = (t) => { const x = TJ.ptallas.find(y => y.talla === t) || {}; return x.cortado != null ? x.cortado : x.pedido; };
   const antes = (t) => t === 'Total' ? (TJ.hechoAntes._total || 0) : (TJ.hechoAntes[t] || 0);
   const g = grupoDe(a.centro), sam = SAM[p.estilo + '|' + g];
+  const baseTxt = (t) => { const b = base(t); if (b == null) return ''; return ((TJ.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' : 'pedidas ') + fmt(b); };
   c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora</h3><span class="estado-corre ${abiertaP ? 'pausa' : 'corre'}">${abiertaP ? 'En pausa: ' + esc(abiertaP.motivo) : 'Trabajando'}</span></div>
-    <div class="elegido" style="margin-top:10px">${imgFoto(p.foto_path, 'fotog')}<div>
-      <b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')}<br>
-      <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
-      Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas · <span id="tlleva"></span>
-    </div></div>
-    <div class="botonera">${abiertaP
-      ? `<button class="btn bronce grande" id="treanudar">Reanudar trabajo</button>`
-      : `<select id="tpmotivo" style="max-width:230px">${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn claro grande" id="tpausar">Poner en pausa</button>`}</div>
-    ${TJ.pausas.length ? `<p class="pequeno" style="margin-top:8px">Pausas: ${TJ.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno" style="margin-top:8px">Sin pausas todavía. Pon cada pausa y almuerzo cuando pase.</p>'}
-    <h3 style="margin-top:14px">Lo que van haciendo por talla</h3>
-    <p class="pequeno">Escribe cuántas llevan en este tiempo de cada talla y toca Guardar avance. ${TJ.ptallas.length ? (TJ.ptallas.some(t => t.validado_en) ? 'Las cantidades de arriba son las cortadas que validó el ingeniero.' : 'El corte todavía no está validado por el ingeniero; arriba sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'}</p>
-    <div class="tallas">${tallas.map(t => { const b = base(t); return `<div class="t"><b>${esc(t)}</b><small>${b != null ? (TJ.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' + fmt(b) : 'pedidas ' + fmt(b) : ''}${antes(t) ? ' · antes ' + fmt(antes(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${ahora(t) || ''}" placeholder="0"></div>`; }).join('')}</div>
-    <div class="botonera"><button class="btn" id="tavance">Guardar avance</button><span class="pequeno" id="ttotal" style="align-self:center"></span></div>
-    <div style="border-top:1px solid #E3E7ED;margin-top:16px;padding-top:12px">
-      <h3>Finalizar este tiempo</h3>
-      <div class="fila"><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div></div>
-      <label class="check"><input type="checkbox" id="ttermino"><span>Ya terminaron esta W en el módulo<small>Déjalo sin marcar si siguen con la misma W después (por ejemplo, mañana).</small></span></label>
-      ${TJ.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo en este tiempo<small>Las pausas son obligatorias: si hubo almuerzo o un paro, ponlo arriba antes de finalizar.</small></span></label>'}
-      <label>Notas</label><input id="tnotas">
-      <div class="botonera"><button class="btn bronce grande" id="tfinalizar">Finalizar</button></div>
-      <div id="tfinmsg"></div>
+    <div class="cor2">
+      <div class="corinfo">
+        <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
+          <b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b><br><span class="pequeno">${esc(p.cliente || '')}</span><br>
+          <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
+          Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas
+        </div></div>
+        <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div></div>
+        ${TJ.pausas.length ? `<p class="pequeno">Pausas: ${TJ.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
+      </div>
+      <div class="cortallas">
+        <h3 style="margin-top:0">Unidades por talla</h3>
+        <p class="pequeno">${TJ.ptallas.length ? (TJ.ptallas.some(t => t.validado_en) ? 'Al lado sale lo cortado que validó el ingeniero.' : 'El corte no está validado todavía; al lado sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'} Son obligatorias para cerrar: pon 0 en la talla que no hicieron.</p>
+        <div class="tlista">${tallas.map(t => `<label class="tfila"><b>${esc(t)}</b><small>${baseTxt(t)}${antes(t) ? ' · antes ' + fmt(antes(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${TJ.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`).join('')}
+          <div class="tfila ttot"><b>Total</b><small></small><span id="ttotal">0</span></div></div>
+        <button class="btn claro" id="tavance">Guardar avance</button>
+      </div>
+    </div>
+    <div class="corbotones">${abiertaP
+      ? `<button class="btn azul grande" id="treanudar">▶ Reanudar trabajo</button>`
+      : `<select id="tpmotivo"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja grande" id="tpausar">❚❚ Pausar</button>`}
+      <button class="btn verde grande" id="tcerrar">■ Cerrar este tiempo</button>
     </div>`;
-  $('tfin').value = a.fecha < hoy() ? jornadaDe(a.centro, a.fecha).fin : horaCorta();
-  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = `Total de este tiempo: ${fmt(n)} u`; };
+  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = fmt(n) + ' u'; };
   c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = sumar); sumar();
-  const lleva = () => {
-    const fin = a.fecha < hoy() ? aMin(jornadaDe(a.centro, a.fecha).fin) : ahoraMin(), ini = aMin(a.hora_inicio);
-    const pz = minutosPausas(TJ.pausas, a.fecha, ini, a.fecha < hoy() ? fin : minutosDelDia(new Date().toISOString(), a.fecha));
-    const el = $('tlleva'); if (el) el.textContent = `lleva ${durTexto(fin - ini - pz.pausa - pz.paro)} trabajando${pz.pausa + pz.paro ? ' y ' + durTexto(pz.pausa + pz.paro) + ' en pausas' : ''}`;
+  const hms = (seg) => { seg = Math.max(0, Math.floor(seg)); return `${Math.floor(seg / 3600)}:${String(Math.floor(seg / 60) % 60).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; };
+  const t0 = Date.parse(a.fecha + 'T' + a.hora_inicio.slice(0, 5) + ':00-05:00');
+  const tope = a.fecha < hoy() ? Date.parse(a.fecha + 'T' + jornadaDe(a.centro, a.fecha).fin + ':00-05:00') : null;
+  const tic = () => {
+    const ahoraMs = tope || Date.now();
+    const enPausa = TJ.pausas.reduce((s2, x) => s2 + Math.max(0, Math.min(x.fin ? Date.parse(x.fin) : ahoraMs, ahoraMs) - Math.max(Date.parse(x.inicio), t0)), 0);
+    const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1) return false;
+    a1.textContent = hms((ahoraMs - t0 - enPausa) / 1000);
+    a2.textContent = hms((abiertaP ? ahoraMs - Date.parse(abiertaP.inicio) : enPausa) / 1000);
+    return true;
   };
-  lleva(); TJ.reloj = setInterval(() => { if (!document.body.contains($('tlleva'))) { clearInterval(TJ.reloj); return; } lleva(); }, 30000);
+  tic(); if (!tope) TJ.reloj = setInterval(() => { if (!tic()) { clearInterval(TJ.reloj); TJ.reloj = null; } }, 1000);
   if (abiertaP) $('treanudar').onclick = async () => {
     const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id);
     if (error) return aviso('No se guardó: ' + esc(error.message), true);
     aviso('Trabajo reanudado.'); pintarTiempos();
   };
-  else $('tpausar').onclick = async () => {
-    const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: $('tpmotivo').value });
-    if (error) return aviso('No se guardó: ' + esc(error.message), true);
-    aviso('Pausa puesta.'); pintarTiempos();
-  };
+  else {
+    $('tpausar').onclick = async () => {
+      const mot = $('tpmotivo').value;
+      if (!mot) { $('tpmotivo').classList.add('falta'); $('tpmotivo').focus(); return aviso('Escoge el motivo de la pausa.', true); }
+      const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: mot });
+      if (error) return aviso('No se guardó: ' + esc(error.message), true);
+      aviso('Pausa puesta: ' + esc(mot) + '.'); pintarTiempos();
+    };
+    $('tpmotivo').onchange = () => $('tpmotivo').classList.remove('falta');
+  }
   $('tavance').onclick = () => guardarTallas(true);
+  $('tcerrar').onclick = () => abrirCierre();
+}
+function abrirCierre() {
+  const a = TJ.abierto, ins = [...$('tcorre').querySelectorAll('input[data-talla]')];
+  const vacias = ins.filter(i => i.value === '');
+  ins.forEach(i => i.classList.toggle('falta', i.value === ''));
+  if (vacias.length) { vacias[0].focus(); return aviso(`Falta poner las unidades de ${vacias.length === 1 ? 'la talla ' + esc(vacias[0].dataset.talla) : vacias.length + ' tallas'}. Pon 0 si no hicieron.`, true); }
+  const total = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
+  const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
+  const v = ventanaGeneral(); v.style.display = '';
+  v.innerHTML = `<h3 style="margin:0">Cerrar el tiempo de la ${esc(p.w || 'W')}</h3>
+    <p>${ins.map(i => `${esc(i.dataset.talla)}: <b>${fmt(parseInt(i.value) || 0)}</b>`).join(' · ')} · total <b>${fmt(total)} u</b></p>
+    <div class="fila"><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div></div>
+    <label class="check"><input type="checkbox" id="ttermino"><span>Ya terminaron esta W en el módulo<small>Déjalo sin marcar si siguen con la misma W después, por ejemplo mañana.</small></span></label>
+    ${TJ.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo en este tiempo<small>Si hubo almuerzo o un paro, cancela y ponlo con el botón Pausar.</small></span></label>'}
+    <label>Notas (opcional)</label><input id="tnotas">
+    <div class="botonera"><button class="btn verde grande" id="tfinalizar">Cerrar tiempo</button><button class="btn claro" id="tcancelar">Cancelar</button></div>
+    <div id="tfinmsg"></div>`;
+  abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '560px');
+  $('tfin').value = a.fecha < hoy() ? jornadaDe(a.centro, a.fecha).fin : horaCorta();
+  $('tcancelar').onclick = () => cerrarVentana(v);
   $('tfinalizar').onclick = finalizarTiempo;
 }
 const horaDe = (iso) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(11, 16);
@@ -2817,7 +2862,8 @@ async function finalizarTiempo() {
     const cambio = { hora_fin: fin, minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: ausent, personas, unidades: total, termino: $('ttermino').checked, notas: $('tnotas').value.trim() || null };
     const { error } = await sb.from('registros').update(cambio).eq('id', a.id);
     if (error) return msg('tfinmsg', 'error', 'No se guardó: ' + esc(error.message));
-    aviso(`Tiempo finalizado: ${fmt(total)} u de ${a.hora_inicio.slice(0, 5)} a ${fin}.`);
+    aviso(`Tiempo cerrado: ${fmt(total)} u de ${a.hora_inicio.slice(0, 5)} a ${fin}.`);
+    const vg = $('vgen'); if (vg && vg.classList.contains('ventana')) cerrarVentana(vg);
     pintarTiempos(); refrescarAvisos();
   } finally { const b = $('tfinalizar'); if (b) b.disabled = false; }
 }
@@ -2860,7 +2906,7 @@ async function pintarPlanModulo() {
     const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
     const cort = t.reduce((s, y) => s + (y.cortado || 0), 0), val = t.length && t.every(y => y.validado_en);
     const corriendo = TJ.abierto && TJ.abierto.task_id === x.task_id;
-    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn bronce chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
+    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
   }).join('')}</table></div>`;
   $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => iniciarTiempo(b.dataset.ini));
   filtrarPlan();
@@ -3309,13 +3355,13 @@ async function pintarEnProceso() {
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Desde aquí puedes ponerla en pausa, reanudarla y registrar las unidades por talla. Para finalizar el tiempo, entra a Registrar.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id);
     return `<div class="proc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas · llevan ${fmt(a.unidades || 0)} u</span><br><span class="estado-corre ${pa ? 'pausa' : 'corre'}" style="margin-top:6px">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
-      <div class="botonera">${pa ? `<button class="btn bronce" data-reanudar="${pa.id}">Reanudar</button>` : `<select data-motivo style="max-width:220px">${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn claro" data-pausar>Poner en pausa</button>`}<button class="btn" data-unid>Registrar unidades</button></div></div>`;
+      <div class="botonera">${pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn" data-unid>Registrar unidades</button></div></div>`;
   }).join('')}</div>`;
   caja.querySelectorAll('.proc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
     const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]');
     if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
-    if (bP) bP.onclick = async () => { bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: d.querySelector('[data-motivo]').value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta.'); pintarEnProceso(); refrescarAvisos(); };
+    if (bP) bP.onclick = async () => { const sm = d.querySelector('[data-motivo]'); if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: d.querySelector('[data-motivo]').value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta.'); pintarEnProceso(); refrescarAvisos(); };
     d.querySelector('[data-unid]').onclick = () => abrirUnidades(a, ventanaGeneral());
   });
 }
