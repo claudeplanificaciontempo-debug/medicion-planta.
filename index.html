@@ -380,6 +380,15 @@ tr.rkult td{background:#FBF1F0}
   .tvm{padding:12px}.tvm h3{font-size:19px}.tvm .grande,.tvnum b{font-size:32px}
   #s-tv .tvtot b{font-size:28px}
 }
+input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.horas input[type=time]{flex:1 1 auto}.horas .btn{flex:none}
+@media (max-width:700px){
+  header{position:static}
+  #quien .correo{display:none}
+  #quien{display:flex;align-items:center;gap:6px}#quien button{margin-left:0}
+  input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;width:100%;text-align:left;background:#fff}
+  .fila.horas>*{min-width:100%;max-width:100%!important}
+}
 @media (max-width:380px){.kpis,#s-tv .tvres,.procs{grid-template-columns:1fr}}
 </style>
 </head>
@@ -422,7 +431,7 @@ tr.rkult td{background:#FBF1F0}
       <div id="rlista" class="lista-pedidos" style="display:none"></div>
       <div id="relegido"></div>
       <div class="paso"><span class="num">2</span> Horario <span class="pequeno">de este tramo de trabajo</span></div>
-      <div class="fila">
+      <div class="fila horas">
         <div><label>Hora de inicio</label><div style="display:flex;gap:6px"><input id="rinicio" type="time"><button class="btn claro" data-ahora="rinicio">Ahora</button></div></div>
         <div><label>Hora de fin</label><div style="display:flex;gap:6px"><input id="rfin" type="time"><button class="btn claro" data-ahora="rfin">Ahora</button></div></div>
         <div style="max-width:170px"><label>Pausas y comida (min)</label><input id="rpausa" type="number" min="0" value="0"></div>
@@ -754,7 +763,7 @@ async function iniciar() {
   YO = data.session.user;
   const r = await sb.rpc('mi_rol');
   ROL = r.data || 'ninguno';
-  $('quien').innerHTML = `${esc(YO.email)} <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  $('quien').innerHTML = `<span class="correo">${esc(YO.email)}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bsalir').onclick = async () => { await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await cargarBase();
