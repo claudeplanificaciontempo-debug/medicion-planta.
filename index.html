@@ -406,6 +406,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .rplan .pw.sinped{opacity:.6}
 .rplan .pw .info{flex:1;min-width:0}
 .rplan .pw .estado{font-size:12px}
+.uplan{color:var(--grafito);font-size:1.12em;font-weight:800}
 .fueraplan{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#FDF0DC;color:#8A5A12;margin-left:6px}
 .enplan{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#E3F0FD;color:#1D4F86;margin-left:6px}
 </style>
@@ -975,7 +976,7 @@ function filaPlan(pl, PID, hechoHoy, hechoSem) {
     const p = PID.get(pl.task_id);
     if (!p) return `<div class="pw sinped"><div class="info"><b>${esc(pl.estilo || 'W sin pedido')}</b><br><span class="pequeno">Esta W no está en pedidos. Sube las tareas para poder registrarla.</span></div></div>`;
     const k = p.task_id + '|' + pl.centro, h = hechoHoy.get(k), s = hechoSem.get(k) || 0;
-    const planTxt = pl.semana ? `plan de la semana ${fmt(pl.unidades)} u · llevan ${fmt(s)} u` : `plan ${fmt(pl.unidades)} u`;
+    const planTxt = pl.semana ? `plan de la semana <b class="uplan">${fmt(pl.unidades)} u</b> · llevan <b>${fmt(s)} u</b>` : `plan <b class="uplan">${fmt(pl.unidades)} u</b>`;
     return `<div class="pw${h ? ' hecha' : ''}">${imgFoto(p.foto_path)}<div class="info"><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente || '')}<br><span class="pequeno">${esc(p.categoria_padre || p.categoria || '')} · ${planTxt}</span><br><span class="estado ${h ? 'bueno' : 'pequeno'}">${h ? `Hoy: ${fmt(h)} u registradas` : 'Sin registro hoy'}</span></div><button class="btn ${h ? 'claro' : 'bronce'} chico" data-plan="${esc(p.task_id)}" data-cen="${esc(pl.centro)}">${h ? 'Registrar más' : 'Registrar'}</button></div>`;
 }
 function cerrarFormulario() { ELEGIDO = null; $('relegido').innerHTML = ''; $('rform').style.display = 'none'; $('rcalc').style.display = 'none'; $('rplan').style.display = ''; }
