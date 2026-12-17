@@ -438,6 +438,12 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .av{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E3E7ED;border-left:6px solid #D5DCE6;border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .av.bad{border-left-color:#C46A63}.av.warn{border-left-color:#D9B45A}.av.info{border-left-color:#5C8FC8}
 .av b{color:#12295A}.av>div{flex:1}
+#vfondo{position:fixed;inset:0;background:rgba(18,41,90,.38);z-index:65;display:none}
+.ventana{position:fixed !important;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--ancho,760px),94vw);max-height:88vh;overflow:auto;z-index:70;background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(18,41,90,.32);padding:16px 20px 20px !important;margin:0 !important;display:block !important;border:0 !important}
+.ventana > .vcerrar{position:sticky;top:0;float:right;z-index:2;margin:-4px -6px 0 10px;width:34px;height:34px;border-radius:50%;border:1px solid #C9D3E3;background:#fff;color:#12295A;font-size:16px;font-weight:700;cursor:pointer}
+.ventana > .vcerrar:hover{background:#EEF2F8}
+body.con-ventana{overflow:hidden}
+@media (max-width:700px){.ventana{top:auto;bottom:0;transform:translateX(-50%);width:100vw;max-height:90vh;border-radius:14px 14px 0 0}}
 #menu button .flecha{font-size:11px;opacity:.8;margin-left:2px}
 #submenu{position:fixed;z-index:60;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(18,41,90,.25);padding:6px;min-width:200px;display:flex;flex-direction:column;gap:2px}
 #submenu button{background:transparent;border:0;text-align:left;padding:10px 14px;border-radius:8px;font-size:14.5px;font-weight:600;color:#12295A;cursor:pointer}
@@ -1033,6 +1039,27 @@ function mostrarLogin() {
     if (error) msg('lmsg', 'error', 'No se pudo entrar: ' + esc(error.message)); else location.reload();
   };
 }
+// ======================= Ventanas encima =======================
+const VENTANAS = [];
+function abrirVentana(el, alCerrar, ancho) {
+  let f = document.getElementById('vfondo');
+  if (!f) { f = document.createElement('div'); f.id = 'vfondo'; f.onclick = () => cerrarVentana(); document.body.appendChild(f); }
+  const ya = VENTANAS.find(v => v.el === el);
+  if (ya) ya.alCerrar = alCerrar; else VENTANAS.push({ el, alCerrar });
+  el.classList.add('ventana'); if (ancho) el.style.setProperty('--ancho', ancho);
+  if (!el.querySelector(':scope > .vcerrar')) { const x = document.createElement('button'); x.className = 'vcerrar'; x.type = 'button'; x.textContent = '✕'; x.title = 'Cerrar'; x.onclick = () => cerrarVentana(el); el.prepend(x); }
+  f.style.display = 'block'; document.body.classList.add('con-ventana');
+}
+function cerrarVentana(el) {
+  const i = el ? VENTANAS.findIndex(v => v.el === el) : VENTANAS.length - 1; if (i < 0) return;
+  const [v] = VENTANAS.splice(i, 1);
+  v.el.classList.remove('ventana'); const x = v.el.querySelector(':scope > .vcerrar'); if (x) x.remove();
+  if (v.alCerrar) v.alCerrar();
+  if (!VENTANAS.length) { const f = document.getElementById('vfondo'); if (f) f.style.display = 'none'; document.body.classList.remove('con-ventana'); }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && VENTANAS.length) cerrarVentana(); });
+function ventanaGeneral() { let d = document.getElementById('vgen'); if (!d) { d = document.createElement('div'); d.id = 'vgen'; d.style.display = 'none'; document.body.appendChild(d); } return d; }
+
 const MENU = [
   ['mitrabajo'],
   ['Producción', ['tiempos', 'registro', 'pedidos', 'validar']],
@@ -1067,6 +1094,7 @@ function armarMenu() {
   ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0]);
 }
 function ir(id) {
+  while (VENTANAS.length) cerrarVentana();
   document.querySelectorAll('section').forEach(s => s.classList.toggle('activo', s.id === 's-' + id));
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id || (b.dataset.hijos || '').split(',').includes(id)));
   location.hash = id;
@@ -1518,7 +1546,7 @@ async function detallePedido(id) {
   <h3>Órdenes de trabajo en Odoo (${(ots || []).length})</h3>
   <div class="tabla" style="max-height:260px"><table><tr><th>Centro</th><th>Estado</th><th>Inicio</th><th>Fin</th><th class="n">Duración (min)</th><th class="n">Empleados</th><th class="n">Producción</th></tr>
   ${(ots || []).map(o => `<tr><td>${esc(o.centro)}</td><td>${esc(o.estado || (o.fecha_fin ? 'Terminado' : ''))}</td><td>${o.fecha_inicio ? new Date(o.fecha_inicio).toLocaleString('es-EC') : ''}</td><td>${o.fecha_fin ? new Date(o.fecha_fin).toLocaleString('es-EC') : ''}</td><td class="n">${fmt(o.duracion_real, 1)}</td><td class="n">${fmt(o.empleados)}</td><td class="n">${fmt(o.produccion_total)}</td></tr>`).join('')}</table></div>`;
-  d.scrollIntoView({ behavior: 'smooth' });
+  abrirVentana(d, () => { d.style.display = 'none'; d.innerHTML = ''; }, '900px');
   d.querySelectorAll('[data-ruta]').forEach(b => b.onclick = async () => { await sb.from('rutas').update({ anulado: b.dataset.anulado !== 'true' }).eq('id', b.dataset.ruta); detallePedido(id); });
   if ($('pagregar')) $('pagregar').onclick = async () => {
     const c = $('pnuevocentro').value; const orden = (CENTROS.find(x => x.nombre === c) || {}).orden || 100;
@@ -2411,7 +2439,7 @@ async function abrirRef(ref) {
   $('imsg').innerHTML = '';
   $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.toggle('sel', b.dataset.ref === ref));
   pintarRef();
-  $('iarmar').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  abrirVentana($('iarmar'), () => { $('iarmar').style.display = 'none'; $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.remove('sel')); }, '980px');
 }
 $('iabrir').onclick = () => abrirRef($('ibuscar').value);
 $('ibuscar').onkeydown = (e) => { if (e.key === 'Enter') abrirRef($('ibuscar').value); };
@@ -2889,7 +2917,7 @@ async function abrirCorte(task, quieto) {
   const pinta = () => {
     const tp = filas.reduce((s, x) => s + (x.pedido || 0), 0), tc = filas.reduce((s, x) => s + (Number(x.cortado) || 0), 0);
     const val = filas.length && filas.every(x => x.validado_en);
-    $('iceditor').innerHTML = `<div style="border-top:1px solid #E3E7ED;margin-top:14px;padding-top:12px">
+    $('iceditor').innerHTML = `<div>
       <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')}<br><span class="pequeno">Pedido ${fmt(p.cantidad)} u · ${esc(p.categoria || '')} · ${esc(p.color || '')}</span>${val ? '<br><span class="ch ok">Corte validado</span>' : ''}</div></div>
       <div class="tabla compacta" style="margin-top:10px"><table><tr><th>Talla</th><th class="n">Pedido</th><th class="n">Cortado</th><th></th></tr>${filas.map((x, i) => `<tr><td><b>${esc(x.talla)}</b></td><td class="n">${x.pedido != null ? fmt(x.pedido) : ''}</td><td class="n"><input type="number" min="0" data-ic="${i}" value="${x.cortado ?? ''}" style="max-width:110px;text-align:right"></td><td>${x.pedido == null ? `<button class="btn claro chico" data-icq="${i}">Quitar</button>` : ''}</td></tr>`).join('')}
       <tr><td><b>Total</b></td><td class="n"><b>${fmt(tp || p.cantidad)}</b></td><td class="n"><b id="ictot">${fmt(tc)}</b></td><td class="pequeno" id="icdif"></td></tr></table></div>
@@ -2902,7 +2930,8 @@ async function abrirCorte(task, quieto) {
     document.querySelectorAll('[data-icq]').forEach(b => b.onclick = async () => { const x = filas[+b.dataset.icq]; if (x.creado !== false) await sb.from('pedido_tallas').delete().eq('task_id', task).eq('talla', x.talla); filas.splice(+b.dataset.icq, 1); pinta(); });
     document.querySelectorAll('[data-ict]').forEach(b => b.onclick = () => { filas.push({ task_id: task, talla: b.dataset.ict, orden: filas.length, pedido: null, cortado: null, creado: false }); pinta(); });
     $('icagregar').onclick = () => { const t = $('ictalla').value.trim().toUpperCase(); if (!t || filas.some(x => x.talla === t)) return; filas.push({ task_id: task, talla: t, orden: filas.length, pedido: null, cortado: null, creado: false }); pinta(); };
-    $('iccerrar').onclick = () => { ICW = null; $('iceditor').innerHTML = ''; };
+    abrirVentana($('iceditor'), () => { ICW = null; $('iceditor').innerHTML = ''; }, '620px');
+    $('iccerrar').onclick = () => cerrarVentana($('iceditor'));
     const guardar = async (validar) => {
       if (!filas.length) return msg('icmsg', 'error', 'Agrega las tallas.');
       if (validar && filas.some(x => x.cortado == null)) return msg('icmsg', 'error', 'Pon lo cortado de cada talla (0 si no se cortó) antes de validar.');
@@ -2911,12 +2940,11 @@ async function abrirCorte(task, quieto) {
       if (error) return msg('icmsg', 'error', 'No se guardó: ' + esc(error.message));
       const sv = $('icsam') ? parseFloat($('icsam').value) : NaN;
       if (sv > 0) { const { error: e2 } = await sb.from('sam').upsert({ estilo: p.estilo, centro: 'CONFECCION', sam: sv, actualizado: new Date().toISOString(), por: YO.id }); if (!e2) SAM[p.estilo + '|CONFECCION'] = sv; }
-      aviso(validar ? 'Corte validado.' : 'Guardado.'); pintarCortes(); refrescarAvisos();
+      aviso(validar ? 'Corte validado.' : 'Guardado.'); if (validar) cerrarVentana($('iceditor')); pintarCortes(); refrescarAvisos();
     };
     $('icvalidar').onclick = () => guardar(true); $('icguardar').onclick = () => guardar(false);
   };
   pinta();
-  if (!quieto) $('iceditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 // ---- Personas ----
 $('ipmod').onchange = pintarPersonas;
@@ -3061,20 +3089,20 @@ async function pintarEnProceso() {
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Desde aquí puedes ponerla en pausa, reanudarla y registrar las unidades por talla. Para finalizar el tiempo, entra a Registrar.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id);
     return `<div class="proc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas · llevan ${fmt(a.unidades || 0)} u</span><br><span class="estado-corre ${pa ? 'pausa' : 'corre'}" style="margin-top:6px">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
-      <div class="botonera">${pa ? `<button class="btn bronce" data-reanudar="${pa.id}">Reanudar</button>` : `<select data-motivo style="max-width:220px">${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn claro" data-pausar>Poner en pausa</button>`}<button class="btn" data-unid>Registrar unidades</button></div>
-      <div data-panel style="display:none"></div></div>`;
+      <div class="botonera">${pa ? `<button class="btn bronce" data-reanudar="${pa.id}">Reanudar</button>` : `<select data-motivo style="max-width:220px">${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn claro" data-pausar>Poner en pausa</button>`}<button class="btn" data-unid>Registrar unidades</button></div></div>`;
   }).join('')}</div>`;
   caja.querySelectorAll('.proc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
     const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]');
     if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
     if (bP) bP.onclick = async () => { bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: d.querySelector('[data-motivo]').value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta.'); pintarEnProceso(); refrescarAvisos(); };
-    d.querySelector('[data-unid]').onclick = () => abrirUnidades(a, d.querySelector('[data-panel]'));
+    d.querySelector('[data-unid]').onclick = () => abrirUnidades(a, ventanaGeneral());
   });
 }
 async function abrirUnidades(a, panel) {
-  if (panel.style.display !== 'none') { panel.style.display = 'none'; return; }
+  const pe = PEDIDOS.find(y => y.task_id === a.task_id) || {};
   panel.style.display = ''; panel.innerHTML = '<p class="pequeno">Cargando tallas…</p>';
+  abrirVentana(panel, () => { panel.style.display = 'none'; panel.innerHTML = ''; }, '640px');
   const [{ data: pt }, { data: rt }, antes] = await Promise.all([
     sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', a.task_id).order('orden'),
     sb.from('registro_tallas').select('talla,unidades').eq('registro_id', a.id),
@@ -3083,9 +3111,10 @@ async function abrirUnidades(a, panel) {
   const ptl = pt || [], tallas = ptl.length ? ptl.map(t => t.talla) : ['Total'];
   const ahora = (t) => ((rt || []).find(x => x.talla === t) || {}).unidades || 0;
   const ant = (t) => t === 'Total' ? (antes._total || 0) : (antes[t] || 0);
-  panel.innerHTML = `<p class="pequeno" style="margin-top:10px">Escribe cuántas llevan de cada talla en este tiempo y toca Guardar. ${ptl.length ? (ptl.some(t => t.validado_en) ? 'Debajo de cada talla salen las cortadas que validó el ingeniero.' : 'Debajo de cada talla sale lo pedido; el corte aún no está validado.') : 'Esta W no tiene tallas cargadas; registra el total.'}</p>
+  panel.innerHTML = `<h3 style="margin:0">Registrar unidades · W ${esc(pe.w || '')}</h3><div class="pequeno">Estilo ${esc(pe.estilo || '')} · ${esc(nombreCentro(a.centro || ''))}</div><p class="pequeno" style="margin-top:10px">Escribe cuántas llevan de cada talla en este tiempo y toca Guardar. ${ptl.length ? (ptl.some(t => t.validado_en) ? 'Debajo de cada talla salen las cortadas que validó el ingeniero.' : 'Debajo de cada talla sale lo pedido; el corte aún no está validado.') : 'Esta W no tiene tallas cargadas; registra el total.'}</p>
     <div class="tallas">${tallas.map(t => { const x = ptl.find(y => y.talla === t) || {}; const b = x.cortado != null ? 'cortadas ' + fmt(x.cortado) : x.pedido != null ? 'pedidas ' + fmt(x.pedido) : ''; return `<div class="t"><b>${esc(t)}</b><small>${b}${ant(t) ? ' · antes ' + fmt(ant(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${ahora(t) || ''}" placeholder="0"></div>`; }).join('')}</div>
     <div class="botonera"><button class="btn bronce" data-guardar>Guardar unidades</button><span class="pequeno" data-total style="align-self:center"></span></div>`;
+  abrirVentana(panel, () => { panel.style.display = 'none'; panel.innerHTML = ''; }, '640px');
   const ins = [...panel.querySelectorAll('input[data-talla]')];
   const sumar = () => { panel.querySelector('[data-total]').textContent = `Total de este tiempo: ${fmt(ins.reduce((s, i) => s + (parseInt(i.value) || 0), 0))} u`; };
   ins.forEach(i => i.oninput = sumar); sumar();
@@ -3097,7 +3126,7 @@ async function abrirUnidades(a, panel) {
     const total = filas.reduce((s, x) => s + x.unidades, 0);
     const { error: e2 } = await sb.from('registros').update({ unidades: total }).eq('id', a.id);
     if (e2) { b.disabled = false; return aviso('No se guardó el total: ' + esc(e2.message), true); }
-    aviso(`Unidades guardadas: ${fmt(total)} u.`); pintarEnProceso();
+    aviso(`Unidades guardadas: ${fmt(total)} u.`); cerrarVentana(panel); pintarEnProceso();
   };
 }
 async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await Promise.all([pintarEnProceso().catch(e => { $('mtproc').innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso.</div>'; }), refrescarAvisos()]); pintarAvisos(); }
