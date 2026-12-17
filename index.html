@@ -311,6 +311,10 @@ tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:1
 .hgrid .hc{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #E3E7ED;border-radius:8px;padding:5px 8px}
 .hgrid .hc b{font-size:13.5px;line-height:1.15}.hgrid .hc small{display:block;color:#6B7A90;font-size:11.5px;font-weight:400}
 .hgrid .hc.propio{border-color:#12295A;background:#F4F7FC}
+.hdias{margin-top:16px;padding-top:14px;border-top:1px solid #E3E7ED}
+.hsem{display:grid;grid-template-columns:92px 1fr 1fr auto;gap:5px 8px;align-items:center;margin-top:8px}.hsem b{font-size:13.5px}
+.hsem input[type=time]{height:30px;min-height:0;padding:2px 6px;font-size:13.5px}.hsem label,.hlibre label{font-size:12.5px;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.hfila{gap:8px;flex-wrap:wrap}.hfila input,.hfila select{height:32px;min-height:0}.hlibre{display:flex;align-items:flex-end;padding-bottom:6px}
 .hgrid input[type=time]{width:108px;height:30px;min-height:0;padding:2px 6px;font-size:13.5px}
 @media (max-width:800px){.hlay{grid-template-columns:1fr}.hgen{border-right:0;padding-right:0}}
 .aush{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
@@ -570,6 +574,24 @@ body.con-ventana{overflow:hidden}
       <div id="ihtabla" class="hgrid"></div>
       <div id="ihcmsg"></div>
       </div></div>
+      <div class="hlay hdias">
+        <div class="hgen">
+          <h3>Horario por día de la semana</h3>
+          <p class="pequeno">Úsalo cuando un día es distinto, por ejemplo el sábado. Vacío = ese día usa el horario de arriba.</p>
+          <label>Para</label><select id="ihdcen"></select>
+          <div id="ihdtabla" class="hsem"></div>
+          <div style="margin-top:8px"><button class="btn" id="ihdguardar">Guardar semana</button></div>
+          <div id="ihdmsg"></div>
+        </div>
+        <div class="hcen">
+          <h3>Fechas especiales</h3>
+          <p class="pequeno">Un día suelto que cambia: feriado, sábado extra, salida temprano. Manda sobre todo lo demás ese día.</p>
+          <div class="fila hfila"><div><label>Fecha</label><input id="ifefecha" type="date"></div><div><label>Para</label><select id="ifecen"></select></div><div><label>Entrada</label><input id="ifeini" type="time"></div><div><label>Salida</label><input id="ifefin" type="time"></div><div class="hlibre"><label><input type="checkbox" id="ifelibre"> No se trabaja</label></div></div>
+          <div class="fila hfila"><div style="flex:3"><label>Nota</label><input id="ifenota" placeholder="Ej.: feriado de Navidad, inventario"></div><div style="flex:0"><label>&nbsp;</label><button class="btn" id="ifeagregar">Agregar</button></div></div>
+          <div id="ifemsg"></div>
+          <div class="tabla"><table id="ifetabla"></table></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -2553,10 +2575,21 @@ async function verUsuarios() {
 
 // ======================= Registrar en vivo (jefa de módulo) =======================
 let JORNADA = { ini: '07:50', fin: '16:20' }, MI_MODULO = null;
-const jornadaDe = (c) => { const x = (CENTROS || []).find(y => y.nombre === c) || {}; return { ini: x.hora_entrada || JORNADA.ini, fin: x.hora_salida || JORNADA.fin }; };
+let HDIAS = [];
+const DIAS_SEM = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const diaSemana = (f) => { const g = new Date(f + 'T12:00:00').getDay(); return g || 7; };
+// Prioridad: fecha del centro > fecha de planta > día del centro > día de planta > horario del centro > general.
+const jornadaDe = (c, f) => {
+  f = f || hoy(); const x = (CENTROS || []).find(y => y.nombre === c) || {}, d = diaSemana(f);
+  const r = HDIAS.find(h => h.fecha === f && h.centro === c) || HDIAS.find(h => h.fecha === f && !h.centro)
+    || HDIAS.find(h => h.dia === d && h.centro === c) || HDIAS.find(h => h.dia === d && !h.centro);
+  if (r) return r.libre ? { ini: x.hora_entrada || JORNADA.ini, fin: x.hora_entrada || JORNADA.ini, libre: true, nota: r.nota } : { ini: r.hora_entrada, fin: r.hora_salida, especial: !!r.fecha, nota: r.nota };
+  return { ini: x.hora_entrada || JORNADA.ini, fin: x.hora_salida || JORNADA.fin };
+};
 async function cargarJornada() {
-  const { data } = await sb.from('config').select('clave,valor');
+  const [{ data }, { data: hd }] = await Promise.all([sb.from('config').select('clave,valor'), sb.from('horario_dias').select('*')]);
   for (const c of data || []) { if (c.clave === 'jornada_inicio') JORNADA.ini = c.valor; if (c.clave === 'jornada_fin') JORNADA.fin = c.valor; }
+  HDIAS = hd || [];
 }
 const MOTIVOS_PAUSA = [
   { m: 'Almuerzo', t: 'pausa' }, { m: 'Pausa activa', t: 'pausa' },
@@ -2614,7 +2647,7 @@ $('tmod').onchange = () => { TJ.mod = $('tmod').value; TJ.editarAsis = false; tr
 async function pintarTiempos() {
   const mod = TJ.mod, f = hoy();
   $('tmodnombre').textContent = nombreCentro(mod);
-  $('tsub').textContent = `${Logica.nombrePeriodo(f, 'dia')} · horario ${jornadaDe(mod).ini} a ${jornadaDe(mod).fin}`;
+  $('tsub').textContent = `${Logica.nombrePeriodo(f, 'dia')} · ${jornadaDe(mod, f).libre ? 'día no laborable' : 'horario ' + jornadaDe(mod, f).ini + ' a ' + jornadaDe(mod, f).fin}${jornadaDe(mod, f).nota ? ' (' + jornadaDe(mod, f).nota + ')' : ''}`;
   const [pers, asis, aus, abiertos] = await Promise.all([
     sb.from('personas').select('id,nombre').eq('centro', mod).eq('activo', true).order('nombre'),
     sb.from('asistencia').select('persona_id,presente').eq('fecha', f).eq('centro', mod),
@@ -2685,7 +2718,7 @@ function pintarAsistencia() {
 }
 function pintarAlerta() {
   const a = TJ.abierto, partes = [];
-  if (a && (a.fecha < hoy() || ahoraMin() > aMin(jornadaDe(a.centro).fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + jornadaDe(a.centro).fin}.</b> Pon la hora real de fin y finalízalo.</div>`);
+  if (a && (a.fecha < hoy() || (!jornadaDe(a.centro, a.fecha).libre && ahoraMin() > aMin(jornadaDe(a.centro, a.fecha).fin)))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + jornadaDe(a.centro, a.fecha).fin}.</b> Pon la hora real de fin y finalízalo.</div>`);
   if (TJ.personas.length && !TJ.asis.length) partes.push('<div class="aviso">Falta marcar quién está hoy. Sin eso no se puede iniciar.</div>');
   $('talerta').innerHTML = partes.join('');
 }
@@ -2724,11 +2757,11 @@ function pintarCorriendo() {
       <div class="botonera"><button class="btn bronce grande" id="tfinalizar">Finalizar</button></div>
       <div id="tfinmsg"></div>
     </div>`;
-  $('tfin').value = a.fecha < hoy() ? jornadaDe(a.centro).fin : horaCorta();
+  $('tfin').value = a.fecha < hoy() ? jornadaDe(a.centro, a.fecha).fin : horaCorta();
   const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = `Total de este tiempo: ${fmt(n)} u`; };
   c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = sumar); sumar();
   const lleva = () => {
-    const fin = a.fecha < hoy() ? aMin(jornadaDe(a.centro).fin) : ahoraMin(), ini = aMin(a.hora_inicio);
+    const fin = a.fecha < hoy() ? aMin(jornadaDe(a.centro, a.fecha).fin) : ahoraMin(), ini = aMin(a.hora_inicio);
     const pz = minutosPausas(TJ.pausas, a.fecha, ini, a.fecha < hoy() ? fin : minutosDelDia(new Date().toISOString(), a.fecha));
     const el = $('tlleva'); if (el) el.textContent = `lleva ${durTexto(fin - ini - pz.pausa - pz.paro)} trabajando${pz.pausa + pz.paro ? ' y ' + durTexto(pz.pausa + pz.paro) + ' en pausas' : ''}`;
   };
@@ -2889,7 +2922,7 @@ async function verIngenieros() {
   if (ITAB === 'corte') return pintarCortes();
   if (ITAB === 'pers') return pintarPersonas();
   if (ITAB === 'fplan') return pintarFueraPlan();
-  if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario general.'); pintarHorarioCentros(); }
+  if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario general.'); pintarHorarioCentros(); pintarHorarioDias(); }
 }
 async function pintarFueraPlan() {
   const ver = $('ifpver').value, mod = $('ifpmod').value;
@@ -2953,7 +2986,7 @@ async function pintarAusentismo() {
     }).join('')}</table></div>`;
   caja.querySelectorAll('[data-sale]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.sale, faltó = (asis || []).length && !pres.has(id);
-    const fila = { fecha: f, centro: mod, persona_id: id, sale: faltó ? jornadaDe(mod).ini : $('ias' + id).value, motivo: $('iam' + id).value, nota: faltó ? 'No vino' : null, por: YO.id };
+    const fila = { fecha: f, centro: mod, persona_id: id, sale: faltó ? jornadaDe(mod, f).ini : $('ias' + id).value, motivo: $('iam' + id).value, nota: faltó ? 'No vino' : null, por: YO.id };
     if (!fila.sale) return aviso('Pon la hora de salida.', true);
     const { error } = await sb.from('ausencias').insert(fila);
     if (error) return aviso('No se guardó: ' + esc(error.message), true);
@@ -2966,7 +2999,7 @@ async function pintarAusentismo() {
     aviso('Retorno anotado.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
   });
   $('iatabla').innerHTML = '<tr><th>Módulo</th><th>Persona</th><th>Salió</th><th>Volvió</th><th>Motivo</th><th class="n">Minutos</th><th></th></tr>' + ((todas || []).length ? todas.map(a => {
-    const jf = aMin(jornadaDe(a.centro).fin), fin = a.vuelve ? aMin(a.vuelve) : (f === hoy() ? Math.min(ahoraMin(), jf) : jf);
+    const jf = aMin(jornadaDe(a.centro, a.fecha).fin), fin = a.vuelve ? aMin(a.vuelve) : (f === hoy() ? Math.min(ahoraMin(), jf) : jf);
     return `<tr><td>${esc(nombreCentro(a.centro))}</td><td>${esc(nom.get(a.persona_id) || '')}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : '<span class="malo">no ha vuelto</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${a.nota === 'No vino' ? '' : fmt(Math.max(0, fin - aMin(a.sale)))}</td><td><button class="btn claro chico" data-borra="${a.id}">Quitar</button></td></tr>`;
   }).join('') : '<tr><td colspan="7">Nadie ha salido este día.</td></tr>');
   $('iatabla').querySelectorAll('[data-borra]').forEach(b => b.onclick = async () => {
@@ -3046,7 +3079,7 @@ async function abrirCorte(task, quieto) {
 // ---- Historial de ausentismo ----
 let HISTAUS = [];
 function minutosAusencia(a) {
-  const j = jornadaDe(a.centro);
+  const j = jornadaDe(a.centro, a.fecha);
   if (a.nota === 'No vino') return aMin(j.fin) - aMin(j.ini);
   const jf = aMin(j.fin), fin = a.vuelve ? aMin(a.vuelve) : (a.fecha === hoy() ? Math.min(ahoraMin(), jf) : jf);
   return Math.max(0, fin - aMin(a.sale));
@@ -3107,14 +3140,64 @@ function pintarHorarioCentros() {
   for (const c of lista) {
     const ar = areaDe(c.nombre);
     if (ar !== area) { area = ar; h += `<div class="harea">${esc(ar)}</div>`; }
-    const j = jornadaDe(c.nombre), propio = c.hora_entrada || c.hora_salida;
-    h += `<div class="hc${propio ? ' propio' : ''}" data-c="${esc(c.nombre)}"><div><b>${esc(nombreCentro(c.nombre))}</b><small>${propio ? `${j.ini} a ${j.fin}` : 'General'}</small></div><input type="time" data-h="ini" title="Entrada" value="${esc(c.hora_entrada || '')}"><input type="time" data-h="fin" title="Salida" value="${esc(c.hora_salida || '')}"></div>`;
+    const propio = c.hora_entrada || c.hora_salida, bi = c.hora_entrada || JORNADA.ini, bf = c.hora_salida || JORNADA.fin, jh = jornadaDe(c.nombre);
+    const hoyTxt = jh.libre ? ' · hoy no se trabaja' : (jh.ini !== bi || jh.fin !== bf) ? ` · hoy ${jh.ini} a ${jh.fin}` : '';
+    h += `<div class="hc${propio ? ' propio' : ''}" data-c="${esc(c.nombre)}"><div><b>${esc(nombreCentro(c.nombre))}</b><small>${propio ? `${bi} a ${bf}` : 'General'}${hoyTxt}</small></div><input type="time" data-h="ini" title="Entrada" value="${esc(c.hora_entrada || '')}"><input type="time" data-h="fin" title="Salida" value="${esc(c.hora_salida || '')}"></div>`;
   }
   $('ihtabla').innerHTML = h;
   const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
   $('ihtabla').querySelectorAll('input').forEach(i => i.disabled = !puede);
   $('ihcguardar').disabled = !puede;
 }
+function opcionesHorario() { return '<option value="">Toda la planta</option>' + (CENTROS || []).filter(c => c.activo !== false).sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || ordenCentro(a.nombre) - ordenCentro(b.nombre)).map(c => `<option value="${esc(c.nombre)}">${esc(nombreCentro(c.nombre))}</option>`).join(''); }
+function pintarHorarioDias() {
+  const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
+  for (const id of ['ihdcen', 'ifecen']) { const v = $(id).value; $(id).innerHTML = opcionesHorario(); $(id).value = v || ''; }
+  const cen = $('ihdcen').value || null;
+  $('ihdtabla').innerHTML = '<span class="pequeno">Día</span><span class="pequeno">Entrada</span><span class="pequeno">Salida</span><span></span>' + DIAS_SEM.map((n, i) => {
+    const r = HDIAS.find(h => h.dia === i + 1 && (h.centro || null) === cen) || {};
+    return `<b>${n}</b><input type="time" data-d="${i + 1}" data-h="ini" value="${esc(r.hora_entrada || '')}"><input type="time" data-d="${i + 1}" data-h="fin" value="${esc(r.hora_salida || '')}"><label><input type="checkbox" data-d="${i + 1}" data-h="libre"${r.libre ? ' checked' : ''}> No se trabaja</label>`;
+  }).join('');
+  $('ihdtabla').querySelectorAll('input').forEach(i => i.disabled = !puede); $('ihdguardar').disabled = !puede;
+  const desde = new Date(); desde.setDate(desde.getDate() - 7); const d0 = desde.toLocaleDateString('en-CA');
+  const fe = HDIAS.filter(h => h.fecha && h.fecha >= d0).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.centro || '').localeCompare(b.centro || ''));
+  $('ifetabla').innerHTML = fe.length ? '<tr><th>Fecha</th><th>Para</th><th>Horario</th><th>Nota</th><th></th></tr>' + fe.map(h => `<tr><td>${esc(Logica.nombrePeriodo(h.fecha, 'dia'))}</td><td>${h.centro ? esc(nombreCentro(h.centro)) : 'Toda la planta'}</td><td>${h.libre ? '<span class="ch nd">No se trabaja</span>' : esc(h.hora_entrada + ' a ' + h.hora_salida)}</td><td>${esc(h.nota || '')}</td><td>${puede ? `<button class="btn claro" data-borrar="${h.id}" title="Quitar">✕</button>` : ''}</td></tr>`).join('') : '<tr><td class="pequeno">No hay fechas especiales desde la semana pasada.</td></tr>';
+  $('ifetabla').querySelectorAll('[data-borrar]').forEach(b => b.onclick = async () => {
+    const { error } = await sb.from('horario_dias').delete().eq('id', b.dataset.borrar);
+    if (error) return msg('ifemsg', 'error', 'No se quitó: ' + esc(error.message));
+    HDIAS = HDIAS.filter(h => String(h.id) !== b.dataset.borrar); msg('ifemsg', 'ok', 'Fecha quitada.'); pintarHorarioDias(); pintarHorarioCentros(); refrescarAvisos();
+  });
+  $('ifeagregar').disabled = !puede;
+}
+$('ihdcen').onchange = pintarHorarioDias;
+$('ihdguardar').onclick = async () => {
+  const cen = $('ihdcen').value || null, borrar = [], poner = [];
+  for (let d = 1; d <= 7; d++) {
+    const q = k => $('ihdtabla').querySelector(`[data-d="${d}"][data-h="${k}"]`);
+    const ini = q('ini').value || null, fin = q('fin').value || null, libre = q('libre').checked;
+    const ya = HDIAS.find(h => h.dia === d && (h.centro || null) === cen);
+    if (!libre && !ini && !fin) { if (ya) borrar.push(ya.id); continue; }
+    if (!libre && (!ini || !fin || fin <= ini)) return msg('ihdmsg', 'error', `${DIAS_SEM[d - 1]}: pon entrada y salida, y la salida después de la entrada.`);
+    poner.push({ ya, fila: { centro: cen, dia: d, hora_entrada: libre ? null : ini, hora_salida: libre ? null : fin, libre } });
+  }
+  if (borrar.length) { const { error } = await sb.from('horario_dias').delete().in('id', borrar); if (error) return msg('ihdmsg', 'error', 'No se guardó: ' + esc(error.message)); }
+  for (const x of poner) {
+    const r = x.ya ? await sb.from('horario_dias').update(x.fila).eq('id', x.ya.id) : await sb.from('horario_dias').insert(x.fila);
+    if (r.error) return msg('ihdmsg', 'error', `${DIAS_SEM[x.fila.dia - 1]} no se guardó: ` + esc(r.error.message));
+  }
+  await cargarJornada(); msg('ihdmsg', 'ok', `Semana guardada para ${cen ? esc(nombreCentro(cen)) : 'toda la planta'}.`); pintarHorarioDias(); pintarHorarioCentros(); refrescarAvisos();
+};
+$('ifelibre').onchange = () => { $('ifeini').disabled = $('ifefin').disabled = $('ifelibre').checked; };
+$('ifeagregar').onclick = async () => {
+  const f = $('ifefecha').value, cen = $('ifecen').value || null, libre = $('ifelibre').checked, ini = $('ifeini').value, fin = $('ifefin').value, nota = $('ifenota').value.trim() || null;
+  if (!f) return msg('ifemsg', 'error', 'Escoge la fecha.');
+  if (!libre && (!ini || !fin || fin <= ini)) return msg('ifemsg', 'error', 'Pon entrada y salida, o marca que no se trabaja.');
+  const fila = { centro: cen, fecha: f, hora_entrada: libre ? null : ini, hora_salida: libre ? null : fin, libre, nota };
+  const ya = HDIAS.find(h => h.fecha === f && (h.centro || null) === cen);
+  const r = ya ? await sb.from('horario_dias').update(fila).eq('id', ya.id) : await sb.from('horario_dias').insert(fila);
+  if (r.error) return msg('ifemsg', 'error', 'No se guardó: ' + esc(r.error.message));
+  await cargarJornada(); $('ifenota').value = ''; msg('ifemsg', 'ok', `${ya ? 'Cambiada' : 'Agregada'} la fecha ${esc(Logica.nombrePeriodo(f, 'dia'))}.`); pintarHorarioDias(); pintarHorarioCentros(); refrescarAvisos();
+};
 $('ihcguardar').onclick = async () => {
   const cambios = [];
   for (const tr of $('ihtabla').querySelectorAll('[data-c]')) {
@@ -3152,11 +3235,11 @@ async function calcularAvisos() {
   for (const a of abiertos || []) {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
     if (a.fecha < f) lista.push({ n: 'bad', t: `${nombreCentro(a.centro)}: tiempo abierto desde el ${Logica.nombrePeriodo(a.fecha, 'dia')}`, d: `W ${p.w || ''}, empezó a las ${a.hora_inicio.slice(0, 5)}. Hay que ponerle la hora real de fin.`, ir: 'tiempos', mod: a.centro });
-    else if (ahora > aMin(jornadaDe(a.centro).fin)) lista.push({ n: 'bad', t: `${nombreCentro(a.centro)}: tiempo sin cerrar después de las ${jornadaDe(a.centro).fin}`, d: `W ${p.w || ''}, empezó a las ${a.hora_inicio.slice(0, 5)}.`, ir: 'tiempos', mod: a.centro });
+    else if (!jornadaDe(a.centro).libre && ahora > aMin(jornadaDe(a.centro).fin)) lista.push({ n: 'bad', t: `${nombreCentro(a.centro)}: tiempo sin cerrar después de las ${jornadaDe(a.centro).fin}`, d: `W ${p.w || ''}, empezó a las ${a.hora_inicio.slice(0, 5)}.`, ir: 'tiempos', mod: a.centro });
     const pa = (pz || []).find(x => x.registro_id === a.id);
     if (pa && a.fecha === f) { const m = ahora - minutosDelDia(pa.inicio, f); if (m > 45) lista.push({ n: 'warn', t: `${nombreCentro(a.centro)}: lleva ${durTexto(m)} en pausa`, d: `Pausa por ${pa.motivo} desde las ${horaDe(pa.inicio)}. Revisa si ya reanudaron.`, ir: 'tiempos', mod: a.centro }); }
   }
-  const tarde = (m) => { const j = jornadaDe(m); return ahora > aMin(j.ini) + 20 && ahora < aMin(j.fin); };
+  const tarde = (m) => { const j = jornadaDe(m); return !j.libre && ahora > aMin(j.ini) + 20 && ahora < aMin(j.fin); };
   const [{ data: pers }, { data: asis }] = await Promise.all([
     sb.from('personas').select('centro').eq('activo', true).in('centro', mods),
     sb.from('asistencia').select('centro').eq('fecha', f).in('centro', mods)
