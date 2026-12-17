@@ -3488,10 +3488,21 @@ async function pintarEnProceso() {
   const idsP = [...new Set((rp || []).map(x => x.persona_id))];
   const { data: np } = idsP.length ? await sb.from('personas').select('id,nombre').in('id', idsP) : { data: [] };
   const nombresDe = (a) => (rp || []).filter(x => x.registro_id === a.id).map(x => ((np || []).find(y => y.id === x.persona_id) || {}).nombre).filter(Boolean);
+  const tids = [...new Set(lista.map(a => a.task_id))];
+  const [{ data: rh }, { data: pt }] = await Promise.all([
+    sb.from('registros').select('task_id,unidades').in('task_id', tids).eq('anulado', false).in('centro', modulosActivos().map(x => x.nombre)),
+    sb.from('pedido_tallas').select('task_id,pedido').in('task_id', tids)
+  ]);
+  const faltanDe = (a) => {
+    const ped = (pt || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.pedido) || 0), 0) || Number((PEDIDOS.find(x => x.task_id === a.task_id) || {}).cantidad) || 0;
+    if (!ped) return null;
+    const hechas = (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
+    return { ped, falta: Math.max(0, ped - hechas) };
+  };
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin);
     return `<div class="enproc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
-      <div class="pdatos"><div><small>Tiempo trabajando</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Unidades que llevan</small><b>${fmt(a.unidades || 0)} u</b></div></div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
+      <div class="pdatos"><div><small>Tiempo trabajando</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Unidades que llevan</small><b>${fmt(a.unidades || 0)} u</b></div>${(() => { const f = faltanDe(a); return f ? `<div><small>Faltan del pedido</small><b>${fmt(f.falta)} u</b><small>de ${fmt(f.ped)}</small></div>` : ''; })()}</div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
       <span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
       <div class="botonera">${pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn verde" data-unid>Registrar unidades</button></div></div>`;
   }).join('')}</div>`;
