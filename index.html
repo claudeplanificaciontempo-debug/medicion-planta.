@@ -484,6 +484,7 @@ body.con-ventana{overflow:hidden}
 #submenu button.activo{background:#12295A;color:#fff}
 #menu button .cuenta{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#C46A63;color:#fff;font-size:12px;line-height:20px}
 
+.vcerrar.avisa{animation:avisax .5s 2}@keyframes avisax{50%{transform:scale(1.35);background:#FDE2C4}}
 </style>
 </head>
 <body>
@@ -1108,7 +1109,7 @@ function mostrarLogin() {
 const VENTANAS = [];
 function abrirVentana(el, alCerrar, ancho) {
   let f = document.getElementById('vfondo');
-  if (!f) { f = document.createElement('div'); f.id = 'vfondo'; f.onclick = () => cerrarVentana(); document.body.appendChild(f); }
+  if (!f) { f = document.createElement('div'); f.id = 'vfondo'; f.onclick = () => { const v = VENTANAS[VENTANAS.length - 1]; if (v) { const x = v.el.querySelector(':scope > .vcerrar'); if (x) { x.classList.remove('avisa'); void x.offsetWidth; x.classList.add('avisa'); } } }; document.body.appendChild(f); }
   const ya = VENTANAS.find(v => v.el === el);
   if (ya) ya.alCerrar = alCerrar; else VENTANAS.push({ el, alCerrar });
   el.classList.add('ventana'); if (ancho) el.style.setProperty('--ancho', ancho);
@@ -1122,7 +1123,7 @@ function cerrarVentana(el) {
   if (v.alCerrar) v.alCerrar();
   if (!VENTANAS.length) { const f = document.getElementById('vfondo'); if (f) f.style.display = 'none'; document.body.classList.remove('con-ventana'); }
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && VENTANAS.length) cerrarVentana(); });
+// las ventanas solo se cierran con la ✕ (o sus propios botones), no con clic afuera ni con Escape
 function ventanaGeneral() { let d = document.getElementById('vgen'); if (!d) { d = document.createElement('div'); d.id = 'vgen'; d.style.display = 'none'; document.body.appendChild(d); } return d; }
 
 const MENU = [
