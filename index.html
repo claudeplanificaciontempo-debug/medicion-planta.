@@ -451,6 +451,11 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .corbotones{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid #E3E7ED}.corbotones select{max-width:240px;height:42px}
 .btn.naranja{background:#F28C1B;color:#fff}.btn.azul{background:#1F5FD1;color:#fff}.btn.verde{background:#3F8A16;color:#fff}.corbotones #tcerrar{margin-left:auto}
 @media (max-width:800px){.cor2{grid-template-columns:1fr}.corbotones #tcerrar{margin-left:0}}
+.corchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.corchip{border:1px solid #E3E7ED;border-left:5px solid #3F8A16;background:#F6FAF3;border-radius:10px;padding:8px 12px;font-size:14px;color:#12295A;cursor:pointer;font-family:inherit}.corchip.pausa{border-left-color:#F28C1B;background:#FFF6EA}.corchip:hover{box-shadow:0 2px 6px rgba(16,24,40,.12)}
+.enproc{border:1px solid #E3E7ED;border-left:5px solid #1F5FD1;border-radius:12px;padding:12px 14px;margin-top:10px;background:#fff}
+.enproc .pcab{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.enproc .pinfo{flex:1;min-width:220px}.enproc .ew{font-size:20px;color:#12295A}
+.pdatos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pdatos>div{background:#F1F7FE;border-radius:10px;padding:6px 12px;min-width:120px}.pdatos small{display:block;font-size:12px;color:#5C6B80}.pdatos b{font-size:22px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
+.enproc .botonera{margin-top:6px}
 .tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
 .tallas .t{border:1px solid #E3E7ED;border-radius:12px;padding:8px;text-align:center}
 .tallas .t b{display:block;font-size:20px;color:#12295A}
@@ -516,7 +521,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta" id="tcorre" style="display:none"></div>
     <div class="tarjeta">
       <h3>Plan del módulo</h3>
-      <p class="pequeno">Primero marca quién está. Luego toca Iniciar en la W que van a coser.</p>
+      <p class="pequeno">Busca la W y toca Iniciar. Pueden correr varias W al mismo tiempo.</p>
       <label>Buscar W</label>
       <input id="tbuscar" placeholder="Ej.: WH/MO/29849, 29849, estilo o cliente">
       <p class="pequeno" id="tbuscartxt" style="display:none"></p>
@@ -1040,7 +1045,7 @@ let PEDIDOS = [], CENTROS = [], SAM = {}, FOTOS = {};
 let ELEGIDO = null;
 
 const PANTALLAS = {
-  tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'operativo', 'jefa'] },
+  tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
   mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'jefa'] },
   ingenieros: { nombre: 'Control de planta', roles: ['admin', 'supervisor', 'ingeniero'] },
   registro: { nombre: 'Registrar a mano', roles: ['admin', 'supervisor', 'operativo'] },
@@ -2638,7 +2643,8 @@ function minutosAusentismo(ausencias, presentes, iniMin, finMin) {
   }
   return Math.round(t);
 }
-let TJ = { mod: null, personas: [], asis: [], ausencias: [], abierto: null, pausas: [], rtallas: [], ptallas: [], hechoAntes: {}, editarAsis: false, reloj: null };
+let TJ = { mod: null, personas: [], asis: [], ausencias: [], abiertos: [], editarAsis: false, relojMT: null };
+let CR = null; // el tiempo abierto en la ventana grande: { a, pausas, rtallas, ptallas, hechoAntes, reloj }
 
 async function verTiempos() {
   const sel = $('tmod');
@@ -2667,18 +2673,9 @@ async function pintarTiempos() {
     sb.from('registros').select('*').eq('centro', mod).is('hora_fin', null).eq('anulado', false).order('creado')
   ]);
   TJ.personas = pers.data || []; TJ.asis = asis.data || []; TJ.ausencias = aus.data || [];
-  TJ.abierto = (abiertos.data || [])[0] || null;
-  if (TJ.abierto) {
-    const [pz, rt, pt] = await Promise.all([
-      sb.from('pausas').select('*').eq('registro_id', TJ.abierto.id).order('inicio'),
-      sb.from('registro_tallas').select('talla,unidades').eq('registro_id', TJ.abierto.id),
-      sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', TJ.abierto.task_id).order('orden')
-    ]);
-    TJ.pausas = pz.data || []; TJ.rtallas = rt.data || []; TJ.ptallas = pt.data || [];
-    TJ.hechoAntes = await hechoPorTalla(TJ.abierto.task_id, TJ.abierto.id);
-  }
-  pintarAsistencia(); pintarCorriendo(); pintarAlerta();
-  await Promise.all([pintarPlanModulo(), pintarHoyModulo()]);
+  TJ.abiertos = abiertos.data || [];
+  pintarAsistencia(); pintarAlerta();
+  await Promise.all([pintarCorriendoLista(), pintarPlanModulo(), pintarHoyModulo()]);
 }
 // lo hecho antes por talla en todos los módulos (sin contar el tiempo abierto)
 async function hechoPorTalla(task, sinId) {
@@ -2703,11 +2700,15 @@ function pintarAsistencia() {
     c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor', 'ingeniero'].includes(ROL) ? 'Cárgalas en Control de planta, en Personas por módulo.' : 'Las carga Planificación, un supervisor o un ingeniero, en Control de planta.'}</div>`;
     return;
   }
-  if (tomada && !TJ.editarAsis) {
+  if (ROL === 'jefa' && !tomada) {
+    c.innerHTML = `<h3 style="margin:0">¿Quién está hoy?</h3><p class="pequeno" style="margin:6px 0 0">Todavía no marcan la asistencia de hoy. La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo sí hace falta.</p>`;
+    return;
+  }
+  if (tomada && (!TJ.editarAsis || ROL === 'jefa')) {
     const pres = presentesHoy(), fuera = fueraAhora();
     const chips = TJ.personas.map(p => { const cl = !pres.has(p.id) ? 'no' : fuera.has(p.id) ? 'fuera' : 'si'; const a = TJ.ausencias.find(x => x.persona_id === p.id && !x.vuelve); return `<span class="pers-chip ${cl}" title="${cl === 'fuera' ? esc('Salió ' + a.sale.slice(0, 5) + ' · ' + a.motivo) : ''}">${esc(p.nombre)}${cl === 'fuera' ? ' · salió ' + a.sale.slice(0, 5) : ''}</span>`; }).join('');
-    c.innerHTML = `<div class="tcab"><h3 style="margin:0">Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</h3><button class="btn claro chico" id="tasiscambiar">Cambiar asistencia</button></div><div style="margin-top:8px">${chips}</div>`;
-    $('tasiscambiar').onclick = () => { TJ.editarAsis = true; pintarAsistencia(); };
+    c.innerHTML = `<div class="tcab"><h3 style="margin:0">Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</h3>${ROL === 'jefa' ? '<span class="pequeno">La marcan los ingenieros o supervisión</span>' : '<button class="btn claro chico" id="tasiscambiar">Cambiar asistencia</button>'}</div><div style="margin-top:8px">${chips}</div>`;
+    if ($('tasiscambiar')) $('tasiscambiar').onclick = () => { TJ.editarAsis = true; pintarAsistencia(); };
     return;
   }
   const pres = presentesHoy();
@@ -2729,39 +2730,88 @@ function pintarAsistencia() {
   };
 }
 function pintarAlerta() {
-  const a = TJ.abierto, partes = [];
-  if (a && (a.fecha < hoy() || (!jornadaDe(a.centro, a.fecha).libre && ahoraMin() > aMin(jornadaDe(a.centro, a.fecha).fin)))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + jornadaDe(a.centro, a.fecha).fin}.</b> Pon la hora real de fin y finalízalo.</div>`);
-  if (TJ.personas.length && !TJ.asis.length) partes.push('<div class="aviso">Falta marcar quién está hoy. Sin eso no se puede iniciar.</div>');
+  const partes = [];
+  for (const a of TJ.abiertos) {
+    const j = jornadaDe(a.centro, a.fecha);
+    if (a.fecha < hoy() || (!j.libre && ahoraMin() > aMin(j.fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + j.fin}.</b> Ábrelo y ciérralo con la hora real de fin. <button class="btn verde chico" data-abrir="${a.id}">Cerrar ese tiempo</button></div>`);
+  }
+  if (TJ.personas.length && !TJ.asis.length) partes.push(`<div class="aviso">${ROL === 'jefa' ? 'Todavía no marcan la asistencia de hoy. La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo sí hace falta.' : 'Falta marcar quién está hoy en este módulo. Se puede iniciar igual, pero para cerrar un tiempo hace falta.'}</div>`);
   $('talerta').innerHTML = partes.join('');
+  $('talerta').querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrirCorriendo(TJ.abiertos.find(x => String(x.id) === b.dataset.abrir)));
+}
+// lista corta de lo que corre en el módulo (en Registrar); lo grande se abre en una ventana
+async function pintarCorriendoLista() {
+  const c = $('tcorre'), l = TJ.abiertos;
+  if (!l.length) { c.style.display = 'none'; c.innerHTML = ''; return; }
+  const { data: pz } = await sb.from('pausas').select('registro_id,motivo').in('registro_id', l.map(a => a.id)).is('fin', null);
+  c.style.display = '';
+  c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora en el módulo (${l.length})</h3>${PANTALLAS.mitrabajo.roles.includes(ROL) ? '<button class="btn claro chico" id="tirmt">Ver en Mi trabajo</button>' : ''}</div>
+    <div class="corchips">${l.map(a => { const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id); return `<button class="corchip ${pa ? 'pausa' : 'corre'}" data-abrir="${a.id}"><b>${esc(p.w || '')}</b> · ${pa ? 'en pausa' : 'trabajando'} · desde las ${a.hora_inicio.slice(0, 5)}</button>`; }).join('')}</div>
+    <p class="pequeno" style="margin:6px 0 0">Toca una para pausar, registrar las unidades por talla o cerrar el tiempo.</p>`;
+  c.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrirCorriendo(l.find(x => String(x.id) === b.dataset.abrir)));
+  if ($('tirmt')) $('tirmt').onclick = () => ir('mitrabajo');
+}
+const hms = (seg) => { seg = Math.max(0, Math.floor(seg)); return `${Math.floor(seg / 3600)}:${String(Math.floor(seg / 60) % 60).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; };
+// segundos trabajando y en pausa de un tiempo abierto; un tiempo de otro día se corta al fin de su jornada
+function segundosTiempo(a, pausas) {
+  const t0 = Date.parse(a.fecha + 'T' + a.hora_inicio.slice(0, 5) + ':00-05:00');
+  const tope = a.fecha < hoy() ? Date.parse(a.fecha + 'T' + jornadaDe(a.centro, a.fecha).fin + ':00-05:00') : null;
+  const ahoraMs = tope || Date.now(), abiertaP = (pausas || []).find(x => !x.fin);
+  const enPausa = (pausas || []).reduce((s2, x) => s2 + Math.max(0, Math.min(x.fin ? Date.parse(x.fin) : ahoraMs, ahoraMs) - Math.max(Date.parse(x.inicio), t0)), 0);
+  return { trab: (ahoraMs - t0 - enPausa) / 1000, pausa: (abiertaP ? ahoraMs - Date.parse(abiertaP.inicio) : enPausa) / 1000, vivo: !tope };
+}
+function ventanaCorre() { let d = document.getElementById('vcorre'); if (!d) { d = document.createElement('div'); d.id = 'vcorre'; d.style.display = 'none'; document.body.appendChild(d); } return d; }
+const alCerrarCorre = () => { if (CR && CR.reloj) clearInterval(CR.reloj); CR = null; const v = ventanaCorre(); v.style.display = 'none'; v.innerHTML = ''; };
+async function abrirCorriendo(a) {
+  if (!a) return;
+  const v = ventanaCorre(); v.style.display = ''; v.innerHTML = '<p class="pequeno">Cargando…</p>';
+  abrirVentana(v, alCerrarCorre, '1100px');
+  await cargarCorriendo(a.id);
+}
+async function cargarCorriendo(id) {
+  const { data: a } = await sb.from('registros').select('*').eq('id', id).single();
+  if (!a || a.hora_fin || a.anulado) { aviso('Ese tiempo ya está cerrado.'); cerrarVentana(ventanaCorre()); refrescarListas(); return; }
+  const [pz, rt, pt, antes] = await Promise.all([
+    sb.from('pausas').select('*').eq('registro_id', a.id).order('inicio'),
+    sb.from('registro_tallas').select('talla,unidades').eq('registro_id', a.id),
+    sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', a.task_id).order('orden'),
+    hechoPorTalla(a.task_id, a.id)
+  ]);
+  if (CR && CR.reloj) clearInterval(CR.reloj);
+  CR = { a, pausas: pz.data || [], rtallas: rt.data || [], ptallas: pt.data || [], hechoAntes: antes, reloj: null };
+  pintarCorriendo();
+}
+function refrescarListas() {
+  if ($('s-tiempos').classList.contains('activo')) pintarTiempos();
+  if ($('s-mitrabajo').classList.contains('activo')) pintarEnProceso();
+  refrescarAvisos();
 }
 function pintarCorriendo() {
-  const c = $('tcorre'), a = TJ.abierto;
-  if (TJ.reloj) { clearInterval(TJ.reloj); TJ.reloj = null; }
-  if (!a) { c.style.display = 'none'; c.innerHTML = ''; return; }
-  c.style.display = '';
+  const c = ventanaCorre(), a = CR.a;
+  if (CR.reloj) { clearInterval(CR.reloj); CR.reloj = null; }
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
-  const abiertaP = TJ.pausas.find(x => !x.fin);
-  const tallas = TJ.ptallas.length ? TJ.ptallas.map(t => t.talla) : ['Total'];
-  const ahora = (t) => (TJ.rtallas.find(x => x.talla === t) || {}).unidades || 0;
-  const base = (t) => { const x = TJ.ptallas.find(y => y.talla === t) || {}; return x.cortado != null ? x.cortado : x.pedido; };
-  const antes = (t) => t === 'Total' ? (TJ.hechoAntes._total || 0) : (TJ.hechoAntes[t] || 0);
+  const abiertaP = CR.pausas.find(x => !x.fin);
+  const tallas = CR.ptallas.length ? CR.ptallas.map(t => t.talla) : ['Total'];
+  const ahora = (t) => (CR.rtallas.find(x => x.talla === t) || {}).unidades || 0;
+  const base = (t) => { const x = CR.ptallas.find(y => y.talla === t) || {}; return x.cortado != null ? x.cortado : x.pedido; };
+  const antes = (t) => t === 'Total' ? (CR.hechoAntes._total || 0) : (CR.hechoAntes[t] || 0);
   const g = grupoDe(a.centro), sam = SAM[p.estilo + '|' + g];
-  const baseTxt = (t) => { const b = base(t); if (b == null) return ''; return ((TJ.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' : 'pedidas ') + fmt(b); };
-  c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora</h3><span class="estado-corre ${abiertaP ? 'pausa' : 'corre'}">${abiertaP ? 'En pausa: ' + esc(abiertaP.motivo) : 'Trabajando'}</span></div>
+  const baseTxt = (t) => { const b = base(t); if (b == null) return ''; return ((CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' : 'pedidas ') + fmt(b); };
+  c.innerHTML = `<div class="tcab"><h3 style="margin:0">W ${esc(p.w || '')}${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}</h3><span class="estado-corre ${abiertaP ? 'pausa' : 'corre'}">${abiertaP ? 'En pausa: ' + esc(abiertaP.motivo) : 'Trabajando'}</span></div>
     <div class="cor2">
       <div class="corinfo">
         <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
           <b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b><br><span class="pequeno">${esc(p.cliente || '')}</span><br>
           <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
-          Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas
+          Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con <b>${fmt(a.personas, 0)}</b> personas
         </div></div>
         <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div></div>
-        ${TJ.pausas.length ? `<p class="pequeno">Pausas: ${TJ.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
+        ${CR.pausas.length ? `<p class="pequeno">Pausas: ${CR.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
       </div>
       <div class="cortallas">
         <h3 style="margin-top:0">Unidades por talla</h3>
-        <p class="pequeno">${TJ.ptallas.length ? (TJ.ptallas.some(t => t.validado_en) ? 'Al lado sale lo cortado que validó el ingeniero.' : 'El corte no está validado todavía; al lado sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'} Son obligatorias para cerrar: pon 0 en la talla que no hicieron.</p>
-        <div class="tlista">${tallas.map(t => `<label class="tfila"><b>${esc(t)}</b><small>${baseTxt(t)}${antes(t) ? ' · antes ' + fmt(antes(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${TJ.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`).join('')}
+        <p class="pequeno">${CR.ptallas.length ? (CR.ptallas.some(t => t.validado_en) ? 'Al lado sale lo cortado que validó el ingeniero.' : 'El corte no está validado todavía; al lado sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'} Son obligatorias para cerrar: pon 0 en la talla que no hicieron.</p>
+        <div class="tlista">${tallas.map(t => `<label class="tfila"><b>${esc(t)}</b><small>${baseTxt(t)}${antes(t) ? ' · antes ' + fmt(antes(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`).join('')}
           <div class="tfila ttot"><b>Total</b><small></small><span id="ttotal">0</span></div></div>
         <button class="btn claro" id="tavance">Guardar avance</button>
       </div>
@@ -2771,24 +2821,18 @@ function pintarCorriendo() {
       : `<select id="tpmotivo"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja grande" id="tpausar">❚❚ Pausar</button>`}
       <button class="btn verde grande" id="tcerrar">■ Cerrar este tiempo</button>
     </div>`;
+  abrirVentana(c, alCerrarCorre, '1100px');
   const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = fmt(n) + ' u'; };
-  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = sumar); sumar();
-  const hms = (seg) => { seg = Math.max(0, Math.floor(seg)); return `${Math.floor(seg / 3600)}:${String(Math.floor(seg / 60) % 60).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; };
-  const t0 = Date.parse(a.fecha + 'T' + a.hora_inicio.slice(0, 5) + ':00-05:00');
-  const tope = a.fecha < hoy() ? Date.parse(a.fecha + 'T' + jornadaDe(a.centro, a.fecha).fin + ':00-05:00') : null;
+  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta'); sumar(); }); sumar();
   const tic = () => {
-    const ahoraMs = tope || Date.now();
-    const enPausa = TJ.pausas.reduce((s2, x) => s2 + Math.max(0, Math.min(x.fin ? Date.parse(x.fin) : ahoraMs, ahoraMs) - Math.max(Date.parse(x.inicio), t0)), 0);
-    const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1) return false;
-    a1.textContent = hms((ahoraMs - t0 - enPausa) / 1000);
-    a2.textContent = hms((abiertaP ? ahoraMs - Date.parse(abiertaP.inicio) : enPausa) / 1000);
-    return true;
+    const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1 || !CR) return false;
+    const sg = segundosTiempo(a, CR.pausas); a1.textContent = hms(sg.trab); a2.textContent = hms(sg.pausa); return sg.vivo;
   };
-  tic(); if (!tope) TJ.reloj = setInterval(() => { if (!tic()) { clearInterval(TJ.reloj); TJ.reloj = null; } }, 1000);
+  if (tic()) CR.reloj = setInterval(() => { if (!tic() && CR) { clearInterval(CR.reloj); CR.reloj = null; } }, 1000);
   if (abiertaP) $('treanudar').onclick = async () => {
     const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id);
     if (error) return aviso('No se guardó: ' + esc(error.message), true);
-    aviso('Trabajo reanudado.'); pintarTiempos();
+    aviso('Trabajo reanudado.'); await cargarCorriendo(a.id); refrescarListas();
   };
   else {
     $('tpausar').onclick = async () => {
@@ -2796,15 +2840,15 @@ function pintarCorriendo() {
       if (!mot) { $('tpmotivo').classList.add('falta'); $('tpmotivo').focus(); return aviso('Escoge el motivo de la pausa.', true); }
       const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: mot });
       if (error) return aviso('No se guardó: ' + esc(error.message), true);
-      aviso('Pausa puesta: ' + esc(mot) + '.'); pintarTiempos();
+      aviso('Pausa puesta: ' + esc(mot) + '.'); await cargarCorriendo(a.id); refrescarListas();
     };
     $('tpmotivo').onchange = () => $('tpmotivo').classList.remove('falta');
   }
-  $('tavance').onclick = () => guardarTallas(true);
+  $('tavance').onclick = async () => { if (await guardarTallas(true) != null) refrescarListas(); };
   $('tcerrar').onclick = () => abrirCierre();
 }
 function abrirCierre() {
-  const a = TJ.abierto, ins = [...$('tcorre').querySelectorAll('input[data-talla]')];
+  const a = CR.a, ins = [...ventanaCorre().querySelectorAll('input[data-talla]')];
   const vacias = ins.filter(i => i.value === '');
   ins.forEach(i => i.classList.toggle('falta', i.value === ''));
   if (vacias.length) { vacias[0].focus(); return aviso(`Falta poner las unidades de ${vacias.length === 1 ? 'la talla ' + esc(vacias[0].dataset.talla) : vacias.length + ' tallas'}. Pon 0 si no hicieron.`, true); }
@@ -2815,7 +2859,7 @@ function abrirCierre() {
     <p>${ins.map(i => `${esc(i.dataset.talla)}: <b>${fmt(parseInt(i.value) || 0)}</b>`).join(' · ')} · total <b>${fmt(total)} u</b></p>
     <div class="fila"><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div></div>
     <label class="check"><input type="checkbox" id="ttermino"><span>Ya terminaron esta W en el módulo<small>Déjalo sin marcar si siguen con la misma W después, por ejemplo mañana.</small></span></label>
-    ${TJ.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo en este tiempo<small>Si hubo almuerzo o un paro, cancela y ponlo con el botón Pausar.</small></span></label>'}
+    ${CR.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo en este tiempo<small>Si hubo almuerzo o un paro, cancela y ponlo con el botón Pausar.</small></span></label>'}
     <label>Notas (opcional)</label><input id="tnotas">
     <div class="botonera"><button class="btn verde grande" id="tfinalizar">Cerrar tiempo</button><button class="btn claro" id="tcancelar">Cancelar</button></div>
     <div id="tfinmsg"></div>`;
@@ -2826,61 +2870,78 @@ function abrirCierre() {
 }
 const horaDe = (iso) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(11, 16);
 async function guardarTallas(avisar) {
-  const a = TJ.abierto, filas = [...$('tcorre').querySelectorAll('input[data-talla]')].map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
+  const a = CR.a, filas = [...ventanaCorre().querySelectorAll('input[data-talla]')].map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
   const { error } = await sb.from('registro_tallas').upsert(filas, { onConflict: 'registro_id,talla' });
   if (error) { aviso('No se guardó: ' + esc(error.message), true); return null; }
   const total = filas.reduce((s, x) => s + x.unidades, 0);
   await sb.from('registros').update({ unidades: total }).eq('id', a.id);
-  TJ.rtallas = filas;
+  CR.rtallas = filas;
   if (avisar) aviso(`Avance guardado: ${fmt(total)} u.`);
   return total;
 }
 async function finalizarTiempo() {
-  const a = TJ.abierto, fin = $('tfin').value;
+  const a = CR.a, fin = $('tfin').value;
   if (!fin) return msg('tfinmsg', 'error', 'Pon la hora de fin.');
   const ini = aMin(a.hora_inicio), finM = aMin(fin);
   if (finM <= ini) return msg('tfinmsg', 'error', `La hora de fin tiene que ser después de las ${a.hora_inicio.slice(0, 5)}.`);
   if (a.fecha === hoy() && finM > ahoraMin() + 1) return msg('tfinmsg', 'error', 'La hora de fin no puede ser más tarde que ahora.');
-  if (!TJ.pausas.length && !($('tsinpausa') && $('tsinpausa').checked)) return msg('tfinmsg', 'error', 'Pon las pausas y el almuerzo de este tiempo, o marca que no hubo pausas.');
+  if (!CR.pausas.length && !($('tsinpausa') && $('tsinpausa').checked)) return msg('tfinmsg', 'error', 'Pon las pausas y el almuerzo de este tiempo, o marca que no hubo pausas.');
   $('tfinalizar').disabled = true;
   try {
+    const [{ data: asis }, { data: aus }, { data: otros }] = await Promise.all([
+      sb.from('asistencia').select('persona_id,presente').eq('fecha', a.fecha).eq('centro', a.centro),
+      sb.from('ausencias').select('persona_id,sale,vuelve').eq('fecha', a.fecha).eq('centro', a.centro),
+      sb.from('registros').select('id,hora_inicio,hora_fin').eq('fecha', a.fecha).eq('centro', a.centro).eq('anulado', false)
+    ]);
+    const pres = new Set((asis || []).filter(x => x.presente).map(x => x.persona_id));
+    if (!pres.size) return msg('tfinmsg', 'error', `Falta que marquen la asistencia del ${a.fecha === hoy() ? 'día' : esc(Logica.nombrePeriodo(a.fecha, 'dia'))} en este módulo. ${ROL === 'jefa' ? 'Pídeles a los ingenieros o a supervisión que la marquen' : 'Márcala en Registrar'} y vuelve a cerrar; sin eso no sale la eficiencia.`);
     const total = await guardarTallas(false); if (total == null) return;
     // cerrar la pausa que quedó abierta a la hora de fin
     const finIso = new Date(Date.parse(a.fecha + 'T' + fin + ':00-05:00')).toISOString();
-    const abiertaP = TJ.pausas.find(x => !x.fin);
+    const abiertaP = CR.pausas.find(x => !x.fin);
     if (abiertaP) { if (Date.parse(finIso) > Date.parse(abiertaP.inicio)) await sb.from('pausas').update({ fin: finIso }).eq('id', abiertaP.id); else await sb.from('pausas').update({ fin: new Date(Date.parse(abiertaP.inicio) + 60000).toISOString() }).eq('id', abiertaP.id); }
-    const [{ data: pz }, { data: asis }, { data: aus }] = await Promise.all([
-      sb.from('pausas').select('*').eq('registro_id', a.id),
-      sb.from('asistencia').select('persona_id,presente').eq('fecha', a.fecha).eq('centro', a.centro),
-      sb.from('ausencias').select('persona_id,sale,vuelve').eq('fecha', a.fecha).eq('centro', a.centro)
-    ]);
+    const { data: pz } = await sb.from('pausas').select('*').eq('registro_id', a.id);
     const m = minutosPausas(pz, a.fecha, ini, finM);
-    const pres = new Set((asis || []).filter(x => x.presente).map(x => x.persona_id));
-    const personas = pres.size || a.personas;
-    const ausent = Math.min(minutosAusentismo(aus, pres, ini, finM), Math.max(0, personas * (finM - ini - m.pausa) - m.paro));
+    // si otra W corrió al mismo tiempo en el módulo, el módulo se repartió: se queda con las personas que se pusieron al iniciar
+    const junto = (otros || []).some(o => o.id !== a.id && aMin(o.hora_inicio) < finM && (!o.hora_fin || aMin(o.hora_fin) > ini));
+    const personas = junto ? Math.max(1, Math.min(a.personas || pres.size, pres.size)) : pres.size;
+    let ausent = minutosAusentismo(aus, pres, ini, finM);
+    if (junto) ausent = Math.round(ausent * personas / pres.size);
+    ausent = Math.min(ausent, Math.max(0, personas * (finM - ini - m.pausa) - m.paro));
     if (finM - ini - m.pausa <= 0) return msg('tfinmsg', 'error', 'Las pausas ocupan todo el tiempo; revisa la hora de fin.');
     const cambio = { hora_fin: fin, minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: ausent, personas, unidades: total, termino: $('ttermino').checked, notas: $('tnotas').value.trim() || null };
     const { error } = await sb.from('registros').update(cambio).eq('id', a.id);
     if (error) return msg('tfinmsg', 'error', 'No se guardó: ' + esc(error.message));
     aviso(`Tiempo cerrado: ${fmt(total)} u de ${a.hora_inicio.slice(0, 5)} a ${fin}.`);
     const vg = $('vgen'); if (vg && vg.classList.contains('ventana')) cerrarVentana(vg);
-    pintarTiempos(); refrescarAvisos();
+    const vc = $('vcorre'); if (vc && vc.classList.contains('ventana')) cerrarVentana(vc);
+    refrescarListas();
   } finally { const b = $('tfinalizar'); if (b) b.disabled = false; }
 }
 async function iniciarTiempo(task, extra) {
-  if (TJ.abierto) return aviso('Primero finaliza el tiempo que está corriendo.', true);
-  if (!TJ.asis.length) return aviso('Primero marca quién está hoy.', true);
-  const pres = presentesHoy(), fuera = fueraAhora(); const n = [...pres].filter(x => !fuera.has(x)).length;
-  if (!n) return aviso('No hay nadie marcado como presente.', true);
+  if (TJ.abiertos.some(x => x.task_id === task)) return aviso('Esa W ya está corriendo en este módulo.', true);
+  const hayAsis = TJ.asis.length > 0, pres = presentesHoy(), fuera = fueraAhora();
+  const libres = hayAsis ? [...pres].filter(x => !fuera.has(x)).length : TJ.personas.length;
+  if (!libres) return aviso(hayAsis ? 'No hay nadie marcado como presente.' : 'Este módulo no tiene personas cargadas.', true);
+  let n = libres;
+  if (TJ.abiertos.length) {
+    const ocup = TJ.abiertos.reduce((s, x) => s + (x.personas || 0), 0), sug = Math.max(1, libres - ocup);
+    const r = prompt(`Ya hay ${TJ.abiertos.length === 1 ? 'otra W corriendo' : TJ.abiertos.length + ' W corriendo'} en el módulo. ¿Cuántas personas van a trabajar en esta W? (hay ${libres}${hayAsis ? ' presentes' : ' en el módulo'})`, String(sug));
+    if (r == null) return;
+    n = parseInt(r);
+    if (!(n >= 1) || n > libres) return aviso(`Pon un número de personas entre 1 y ${libres}.`, true);
+  }
   const { data: nuevo, error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id }).select('id').single();
   if (error) return aviso('No se inició: ' + esc(error.message), true);
+  const dondeVer = PANTALLAS.mitrabajo.roles.includes(ROL) ? ' La ves corriendo en Mi trabajo.' : '';
   const fueraPlan = !!TJ.planIds && !TJ.planIds.has(task);
   if (fueraPlan) {
     const p = PEDIDOS.find(y => y.task_id === task) || {};
     const { error: e2 } = await sb.from('fuera_plan').insert({ centro: TJ.mod, task_id: task, w: p.w || null, nueva: !!(extra && extra.nueva), nota: (extra && extra.nota) || null, registro_id: nuevo && nuevo.id });
-    aviso(e2 ? 'Tiempo iniciado. No pude avisar a los ingenieros: ' + esc(e2.message) : 'Tiempo iniciado. Les avisé a los ingenieros que esta W no estaba en tu plan.', !!e2);
-  } else aviso('Tiempo iniciado.'); $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
-  await pintarTiempos(); $('tcorre').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    aviso(e2 ? 'Tiempo iniciado. No pude avisar a los ingenieros: ' + esc(e2.message) : 'Tiempo iniciado. Les avisé a los ingenieros que esta W no estaba en tu plan.' + dondeVer, !!e2);
+  } else aviso('Tiempo iniciado.' + dondeVer);
+  $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
+  await pintarTiempos(); refrescarAvisos();
 }
 async function pintarPlanModulo() {
   const f = hoy(), mod = TJ.mod, lunes = Logica.inicioPeriodo(f, 'semana');
@@ -2900,13 +2961,12 @@ async function pintarPlanModulo() {
     sb.from('registros').select('task_id,unidades').in('task_id', ids).in('centro', modulosActivos().map(x => x.nombre)).eq('anulado', false)
   ]);
   await urlsFotos(ids.map(i => (PEDIDOS.find(p => p.task_id === i) || {}).foto_path));
-  const bloq = !!TJ.abierto || !TJ.asis.length;
   $('tplan').innerHTML = `<div class="tabla"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th class="n">Plan</th><th class="n">Hecho</th><th>Corte</th><th></th></tr>${filas.map(x => {
     const p = PEDIDOS.find(y => y.task_id === x.task_id) || {}, t = (pt || []).filter(y => y.task_id === x.task_id);
     const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
     const cort = t.reduce((s, y) => s + (y.cortado || 0), 0), val = t.length && t.every(y => y.validado_en);
-    const corriendo = TJ.abierto && TJ.abierto.task_id === x.task_id;
-    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
+    const corriendo = TJ.abiertos.some(y => y.task_id === x.task_id);
+    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul chico" data-ini="${esc(x.task_id)}">Iniciar</button>`}</td></tr>`;
   }).join('')}</table></div>`;
   $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => iniciarTiempo(b.dataset.ini));
   filtrarPlan();
@@ -2940,8 +3000,6 @@ function abrirNuevaW(texto) {
   $('nwNo').onclick = () => cerrarVentana(v);
   $('nwOk').onclick = async () => {
     const w = $('nwW').value.trim(); if (!w) return msg('nwMsg', 'error', 'Escribe la W.');
-    if (TJ.abierto) return msg('nwMsg', 'error', 'Primero finaliza el tiempo que está corriendo.');
-    if (!TJ.asis.length) return msg('nwMsg', 'error', 'Primero marca quién está hoy.');
     $('nwOk').disabled = true;
     const { data: task, error } = await sb.rpc('agregar_w_manual', { p_w: w, p_estilo: $('nwE').value.trim(), p_cantidad: parseInt($('nwC').value) || null, p_centro: TJ.mod });
     if (error) { $('nwOk').disabled = false; return msg('nwMsg', 'error', 'No se agregó: ' + esc(error.message)); }
@@ -3292,7 +3350,7 @@ async function calcularAvisos() {
   ]);
   const conPers = new Set((pers || []).map(x => x.centro)), conAsis = new Set((asis || []).map(x => x.centro));
   const sinAsis = mods.filter(m => conPers.has(m) && !conAsis.has(m) && tarde(m));
-  if (sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Falta marcar quién está hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: 'La jefa del módulo marca a las personas que vinieron antes de iniciar.', ir: 'tiempos', mod: sinAsis[0] });
+  if (sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Todavía no marcan la asistencia de hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: jefa ? 'La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo hace falta.' : 'Márcala en Registrar. Las jefas ya no la marcan, y sin ella no se puede cerrar ningún tiempo.', ir: 'tiempos', mod: sinAsis[0] });
   if (!jefa) {
     const sinPers = mods.filter(m => !conPers.has(m));
     if (sinPers.length) lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
@@ -3339,9 +3397,10 @@ function pintarAvisos() {
   });
 }
 // ---------- Mi trabajo: lo que está en proceso ----------
-const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor'].includes(ROL);
+const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero'].includes(ROL);
 async function pintarEnProceso() {
   const caja = $('mtproc');
+  if (TJ.relojMT) { clearInterval(TJ.relojMT); TJ.relojMT = null; }
   if (!PUEDE_PROC()) { caja.style.display = 'none'; caja.innerHTML = ''; return; }
   const mods = ROL === 'jefa' ? [MI_MODULO].filter(Boolean) : modulosActivos().map(x => x.nombre);
   caja.style.display = '';
@@ -3349,51 +3408,27 @@ async function pintarEnProceso() {
   const { data: abiertos, error } = await sb.from('registros').select('*').is('hora_fin', null).eq('anulado', false).in('centro', mods).order('creado');
   if (error) { caja.innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso: ' + esc(error.message) + '</div>'; return; }
   const lista = abiertos || [];
-  if (!lista.length) { caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${ROL === 'jefa' ? 'Tu módulo no tiene ninguna W corriendo. Para empezar una, ve a Registrar y toca Iniciar.' : 'Ningún módulo tiene una W corriendo ahora.'}</p></div>`; return; }
-  const { data: pz } = await sb.from('pausas').select('id,registro_id,inicio,motivo').in('registro_id', lista.map(a => a.id)).is('fin', null);
+  if (!lista.length) { caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${ROL === 'jefa' ? 'Tu módulo no tiene ninguna W corriendo. Para empezar una, ve a Registrar, busca la W y toca Iniciar.' : 'Ningún módulo tiene una W corriendo ahora.'}</p></div>`; return; }
+  const { data: pz } = await sb.from('pausas').select('id,registro_id,inicio,fin,motivo').in('registro_id', lista.map(a => a.id));
   await urlsFotos(lista.map(a => (PEDIDOS.find(p => p.task_id === a.task_id) || {}).foto_path)).catch(() => { });
-  caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Desde aquí puedes ponerla en pausa, reanudarla y registrar las unidades por talla. Para finalizar el tiempo, entra a Registrar.</p>${lista.map(a => {
-    const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id);
-    return `<div class="proc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas · llevan ${fmt(a.unidades || 0)} u</span><br><span class="estado-corre ${pa ? 'pausa' : 'corre'}" style="margin-top:6px">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
-      <div class="botonera">${pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn" data-unid>Registrar unidades</button></div></div>`;
+  const pausasDe = (a) => (pz || []).filter(x => x.registro_id === a.id);
+  caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
+    const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin);
+    return `<div class="enproc" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
+      <div class="pdatos"><div><small>Tiempo trabajando</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Unidades que llevan</small><b>${fmt(a.unidades || 0)} u</b></div></div>
+      <span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span></div></div>
+      <div class="botonera">${pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn verde" data-unid>Registrar unidades</button></div></div>`;
   }).join('')}</div>`;
-  caja.querySelectorAll('.proc').forEach(d => {
+  const tic = () => { let vivo = false, alguno = false; caja.querySelectorAll('.enproc').forEach(d => { const a = lista.find(x => String(x.id) === d.dataset.r), el = d.querySelector('[data-reloj]'); if (!a || !el) return; alguno = true; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); if (sg.vivo) vivo = true; }); return alguno && vivo; };
+  if (tic()) TJ.relojMT = setInterval(() => { if (!tic()) { clearInterval(TJ.relojMT); TJ.relojMT = null; } }, 1000);
+  caja.querySelectorAll('.enproc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
-    const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]');
+    const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]'), sm = d.querySelector('[data-motivo]');
     if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
-    if (bP) bP.onclick = async () => { const sm = d.querySelector('[data-motivo]'); if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: d.querySelector('[data-motivo]').value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta.'); pintarEnProceso(); refrescarAvisos(); };
-    d.querySelector('[data-unid]').onclick = () => abrirUnidades(a, ventanaGeneral());
+    if (sm) sm.onchange = () => sm.classList.remove('falta');
+    if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
+    d.querySelector('[data-unid]').onclick = () => abrirCorriendo(a);
   });
-}
-async function abrirUnidades(a, panel) {
-  const pe = PEDIDOS.find(y => y.task_id === a.task_id) || {};
-  panel.style.display = ''; panel.innerHTML = '<p class="pequeno">Cargando tallas…</p>';
-  abrirVentana(panel, () => { panel.style.display = 'none'; panel.innerHTML = ''; }, '640px');
-  const [{ data: pt }, { data: rt }, antes] = await Promise.all([
-    sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', a.task_id).order('orden'),
-    sb.from('registro_tallas').select('talla,unidades').eq('registro_id', a.id),
-    hechoPorTalla(a.task_id, a.id)
-  ]);
-  const ptl = pt || [], tallas = ptl.length ? ptl.map(t => t.talla) : ['Total'];
-  const ahora = (t) => ((rt || []).find(x => x.talla === t) || {}).unidades || 0;
-  const ant = (t) => t === 'Total' ? (antes._total || 0) : (antes[t] || 0);
-  panel.innerHTML = `<h3 style="margin:0">Registrar unidades · W ${esc(pe.w || '')}</h3><div class="pequeno">Estilo ${esc(pe.estilo || '')} · ${esc(nombreCentro(a.centro || ''))}</div><p class="pequeno" style="margin-top:10px">Escribe cuántas llevan de cada talla en este tiempo y toca Guardar. ${ptl.length ? (ptl.some(t => t.validado_en) ? 'Debajo de cada talla salen las cortadas que validó el ingeniero.' : 'Debajo de cada talla sale lo pedido; el corte aún no está validado.') : 'Esta W no tiene tallas cargadas; registra el total.'}</p>
-    <div class="tallas">${tallas.map(t => { const x = ptl.find(y => y.talla === t) || {}; const b = x.cortado != null ? 'cortadas ' + fmt(x.cortado) : x.pedido != null ? 'pedidas ' + fmt(x.pedido) : ''; return `<div class="t"><b>${esc(t)}</b><small>${b}${ant(t) ? ' · antes ' + fmt(ant(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${ahora(t) || ''}" placeholder="0"></div>`; }).join('')}</div>
-    <div class="botonera"><button class="btn bronce" data-guardar>Guardar unidades</button><span class="pequeno" data-total style="align-self:center"></span></div>`;
-  abrirVentana(panel, () => { panel.style.display = 'none'; panel.innerHTML = ''; }, '640px');
-  const ins = [...panel.querySelectorAll('input[data-talla]')];
-  const sumar = () => { panel.querySelector('[data-total]').textContent = `Total de este tiempo: ${fmt(ins.reduce((s, i) => s + (parseInt(i.value) || 0), 0))} u`; };
-  ins.forEach(i => i.oninput = sumar); sumar();
-  panel.querySelector('[data-guardar]').onclick = async (ev) => {
-    const b = ev.target; b.disabled = true;
-    const filas = ins.map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
-    const { error } = await sb.from('registro_tallas').upsert(filas, { onConflict: 'registro_id,talla' });
-    if (error) { b.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); }
-    const total = filas.reduce((s, x) => s + x.unidades, 0);
-    const { error: e2 } = await sb.from('registros').update({ unidades: total }).eq('id', a.id);
-    if (e2) { b.disabled = false; return aviso('No se guardó el total: ' + esc(e2.message), true); }
-    aviso(`Unidades guardadas: ${fmt(total)} u.`); cerrarVentana(panel); pintarEnProceso();
-  };
 }
 async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await Promise.all([pintarEnProceso().catch(e => { $('mtproc').innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso.</div>'; }), refrescarAvisos()]); pintarAvisos(); }
 $('mtactualizar').onclick = verMiTrabajo;
