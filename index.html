@@ -426,9 +426,8 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     <label>Contraseña o PIN</label><input id="lclave" type="password" autocomplete="current-password">
     <div style="margin-top:14px;display:flex;gap:8px">
       <button class="btn" id="bentrar">Entrar</button>
-      <button class="btn claro" id="bcrear">Crear mi cuenta</button>
     </div>
-    <p class="pequeno">Operarios: escriban su ID y su PIN de 6 números. Si es tu primera vez con correo, pon tu correo y una contraseña y pulsa Crear mi cuenta; la administradora te asigna el permiso.</p>
+    <p class="pequeno">Operarios: escriban su ID y su PIN de 6 números. Si aún no tienes usuario, pídeselo a la administradora.</p>
     <div id="lmsg"></div>
   </div>
   <div id="pendiente" class="tarjeta" style="display:none">
@@ -862,13 +861,6 @@ function mostrarLogin() {
   $('bentrar').onclick = async () => {
     const { error } = await sb.auth.signInWithPassword({ email: correoLogin($('lcorreo').value), password: $('lclave').value });
     if (error) msg('lmsg', 'error', 'No se pudo entrar: ' + esc(error.message)); else location.reload();
-  };
-  $('bcrear').onclick = async () => {
-    if (!$('lcorreo').value.includes('@')) return msg('lmsg', 'error', 'Los operarios no crean su cuenta: la administradora les da su ID y su PIN.');
-    const { data, error } = await sb.auth.signUp({ email: $('lcorreo').value.trim(), password: $('lclave').value, options: { emailRedirectTo: location.origin + location.pathname } });
-    if (error) msg('lmsg', 'error', 'No se pudo crear: ' + esc(error.message));
-    else if (data.session) location.reload();
-    else msg('lmsg', 'ok', 'Cuenta creada. Revisa tu correo y confirma con el enlace que te llega; luego entra aquí.');
   };
 }
 function armarMenu() {
