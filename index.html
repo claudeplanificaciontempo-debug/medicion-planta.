@@ -677,6 +677,12 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <input type="file" id="cmetas" accept=".csv">
       <div id="cmetas_msg"></div>
     </div>
+    <div class="tarjeta">
+      <h2>6. Tallas del pedido</h2>
+      <p class="pequeno">Exportación de Tarea con la orden de producción (W) y las líneas de la lista de pedido. De cada línea tomo solo la talla (XS, S, M…) y, si el archivo trae la columna de cantidad, cuánto se pidió de cada una. Solo se guardan las W que están en el archivo de tareas. No toca lo que ya se cortó o validó.</p>
+      <input type="file" id="ctallas" accept=".csv">
+      <div id="ctallas_msg"></div>
+    </div>
     <div class="tarjeta ancho">
       <h3>Últimas cargas</h3>
       <div class="tabla"><table id="ctabla"></table></div>
@@ -806,15 +812,15 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <div id="nmsg"></div>
     </div>
     <div class="tarjeta">
-      <h3>Crear operario con ID y PIN</h3>
-      <p class="pequeno">Para quien no tiene correo. Entra escribiendo su ID donde va el correo y su PIN donde va la contraseña. Queda con permiso de Operario.</p>
+      <h3>Crear usuario con ID y PIN</h3>
+      <p class="pequeno">Para operarios, jefas de módulo, ingenieros y supervisores. Entran escribiendo su ID donde va el correo y su PIN donde va la contraseña. El módulo solo se pide para la jefa.</p>
       <div class="fila">
         <div><label>ID</label><input id="oid" placeholder="Ej.: 1045 o jperez" autocomplete="off"></div>
         <div><label>Nombre</label><input id="onombre"></div>
         <div><label>PIN (6 números)</label><input id="opin" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-        <div><label>Permiso</label><select id="orol"><option value="operativo">Operario</option><option value="jefa">Jefa de módulo</option></select></div>
+        <div><label>Permiso</label><select id="orol"><option value="operativo">Operario</option><option value="jefa">Jefa de módulo</option><option value="ingeniero">Ingeniero</option><option value="supervisor">Supervisor</option></select></div>
         <div><label>Módulo (para la jefa)</label><select id="omod"></select></div>
-        <div style="align-self:end"><button class="btn" id="ocrear">Crear operario</button></div>
+        <div style="align-self:end"><button class="btn" id="ocrear">Crear usuario</button></div>
       </div>
       <div id="omsg"></div>
     </div>
@@ -951,17 +957,17 @@ let ELEGIDO = null;
 
 const PANTALLAS = {
   tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'operativo', 'jefa'] },
-  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'jefa'] },
-  ingenieros: { nombre: 'Ingenieros', roles: ['admin', 'supervisor'] },
+  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'jefa'] },
+  ingenieros: { nombre: 'Ingenieros', roles: ['admin', 'supervisor', 'ingeniero'] },
   registro: { nombre: 'Registrar a mano', roles: ['admin', 'supervisor', 'operativo'] },
-  pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
-  sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'operativo'] },
+  pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
+  sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
   cargar: { nombre: 'Cargar archivos', roles: ['admin', 'supervisor'] },
-  validar: { nombre: 'Validar Odoo', roles: ['admin', 'supervisor', 'operativo'] },
+  validar: { nombre: 'Validar Odoo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   centros: { nombre: 'Centros', roles: ['admin', 'supervisor'] },
-  reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
-  tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
+  reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
+  tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   ingenieria: { nombre: 'Ingeniería', roles: ['admin'] },
   usuarios: { nombre: 'Usuarios', roles: ['admin'] }
 };
@@ -990,7 +996,7 @@ async function iniciar() {
   try { const pf = await sb.from('perfiles').select('nombre,modulo').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
   $('quien').innerHTML = `<span class="minombre" title="${esc(nombreCuenta(YO.email))}">${esc(miNombre || nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
-  if (!['admin', 'supervisor', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
+  if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
   armarMenu();
   if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
@@ -999,7 +1005,7 @@ async function iniciar() {
 const DOMINIO_OPERARIO = '@operario.planta.local';
 const correoLogin = (v) => { v = v.trim(); return v.includes('@') ? v : v.toLowerCase() + DOMINIO_OPERARIO; };
 const nombreCuenta = (e) => String(e || '').endsWith(DOMINIO_OPERARIO) ? 'ID ' + e.slice(0, -DOMINIO_OPERARIO.length) : e;
-function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', operativo: 'Operario', jefa: 'Jefa de módulo', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
+function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', ingeniero: 'Ingeniero', operativo: 'Operario', jefa: 'Jefa de módulo', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
 function mostrarLogin() {
   $('login').style.display = 'block';
   $('bentrar').onclick = async () => {
@@ -1761,14 +1767,43 @@ $('cmetas').onchange = async (ev) => {
   } catch (e) { msg('cmetas_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargaron las metas', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
+$('ctallas').onchange = async (ev) => {
+  const f = ev.target.files[0]; if (!f) return; let carga;
+  try {
+    const { filas, cabecera } = await leerCSV(f);
+    const r = Logica.leerTallas(filas, cabecera);
+    if (!r.porW.size) throw new Error('no encontré las columnas de orden de producción y líneas de la lista de pedido.');
+    const porW = new Map(); PEDIDOS.forEach(p => { if (p.w) { if (!porW.has(p.w)) porW.set(p.w, []); porW.get(p.w).push(p.task_id); } });
+    const lista = [], sinTarea = [];
+    for (const [w, ts] of r.porW) {
+      const ids = porW.get(w); if (!ids) { sinTarea.push(w); continue; }
+      for (const id of ids) for (const t of ts) lista.push(r.conCantidad && t.pedido != null ? { task_id: id, talla: t.talla, orden: t.orden, pedido: t.pedido } : { task_id: id, talla: t.talla, orden: t.orden });
+    }
+    if (!lista.length) throw new Error('ninguna W del archivo está en el archivo de tareas.');
+    carga = await nuevaCarga('tallas', f.name, { filas: lista.length, omitidas: sinTarea.length });
+    const conCant = lista.filter(x => 'pedido' in x), sinCant = lista.filter(x => !('pedido' in x));
+    for (const grupo of [conCant, sinCant]) await enLotes(grupo, 500, async lote => { const { error } = await sb.from('pedido_tallas').upsert(lote, { onConflict: 'task_id,talla' }); if (error) throw error; }, (a, t) => barra('ctallas_msg', 'Guardando tallas…', a, t));
+    const nuevas = new Map(); lista.forEach(x => { if (!nuevas.has(x.task_id)) nuevas.set(x.task_id, new Set()); nuevas.get(x.task_id).add(x.talla); });
+    let quitadas = 0; const ids = [...nuevas.keys()];
+    await enLotes(ids, 150, async lote => {
+      const { data, error } = await sb.from('pedido_tallas').select('task_id,talla,cortado,validado_en').in('task_id', lote); if (error) throw error;
+      const viejas = (data || []).filter(x => !nuevas.get(x.task_id).has(x.talla) && x.cortado == null && !x.validado_en);
+      for (const v of viejas) { const { error: e2 } = await sb.from('pedido_tallas').delete().eq('task_id', v.task_id).eq('talla', v.talla); if (e2) throw e2; quitadas++; }
+    });
+    await cerrarCarga(carga, { estado: 'completa', con_cantidad: r.conCantidad, quitadas });
+    msg('ctallas_msg', r.conCantidad ? 'ok' : 'aviso', `Listo: ${fmt(nuevas.size)} W con ${fmt(lista.length)} tallas.${sinTarea.length ? ` ${fmt(sinTarea.length)} W ${sinTarea.length === 1 ? 'no está' : 'no están'} en el archivo de tareas y no se ${sinTarea.length === 1 ? 'guardó' : 'guardaron'}.` : ''}${quitadas ? ` Quité ${fmt(quitadas)} tallas que ya no vienen.` : ''}${r.conCantidad ? '' : ' Este archivo no trae la cantidad por talla: agrega en la exportación de Odoo la columna de cantidad de las líneas del pedido para ver cuánto se pidió de cada talla.'}`);
+    aviso(`✓ Tallas cargadas: ${fmt(nuevas.size)} W`);
+  } catch (e) { msg('ctallas_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargaron las tallas', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
+  ev.target.value = ''; verCargas();
+};
 const ESTADO_CARGA = (c) => { const e = c.detalle && c.detalle.estado; return e === 'error' ? '<span class="ch bad">Falló</span>' : e === 'cargando' ? (Date.now() - new Date(c.en) > 15 * 60000 ? '<span class="ch warn">No terminó</span>' : '<span class="ch nd">Cargando…</span>') : '<span class="ch ok">Completa</span>'; };
 async function verCargas() {
-  const tipo = { tareas: 'Tareas (pedidos)', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos', metas: 'Metas' };
+  const tipo = { tareas: 'Tareas (pedidos)', ots: 'Órdenes de trabajo', sam: 'SAM', plan: 'Plan', fotos: 'Fotos', metas: 'Metas', tallas: 'Tallas del pedido' };
   const cuenta = (t) => sb.from(t).select('*', { count: 'exact', head: true });
-  const [{ data }, ...ns] = await Promise.all([sb.from('cargas').select('*').order('en', { ascending: false }).limit(60), cuenta('pedidos'), cuenta('ots'), cuenta('sam'), cuenta('plan'), cuenta('metas')]);
+  const [{ data }, ...ns] = await Promise.all([sb.from('cargas').select('*').order('en', { ascending: false }).limit(60), cuenta('pedidos'), cuenta('ots'), cuenta('sam'), cuenta('plan'), cuenta('metas'), cuenta('pedido_tallas')]);
   const ult = {}; for (const c of data || []) if (!ult[c.tipo]) ult[c.tipo] = c;
   const cuando = (c) => new Date(c.en).toLocaleString('es-EC', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-  $('cestado').innerHTML = [['tareas', 'Pedidos guardados', ns[0]], ['ots', 'Órdenes de trabajo', ns[1]], ['sam', 'SAM guardados', ns[2]], ['plan', 'Filas de plan', ns[3]], ['metas', 'Metas', ns[4]]].map(([t, n, r]) => {
+  $('cestado').innerHTML = [['tareas', 'Pedidos guardados', ns[0]], ['ots', 'Órdenes de trabajo', ns[1]], ['sam', 'SAM guardados', ns[2]], ['plan', 'Filas de plan', ns[3]], ['metas', 'Metas', ns[4]], ['tallas', 'Tallas de pedidos', ns[5]]].map(([t, n, r]) => {
     const c = ult[t];
     return `<div><span class="t">${n}</span><b>${fmt(r.count || 0)}</b><small>${c ? `Última carga: ${cuando(c)}<br>${esc(c.archivo)} · ${fmt(c.filas)} filas` : 'Todavía no se ha cargado un archivo'}</small>${c ? `<div style="margin-top:6px">${ESTADO_CARGA(c)}</div>` : ''}</div>`;
   }).join('');
@@ -2201,7 +2236,7 @@ $('ocrear').onclick = async () => {
   const { error } = await sb.rpc('crear_operario', { p_codigo: id, p_pin: pin, p_nombre: $('onombre').value.trim(), p_rol: rol, p_modulo: rol === 'jefa' ? mod : null });
   $('ocrear').disabled = false;
   if (error) return msg('omsg', 'error', 'No se creó: ' + esc(error.message));
-  msg('omsg', 'ok', rol === 'jefa' ? `Listo: la jefa de ${esc(nombreCentro(mod))} entra con el ID ${esc(id.toLowerCase())} y su PIN.` : `Listo: el operario ${esc(id.toLowerCase())} ya puede entrar con su PIN.`);
+  msg('omsg', 'ok', rol === 'jefa' ? `Listo: la jefa de ${esc(nombreCentro(mod))} entra con el ID ${esc(id.toLowerCase())} y su PIN.` : `Listo: ${esc(nombreRol(rol).toLowerCase())} ${esc(id.toLowerCase())} ya puede entrar con su ID y PIN.`);
   ['oid', 'onombre', 'opin'].forEach(x => $(x).value = ''); verUsuarios();
 };
 $('ncrear').onclick = async () => {
@@ -2405,7 +2440,7 @@ $('ipasar').onclick = async () => {
 async function verUsuarios() {
   $('omod').innerHTML = '<option value="">—</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
     const op = (b.dataset.correo || '').endsWith(DOMINIO_OPERARIO);
     const c = prompt(op ? 'Nuevo PIN de 6 números para ' + nombreCuenta(b.dataset.correo) + ':' : 'Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
@@ -2523,7 +2558,7 @@ const fueraAhora = () => new Set(TJ.ausencias.filter(a => !a.vuelve).map(a => a.
 function pintarAsistencia() {
   const c = $('tasis'), tomada = TJ.asis.length > 0;
   if (!TJ.personas.length) {
-    c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor'].includes(ROL) ? 'Cárgalas en Ingenieros, en Personas por módulo.' : 'Los ingenieros las cargan en su pestaña.'}</div>`;
+    c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor'].includes(ROL) ? 'Cárgalas en Ingenieros, en Personas por módulo.' : 'Las carga Planificación o un supervisor, en Ingenieros.'}</div>`;
     return;
   }
   if (tomada && !TJ.editarAsis) {
@@ -2708,6 +2743,9 @@ async function pintarHoyModulo() {
 let ITAB = 'aus';
 $('itabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ITAB = b.dataset.t; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + ITAB ? '' : 'none'); verIngenieros(); };
 async function verIngenieros() {
+  const soloIng = ROL === 'ingeniero';
+  $('itabs').querySelectorAll('button').forEach(b => { if (['pers', 'hor'].includes(b.dataset.t)) b.style.display = soloIng ? 'none' : ''; });
+  if (soloIng && ['pers', 'hor'].includes(ITAB)) { ITAB = 'aus'; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x.dataset.t === 'aus')); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-aus' ? '' : 'none'); }
   const opc = modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   for (const id of ['iamod', 'ipmod']) { const v = $(id).value; $(id).innerHTML = opc; if (v) $(id).value = v; }
   if (!$('iafecha').value) $('iafecha').value = hoy();
@@ -2882,7 +2920,7 @@ async function calcularAvisos() {
   if (tarde && sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Falta marcar quién está hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: 'La jefa del módulo marca a las personas que vinieron antes de iniciar.', ir: 'tiempos', mod: sinAsis[0] });
   if (!jefa) {
     const sinPers = mods.filter(m => !conPers.has(m));
-    if (sinPers.length) lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
+    if (sinPers.length && ROL !== 'ingeniero') lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
     const { data: fuera } = await sb.from('ausencias').select('centro,sale,persona_id,nota').eq('fecha', f).is('vuelve', null);
     const sal = (fuera || []).filter(x => x.nota !== 'No vino');
     if (sal.length) lista.push({ n: 'info', t: `${sal.length} ${sal.length === 1 ? 'persona fuera' : 'personas fuera'} de su módulo`, d: [...new Set(sal.map(x => nombreCentro(x.centro)))].join(', ') + '. Marca el retorno cuando vuelvan.', ir: 'ingenieros', tab: 'aus' });
@@ -2914,7 +2952,7 @@ async function refrescarAvisos() {
 function pintarAvisos() {
   $('mtsub').textContent = `Revisado a las ${horaCorta()} · se revisa solo cada 3 minutos mientras la página esté abierta`;
   $('mtnotif').style.display = 'Notification' in window && Notification.permission === 'default' ? '' : 'none';
-  $('mtlista').innerHTML = AVISOS.length ? AVISOS.map((a, i) => `<div class="av ${a.n}"><div><b>${esc(a.t)}</b><br><span class="pequeno">${esc(a.d)}</span></div><button class="btn claro chico" data-av="${i}">Ir</button></div>`).join('') : '<div class="tarjeta"><b>Todo al día.</b> <span class="pequeno">No hay tiempos abiertos fuera de horario ni pendientes.</span></div>';
+  $('mtlista').innerHTML = AVISOS.length ? AVISOS.map((a, i) => `<div class="av ${a.n}"><div><b>${esc(a.t)}</b><br><span class="pequeno">${esc(a.d)}</span></div>${PANTALLAS[a.ir] && PANTALLAS[a.ir].roles.includes(ROL) ? `<button class="btn claro chico" data-av="${i}">Ir</button>` : ''}</div>`).join('') : '<div class="tarjeta"><b>Todo al día.</b> <span class="pequeno">No hay tiempos abiertos fuera de horario ni pendientes.</span></div>';
   $('mtlista').querySelectorAll('[data-av]').forEach(b => b.onclick = () => {
     const a = AVISOS[+b.dataset.av];
     if (a.ir === 'tiempos' && a.mod && ROL !== 'jefa') { TJ.mod = a.mod; try { localStorage.setItem('medicion_tmod', a.mod); } catch (e) { } }

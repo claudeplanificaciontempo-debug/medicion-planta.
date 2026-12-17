@@ -282,6 +282,50 @@
     }
     return Object.values(g);
   }
-  const api = { claveOT, otCerrada, estadoOT, otARegistro, aLocal, ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir, periodoDe, inicioPeriodo, finPeriodo, nombrePeriodo };
+
+  // ---------- Tallas del pedido (Lista Pedido / Líneas de LdM) ----------
+  const TALLA_NORM = { XXSMALL: 'XXS', XSMALL: 'XS', SMALL: 'S', MEDIUM: 'M', LARGE: 'L', XLARGE: 'XL', XXLARGE: 'XXL', XXXLARGE: 'XXXL', '2XL': 'XXL', '3XL': 'XXXL', UNICA: 'Única', 'ÚNICA': 'Única' };
+  const AJUSTES = { REGULAR: '', SLIM: 'Slim', RELAXED: 'Relaxed', TALL: 'Tall', PETITE: 'Petite', OVERSIZE: 'Oversize' };
+  function tallaDeLinea(texto) {
+    let t = limpio(texto).toUpperCase();
+    if (!t) return null;
+    // "SUDADERA- S- CELESTE -": la talla va entre guiones antes del color
+    let m = t.match(/-\s*([A-Z0-9/]{1,6})\s*-\s*[^-]*-?\s*$/);
+    if (m) return TALLA_NORM[m[1]] || m[1];
+    const pal = t.split(/\s+/); let ajuste = '';
+    if (pal.length > 1 && pal[pal.length - 1] in AJUSTES) ajuste = AJUSTES[pal.pop()];
+    t = pal.join(' ');
+    m = t.match(/(\d{2}X\d{2}|XXXLARGE|XXLARGE|XLARGE|XXSMALL|XSMALL|SMALL|MEDIUM|LARGE|ÚNICA|UNICA)$/) || t.match(/(?:^|[\s\-])(XXXL|XXL|XXS|3XL|2XL|XL|XS|S|M|L|\d{1,2})$/);
+    if (!m) {
+      // talla en medio: "NAVY XSMALL CROP TOP", "CHOCOLATE SMALL WIDE LEG"
+      const largas = pal.filter(p => /^(XXXLARGE|XXLARGE|XLARGE|XXSMALL|XSMALL|SMALL|MEDIUM|LARGE)$/.test(p));
+      if (largas.length !== 1) return null;
+      m = [null, largas[0]];
+    }
+    let x = TALLA_NORM[m[1]] || m[1].replace(/^(\d{2})X(\d{2})$/, '$1x$2');
+    return ajuste ? x + ' ' + ajuste : x;
+  }
+  function leerTallas(filas, cabecera) {
+    const cab = cabecera || Object.keys(filas[0] || {});
+    const n = (x) => limpio(x).toLowerCase();
+    const colW = cab.find(c => /orden de producci/.test(n(c))) || cab.find(c => /^(w|orden)$/.test(n(c)));
+    const colLinea = cab.find(c => /l[ií]neas de ldm$/.test(n(c))) || cab.find(c => /l[ií]neas/.test(n(c)) && !/ean|cantidad|producto\//.test(n(c)));
+    const colCant = cab.find(c => /cantidad|qty/.test(n(c)));
+    if (!colW || !colLinea) throw new Error('el archivo no trae las columnas Orden de producción y Lista Pedido/Líneas de LdM.');
+    const porW = new Map(); let w = null; const sinTalla = [];
+    for (const f of filas) {
+      const ww = limpio(f[colW]); if (ww) w = ww;
+      const linea = limpio(f[colLinea]); if (!w || !linea) continue;
+      const talla = tallaDeLinea(linea);
+      if (!talla) { sinTalla.push(w + ': ' + linea); continue; }
+      const l = porW.get(w) || []; porW.set(w, l);
+      const c0 = colCant ? num(f[colCant]) : null, cant = c0 == null || isNaN(c0) ? null : Math.round(c0);
+      const ya = l.find(x => x.talla === talla);
+      if (ya) { if (cant != null) ya.pedido = (ya.pedido || 0) + cant; continue; }
+      l.push({ w, talla, orden: l.length, pedido: cant });
+    }
+    return { porW, conCantidad: !!colCant, sinTalla };
+  }
+  const api = { claveOT, otCerrada, estadoOT, otARegistro, aLocal, ALIAS, ALIAS_OT, num, fecha, fechaHora, buscarColumnas, leerTareas, leerOTs, leerSAM, leerPlan, leerMetas, leerTallas, tallaDeLinea, normCentro, revisarRegistro, avanceJornada, minutosEntre, resumir, periodoDe, inicioPeriodo, finPeriodo, nombrePeriodo };
   if (typeof module !== 'undefined') module.exports = api; else raiz.Logica = api;
 })(this);
