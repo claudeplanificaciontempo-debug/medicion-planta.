@@ -399,6 +399,15 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .igrupo tr.off td{color:#8A96A8}
 .ifalta{color:#C97500;font-weight:700}
 @media (max-width:700px){.icab img{width:60px;height:60px}.igrupo table td,.igrupo table th{font-size:12.5px;padding:5px}}
+.rplan{margin-top:12px}
+.rplan h4{margin:0 0 6px;font-size:14px}
+.rplan .pw{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--linea);border-radius:10px;margin-bottom:6px;background:#fff}
+.rplan .pw.hecha{background:#F0F7EE}
+.rplan .pw.sinped{opacity:.6}
+.rplan .pw .info{flex:1;min-width:0}
+.rplan .pw .estado{font-size:12px}
+.fueraplan{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#FDF0DC;color:#8A5A12;margin-left:6px}
+.enplan{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#E3F0FD;color:#1D4F86;margin-left:6px}
 </style>
 </head>
 <body>
@@ -435,10 +444,12 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
         <div><label>Fecha</label><input id="rfecha" type="date"></div>
         <div><label>Centro o módulo</label><select id="rcentro"></select></div>
       </div>
-      <label>Pedido (busca por W, estilo, OC o cliente)</label>
+      <label>¿No está en el plan? Busca la W (o estilo, OC, cliente)</label>
       <input id="rbuscar" placeholder="Ej.: 29849, 4278, PRICE CLUB">
       <div id="rlista" class="lista-pedidos" style="display:none"></div>
+      <div id="rplan"></div>
       <div id="relegido"></div>
+      <div id="rform" style="display:none">
       <div class="paso"><span class="num">2</span> Horario <span class="pequeno">de este tramo de trabajo</span></div>
       <div class="fila horas">
         <div><label>Hora de inicio</label><div style="display:flex;gap:6px"><input id="rinicio" type="time"><button class="btn claro" data-ahora="rinicio">Ahora</button></div></div>
@@ -461,7 +472,8 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
       <label>Notas</label><input id="rnotas">
       <div id="rcalc" class="aviso" style="display:none"></div>
       <div id="rrevision"></div>
-      <div style="margin-top:14px"><button class="btn bronce" id="rguardar">Guardar registro</button></div>
+      <div style="margin-top:14px"><button class="btn bronce" id="rguardar">Guardar registro</button> <button class="btn claro" id="rcancelar">Cancelar</button></div>
+      </div>
       <div id="rmsg"></div>
     </div>
     <div class="tarjeta">
@@ -547,7 +559,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     </div>
     <div class="tarjeta">
       <h2>4. Plan (para la eficacia)</h2>
-      <p class="pequeno">Columnas: fecha, centro o módulo, unidades, y si quieres W o estilo. Las fechas que subas reemplazan el plan anterior de esas fechas.</p>
+      <p class="pequeno">Columnas: fecha, módulo (o centro) y W. Si no pones unidades, uso la cantidad del pedido, repartida entre los días en que esa W está planificada. Las fechas que subas reemplazan el plan anterior de esas fechas.</p>
       <input type="file" id="cplan" accept=".csv">
       <div id="cplan_msg"></div>
     </div>
@@ -892,8 +904,31 @@ function verRegistro() {
   const c = $('rcentro'); const actual = c.value;
   c.innerHTML = CENTROS.filter(x => x.medir && x.activo).map(x => `<option>${esc(x.nombre)}</option>`).join('');
   if (actual) c.value = actual;
-  listarRegistrosDia();
+  listarRegistrosDia(); listarPlanDia();
 }
+let PLANDIA = [];
+async function listarPlanDia() {
+  const fecha = $('rfecha').value, centro = $('rcentro').value, caja = $('rplan');
+  if (!fecha || !centro) { caja.innerHTML = ''; return; }
+  const [{ data: plan }, { data: hoyRegs }] = await Promise.all([
+    sb.from('plan').select('task_id,estilo,unidades').eq('fecha', fecha).eq('centro', centro),
+    sb.from('registros').select('task_id,unidades').eq('fecha', fecha).eq('centro', centro).eq('anulado', false)
+  ]);
+  PLANDIA = plan || [];
+  const PID = new Map(PEDIDOS.map(p => [p.task_id, p]));
+  const hechoHoy = new Map(); (hoyRegs || []).forEach(r => hechoHoy.set(r.task_id, (hechoHoy.get(r.task_id) || 0) + r.unidades));
+  if (!PLANDIA.length) { caja.innerHTML = `<div class="rplan"><p class="pequeno">No hay plan para ${esc(centro.replace('MODULO ', 'Módulo '))} este día. Busca la W arriba para registrar.</p></div>`; return; }
+  await urlsFotos(PLANDIA.map(p => (PID.get(p.task_id) || {}).foto_path));
+  const conReg = PLANDIA.filter(p => p.task_id && hechoHoy.has(p.task_id)).length;
+  caja.innerHTML = `<div class="rplan"><h4>Plan del día: ${fmt(PLANDIA.length)} W · ${fmt(conReg)} ya registradas</h4>` + PLANDIA.map(pl => {
+    const p = PID.get(pl.task_id);
+    if (!p) return `<div class="pw sinped"><div class="info"><b>${esc(pl.estilo || 'W sin pedido')}</b><br><span class="pequeno">Esta W no está en pedidos. Sube las tareas para poder registrarla.</span></div></div>`;
+    const h = hechoHoy.get(p.task_id);
+    return `<div class="pw${h ? ' hecha' : ''}">${imgFoto(p.foto_path)}<div class="info"><b>${esc(p.w)}</b> · estilo ${esc(p.estilo)} · ${esc(p.cliente || '')}<br><span class="pequeno">${esc(p.categoria_padre || p.categoria || '')} · plan ${fmt(pl.unidades)} u</span><br><span class="estado ${h ? 'bueno' : 'pequeno'}">${h ? `Hoy: ${fmt(h)} u registradas` : 'Sin registro hoy'}</span></div><button class="btn ${h ? 'claro' : 'bronce'} chico" data-plan="${esc(p.task_id)}">${h ? 'Registrar más' : 'Registrar'}</button></div>`;
+  }).join('') + '</div>';
+  caja.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => elegir(b.dataset.plan));
+}
+function cerrarFormulario() { ELEGIDO = null; $('relegido').innerHTML = ''; $('rform').style.display = 'none'; $('rcalc').style.display = 'none'; $('rplan').style.display = ''; }
 $('rbuscar').oninput = async () => {
   const lista = buscarPedidos($('rbuscar').value, PEDIDOS.filter(abierto)).slice(0, 30);
   const l = $('rlista');
@@ -910,13 +945,16 @@ async function elegir(id) {
   const { data: hechos } = await sb.from('registros').select('unidades,centro').eq('task_id', id).eq('anulado', false);
   const enCentro = (hechos || []).filter(h => h.centro === $('rcentro').value).reduce((a, h) => a + h.unidades, 0);
   pintarElegido(enCentro);
+  $('rform').style.display = ''; $('rplan').style.display = 'none';
   calcular();
+  $('relegido').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+$('rcancelar').onclick = () => { cerrarFormulario(); sinConfirmar(); $('rmsg').innerHTML = ''; };
 function pintarElegido(enCentro) {
   const p = ELEGIDO; if (!p) { $('relegido').innerHTML = ''; return; }
   const g = grupoDe($('rcentro').value); const sam = SAM[p.estilo + '|' + g];
   $('relegido').innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
-    <b>${esc(p.w)}</b> · estilo <b>${esc(p.estilo)}</b> · ${esc(p.cliente)}<br>
+    <b>${esc(p.w)}</b> · estilo <b>${esc(p.estilo)}</b> · ${esc(p.cliente)}${PLANDIA.some(x => x.task_id === p.task_id) ? '<span class="enplan">En el plan</span>' : '<span class="fueraplan">Fuera del plan</span>'}<br>
     <span class="pequeno">OC ${esc(p.oc)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas</span><br>
     Pedido ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}<br><b>Ya registradas en este centro: ${fmt(enCentro)} u · faltan ${fmt(Math.max(0, (Number(p.cantidad) || 0) - enCentro))}</b><br>
     SAM ${esc(g)}: ${sam ? `<b>${fmt(sam, 2)} min</b>` : `<span class="malo">falta</span> <input class="sam" id="rsamnuevo" type="number" step="0.01" placeholder="min"> <button class="btn claro" id="rsamguardar">Guardar SAM</button>`}
@@ -928,8 +966,8 @@ function pintarElegido(enCentro) {
     SAM[p.estilo + '|' + g] = v; pintarElegido(enCentro); calcular();
   };
 }
-$('rcentro').onchange = () => { if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
-$('rfecha').onchange = listarRegistrosDia;
+$('rcentro').onchange = async () => { await listarPlanDia(); if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
+$('rfecha').onchange = async () => { await listarPlanDia(); if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
 document.querySelectorAll('[data-ahora]').forEach(b => b.onclick = () => { const d = new Date(Date.now() - 5 * 3600e3); $(b.dataset.ahora).value = d.toISOString().slice(11, 16); calcular(); });
 $('rdia').onclick = () => { $('rinicio').value = '07:50'; $('rfin').value = '16:20'; $('rpausa').value = 30; calcular(); };
 ['rinicio', 'rfin', 'rpausa', 'rpersonas', 'runidades'].forEach(id => $(id).oninput = calcular);
@@ -979,8 +1017,8 @@ $('rguardar').onclick = async () => {
   msg('rmsg', 'ok', `Guardado: ${esc(ELEGIDO.w)}, ${fmt(r.unidades)} u en ${esc(centro)}${r.termino ? ', pedido terminado en este centro' : ''}.${r.sam_usado ? '' : ' Falta el SAM de este estilo; la eficiencia se calcula cuando lo pongas.'}`);
   aviso(`Registro guardado: ${fmt(r.unidades)} u en ${esc(centro)}`); ESTADO = null;
   ['runidades', 'rnotas'].forEach(id => $(id).value = ''); $('rtermino').checked = false; $('rperdidos').value = 0; $('rausentes').value = 0; $('rmotivo').value = '';
-  ELEGIDO = null; $('relegido').innerHTML = ''; $('rcalc').style.display = 'none';
-  listarRegistrosDia();
+  cerrarFormulario();
+  listarRegistrosDia(); listarPlanDia();
 };
 async function listarRegistrosDia() {
   const { data, error } = await sb.from('v_registros').select('*').eq('fecha', $('rfecha').value).order('centro').order('hora_inicio');
@@ -1310,14 +1348,18 @@ $('cplan').onchange = async (ev) => {
   try {
     const { filas, cabecera } = await leerCSV(f);
     const lista = Logica.leerPlan(filas, cabecera);
-    if (!lista.length) throw new Error('no encontré filas con fecha, centro y unidades.');
+    if (!lista.length) throw new Error('no encontré filas con fecha, módulo y W.');
     const porW = new Map(PEDIDOS.filter(p => p.w).map(p => [p.w, p]));
+    // Sin columna de unidades: la cantidad del pedido, repartida entre los días en que esa W está planificada en ese módulo
+    const dias = new Map(); lista.forEach(p => { if (p.unidades == null) { const k = p.w + '|' + p.centro; dias.set(k, (dias.get(k) || 0) + 1); } });
+    const sinW = new Set();
+    lista.forEach(p => { if (p.unidades == null) { const ped = porW.get(p.w); if (!ped) sinW.add(p.w); p.unidades = ped ? Math.round((Number(ped.cantidad) || 0) / dias.get(p.w + '|' + p.centro)) : 0; } });
     const fechas = [...new Set(lista.map(p => p.fecha))];
     carga = await nuevaCarga('plan', f.name, { filas: lista.length });
     { const { error } = await sb.rpc('reemplazar_plan', { p_fechas: fechas }); if (error) throw error; }
     await enLotes(lista.map(p => ({ fecha: p.fecha, centro: p.centro, task_id: p.w && porW.get(p.w)?.task_id || null, estilo: p.estilo || (p.w && porW.get(p.w)?.estilo) || null, unidades: p.unidades, carga_id: carga })), 500, async lote => { const { error } = await sb.from('plan').insert(lote); if (error) throw error; });
     await cerrarCarga(carga, { estado: 'completa', dias: fechas.length });
-    msg('cplan_msg', 'ok', `Listo: plan de ${fechas.length} días, ${lista.length} filas.`); aviso(`✓ Plan cargado: ${fechas.length} días`);
+    msg('cplan_msg', 'ok', `Listo: plan de ${fechas.length} días, ${lista.length} filas.` + (sinW.size ? ` <span class="malo">Estas W no están en pedidos todavía: ${esc([...sinW].slice(0, 15).join(', '))}${sinW.size > 15 ? '…' : ''}. Sube las tareas y vuelve a subir el plan.</span>` : '')); aviso(`✓ Plan cargado: ${fechas.length} días`);
   } catch (e) { msg('cplan_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el plan', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; verCargas();
 };
@@ -1431,9 +1473,17 @@ async function verReportes() {
   const cerradas = cumpl.filter(m => !m.enCurso); const dCumple = cerradas.filter(m => m.real >= m.unidades).length;
   const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
   const fc = cerradas.length ? dCumple / cerradas.length : null;
+  // Plan contra lo hecho: W planificadas que sí se trabajaron ese día en ese centro, y W trabajadas fuera del plan
+  const kp = x => x.task_id + '|' + x.fecha + '|' + x.centro;
+  const planW = plan.filter(p => p.task_id), setPlan = new Set(planW.map(kp)), setRegs = new Set(regs.map(kp));
+  const diasConPlan = new Set(planW.map(p => p.fecha + '|' + p.centro));
+  const wHechas = new Set(planW.map(kp).filter(k => setRegs.has(k))).size, wPlan = setPlan.size;
+  const wFuera = new Set(regs.filter(r => diasConPlan.has(r.fecha + '|' + r.centro) && !setPlan.has(kp(r))).map(kp)).size;
+  const fw = wPlan ? wHechas / wPlan : null;
   $('ekpis').innerHTML = `
     <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small>${chipKpi(t.eficiencia)}</div>
     <div class="kpi${kc(t.eficacia, 1, 0.9)}"><small>Eficacia</small><b class="${t.eficacia == null ? '' : tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small>${chipKpi(t.eficacia, 1, 0.9, ['Cumplió', 'Cerca del plan', 'Bajo el plan'])}</div>
+    <div class="kpi${kc(fw, 0.9, 0.7)}"><small>W del plan trabajadas</small><b class="${fw == null ? '' : tono(fw)}">${wPlan ? `${fmt(wHechas)} de ${fmt(wPlan)}` : '—'}</b><small>${wPlan ? (wFuera ? `${fmt(wFuera)} W hechas fuera del plan` : 'nada fuera del plan') : 'Sin plan con W en el período'}</small></div>
     <div class="kpi"><small>Unidades buenas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
     <div class="kpi${kc(fc, 0.8, 0.5)}"><small>Metas cumplidas</small><b class="${fc == null ? '' : fc >= 0.8 ? 'bueno' : fc >= 0.5 ? 'medio' : 'malo'}">${cerradas.length ? `${dCumple} de ${cerradas.length}` : '—'}</b><small>${cumpl.length ? `${cumpl.length - cerradas.length ? (cumpl.length - cerradas.length) + ' todavía en curso' : 'metas ya cerradas'}` : 'Sin metas en el período'}</small>${chipKpi(fc, 0.8, 0.5, ['Cumplen', 'A medias', 'No cumplen'])}</div>
     <div class="kpi k-warn"><small>Minutos improductivos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>

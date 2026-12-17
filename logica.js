@@ -188,12 +188,13 @@
   }
   function leerPlan(filas, cabecera) {
     const mapa = buscarColumnas(cabecera, { fecha: ['fecha', 'dia', 'día'], centro: ['centro', 'modulo', 'módulo'], w: ['w', 'orden de fabricación', 'orden'], estilo: ['estilo', 'ref', 'referencia'], unidades: ['unidades', 'cantidad', 'meta', 'plan'] });
-    if (!mapa.fecha || !mapa.centro || !mapa.unidades) throw new Error('El plan necesita las columnas fecha, centro (o módulo) y unidades.');
+    if (!mapa.fecha || !mapa.centro || (!mapa.unidades && !mapa.w)) throw new Error('El plan necesita las columnas fecha, centro (o módulo) y W.');
     const out = [];
     for (const f of filas) {
-      const d = fecha(f[mapa.fecha]), centro = normCentro(f[mapa.centro]), u = num(f[mapa.unidades]);
-      if (!d || !centro || u == null) continue;
-      out.push({ fecha: d, centro, w: mapa.w ? limpio(f[mapa.w]) || null : null, estilo: mapa.estilo ? limpio(f[mapa.estilo]) || null : null, unidades: Math.round(u) });
+      const d = fecha(f[mapa.fecha]), centro = normCentro(f[mapa.centro]), u = mapa.unidades ? num(f[mapa.unidades]) : null;
+      const w = mapa.w ? limpio(f[mapa.w]) || null : null;
+      if (!d || !centro || (u == null && !w)) continue;
+      out.push({ fecha: d, centro, w, estilo: mapa.estilo ? limpio(f[mapa.estilo]) || null : null, unidades: u == null ? null : Math.round(u) });
     }
     return out;
   }
