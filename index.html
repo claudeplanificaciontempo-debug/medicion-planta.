@@ -568,7 +568,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta itab" id="i-pers" style="display:none">
       <h3>Personas por módulo</h3>
       <p class="pequeno">Son los nombres que le salen a la jefa del módulo para marcar asistencia. Para mover a alguien de módulo, cámbiale el módulo. Si ya no trabaja, quítale el visto de Activa.</p>
-      <div class="fila"><div style="max-width:240px"><label>Módulo</label><select id="ipmod"></select></div></div>
+      <div class="fila"><div style="max-width:240px"><label>Módulo</label><select id="ipmod"></select></div></div><p class="pequeno">Para pasar a una persona a otro módulo, cámbiale el módulo en su fila. Solo ingeniería, supervisión y administración pueden hacerlo; las jefas solo pueden sumar a alguien de otro módulo a una W, por ese tiempo.</p>
       <div class="tabla"><table id="iptabla"></table></div>
       <label style="margin-top:12px">Agregar personas a este módulo (un nombre por línea)</label>
       <textarea id="ipnuevos" rows="4" placeholder="Susana Pérez&#10;Juana Mora"></textarea>
@@ -2967,6 +2967,7 @@ async function iniciarTiempo(task, extra) {
   v.innerHTML = `<h3 style="margin:0">¿Quiénes van a trabajar en la W ${esc(p.w || task)}?</h3>
     <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Las que ya están en otra W o fuera del módulo no se pueden escoger.</p>
     <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = !!oc || fu; return `<label class="${dis ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : 'checked'}>${esc(x.nombre)}${oc ? ` <small>· en ${esc(wDe(oc))}</small>` : fu ? ' <small>· fuera del módulo</small>' : ''}</label>`; }).join('')}</div>
+    <div style="margin-top:8px"><select id="epOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
     <div class="botonera"><button class="btn azul grande" id="epOk">Iniciar</button><button class="btn claro" id="epTodos">Quitar a todas</button><button class="btn claro" id="epNo">Cancelar</button></div><div id="epMsg"></div>`;
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '760px');
   const ins = () => [...v.querySelectorAll('input[data-p]:not([disabled])')];
@@ -2974,6 +2975,31 @@ async function iniciarTiempo(task, extra) {
   ins().forEach(i => i.onchange = () => { i.parentElement.classList.toggle('si', i.checked); cuenta(); });
   $('epTodos').onclick = () => { const marcar = !ins().some(i => i.checked); ins().forEach(i => { i.checked = marcar; i.parentElement.classList.toggle('si', marcar); }); cuenta(); };
   cuenta();
+  // personas de otros módulos que vienen a ayudar (solo para esta W; el cambio de módulo lo hacen ingeniería o supervisión)
+  (async () => {
+    const [{ data: otras }, { data: ocu }] = await Promise.all([
+      sb.from('personas').select('id,nombre,centro').eq('activo', true).neq('centro', TJ.mod).order('centro').order('nombre'),
+      sb.rpc('personas_ocupadas')
+    ]);
+    const sel = $('epOtro'); if (!sel) return;
+    const ocupada = new Map((ocu || []).map(x => [x.persona_id, x]));
+    v.querySelectorAll('input[data-p]:not([disabled])').forEach(i => { const o = ocupada.get(+i.dataset.p); if (o && o.centro !== TJ.mod) { i.checked = false; i.disabled = true; i.parentElement.className = 'nopuede'; i.parentElement.insertAdjacentHTML('beforeend', ` <small>· en ${esc(nombreCentro(o.centro))}</small>`); } });
+    cuenta();
+    const grupos = {}; (otras || []).forEach(x => (grupos[x.centro] = grupos[x.centro] || []).push(x));
+    sel.innerHTML += Object.keys(grupos).map(c => `<optgroup label="${esc(nombreCentro(c))}">${grupos[c].map(x => { const o = ocupada.get(x.id); return `<option value="${x.id}" ${o ? 'disabled' : ''}>${esc(x.nombre)}${o ? ' (trabajando en ' + esc(nombreCentro(o.centro)) + ')' : ''}</option>`; }).join('')}</optgroup>`).join('');
+    if (!(otras || []).length) sel.style.display = 'none';
+    sel.onchange = () => {
+      const id = +sel.value; if (!id) return; sel.value = '';
+      if (v.querySelector(`input[data-p="${id}"]`)) return;
+      const x = (otras || []).find(y => y.id === id); if (!x) return;
+      const l = document.createElement('label'); l.className = 'si';
+      l.innerHTML = `<input type="checkbox" data-p="${x.id}" checked>${esc(x.nombre)} <small>· de ${esc(nombreCentro(x.centro))}</small>`;
+      v.querySelector('.asis').appendChild(l);
+      const i = l.querySelector('input'); i.onchange = () => { l.classList.toggle('si', i.checked); cuenta(); };
+      sel.querySelector(`option[value="${id}"]`).disabled = true;
+      cuenta();
+    };
+  })().catch(() => { const s2 = $('epOtro'); if (s2) s2.style.display = 'none'; });
   $('epNo').onclick = () => cerrarVentana(v);
   $('epOk').onclick = async () => {
     const ids = ins().filter(i => i.checked).map(i => +i.dataset.p);
