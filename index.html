@@ -2840,17 +2840,20 @@ function pintarCorriendo() {
   };
   if (tic()) CR.reloj = setInterval(() => { if (!tic() && CR) { clearInterval(CR.reloj); CR.reloj = null; } }, 1000);
   if (abiertaP) $('treanudar').onclick = async () => {
-    const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id);
-    if (error) return aviso('No se guardó: ' + esc(error.message), true);
+    $('treanudar').disabled = true;
+    const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id).is('fin', null);
+    if (error) { $('treanudar').disabled = false; return aviso('No se guardó: ' + esc(error.message), true); }
     aviso('Trabajo reanudado.'); await cargarCorriendo(a.id); refrescarListas();
   };
   else {
     $('tpausar').onclick = async () => {
       const mot = $('tpmotivo').value;
       if (!mot) { $('tpmotivo').classList.add('falta'); $('tpmotivo').focus(); return aviso('Escoge el motivo de la pausa.', true); }
-      if (await hayPausaAbierta(a.id)) { aviso('Esta W ya estaba en pausa. Te muestro cómo está ahora.', true); await cargarCorriendo(a.id); return refrescarListas(); }
+      $('tpausar').disabled = true;
+      if (await hayPausaAbierta(a.id)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); await cargarCorriendo(a.id); return refrescarListas(); }
       const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: mot });
-      if (error) return aviso('No se guardó: ' + esc(error.message), true);
+      if (DUPLICADO(error)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); await cargarCorriendo(a.id); return refrescarListas(); }
+      if (error) { $('tpausar').disabled = false; return aviso('No se guardó: ' + esc(error.message), true); }
       aviso('Pausa puesta: ' + esc(mot) + '.'); await cargarCorriendo(a.id); refrescarListas();
     };
     $('tpmotivo').onchange = () => $('tpmotivo').classList.remove('falta');
@@ -2942,7 +2945,10 @@ async function iniciarTiempo(task, extra) {
     n = parseInt(r);
     if (!(n >= 1) || n > libres) return aviso(`Pon un número de personas entre 1 y ${libres}.`, true);
   }
+  const { data: ya } = await sb.from('registros').select('id').eq('task_id', task).eq('centro', TJ.mod).is('hora_fin', null).eq('anulado', false);
+  if ((ya || []).length) { aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala.', true); return pintarTiempos(); }
   const { data: nuevo, error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id }).select('id').single();
+  if (DUPLICADO(error)) { aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala.', true); return pintarTiempos(); }
   if (error) return aviso('No se inició: ' + esc(error.message), true);
   const dondeVer = PANTALLAS.mitrabajo.roles.includes(ROL) ? ' La ves corriendo en Mi trabajo.' : '';
   const fueraPlan = !!TJ.planIds && !TJ.planIds.has(task);
@@ -2979,7 +2985,7 @@ async function pintarPlanModulo() {
     const corriendo = TJ.abiertos.some(y => y.task_id === x.task_id);
     return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul chico" data-ini="${esc(x.task_id)}">Iniciar</button>`}</td></tr>`;
   }).join('')}</table></div>`;
-  $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => iniciarTiempo(b.dataset.ini));
+  $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = async () => { if (TJ.iniciando) return; TJ.iniciando = true; $('tplan').querySelectorAll('[data-ini]').forEach(x => x.disabled = true); try { await iniciarTiempo(b.dataset.ini); } finally { TJ.iniciando = false; $('tplan').querySelectorAll('[data-ini]').forEach(x => x.disabled = false); } });
   filtrarPlan();
 }
 function filtrarPlan() {
@@ -3408,6 +3414,7 @@ function pintarAvisos() {
   });
 }
 // ---------- Mi trabajo: lo que está en proceso ----------
+const DUPLICADO = (e) => e && (e.code === '23505' || /duplicate key|unique/i.test(e.message || ''));
 const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero'].includes(ROL);
 async function pintarEnProceso() {
   const caja = $('mtproc');
@@ -3435,9 +3442,9 @@ async function pintarEnProceso() {
   caja.querySelectorAll('.enproc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
     const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]'), sm = d.querySelector('[data-motivo]');
-    if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
+    if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar).is('fin', null); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
     if (sm) sm.onchange = () => sm.classList.remove('falta');
-    if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; if (await hayPausaAbierta(a.id)) { aviso('Esta W ya estaba en pausa. Te muestro cómo está ahora.', true); return pintarEnProceso(); } const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
+    if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; if (await hayPausaAbierta(a.id)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); return pintarEnProceso(); } const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (DUPLICADO(error)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); return pintarEnProceso(); } if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
     d.querySelector('[data-unid]').onclick = () => abrirCorriendo(a);
   });
 }
