@@ -1046,7 +1046,7 @@ let ELEGIDO = null;
 
 const PANTALLAS = {
   tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
-  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'jefa'] },
+  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
   ingenieros: { nombre: 'Control de planta', roles: ['admin', 'supervisor', 'ingeniero'] },
   registro: { nombre: 'Registrar a mano', roles: ['admin', 'supervisor', 'operativo'] },
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
@@ -2735,11 +2735,11 @@ function pintarAlerta() {
   const partes = [];
   for (const a of TJ.abiertos) {
     const j = jornadaDe(a.centro, a.fecha);
-    if (a.fecha < hoy() || (!j.libre && ahoraMin() > aMin(j.fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + j.fin}.</b> Ábrelo y ciérralo con la hora real de fin. <button class="btn verde chico" data-abrir="${a.id}">Cerrar ese tiempo</button></div>`);
+    if (a.fecha < hoy() || (!j.libre && ahoraMin() > aMin(j.fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + j.fin}.</b> Ciérralo en Mi trabajo con la hora real de fin. <button class="btn verde chico" data-irmt>Ir a Mi trabajo</button></div>`);
   }
   if (TJ.personas.length && !TJ.asis.length) partes.push(`<div class="aviso">${ROL === 'jefa' ? 'Todavía no marcan la asistencia de hoy. La marcan los ingenieros o supervisión. Puedes iniciar igual; para cerrar un tiempo sí hace falta.' : 'Falta marcar quién está hoy en este módulo. Se puede iniciar igual, pero para cerrar un tiempo hace falta.'}</div>`);
   $('talerta').innerHTML = partes.join('');
-  $('talerta').querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrirCorriendo(TJ.abiertos.find(x => String(x.id) === b.dataset.abrir)));
+  $('talerta').querySelectorAll('[data-irmt]').forEach(b => b.onclick = () => ir('mitrabajo'));
 }
 // lista corta de lo que corre en el módulo (en Registrar); lo grande se abre en una ventana
 async function pintarCorriendoLista() {
@@ -2747,11 +2747,11 @@ async function pintarCorriendoLista() {
   if (!l.length) { c.style.display = 'none'; c.innerHTML = ''; return; }
   const { data: pz } = await sb.from('pausas').select('registro_id,motivo').in('registro_id', l.map(a => a.id)).is('fin', null);
   c.style.display = '';
-  c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora en el módulo (${l.length})</h3>${PANTALLAS.mitrabajo.roles.includes(ROL) ? '<button class="btn claro chico" id="tirmt">Ver en Mi trabajo</button>' : ''}</div>
-    <div class="corchips">${l.map(a => { const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id); return `<button class="corchip ${pa ? 'pausa' : 'corre'}" data-abrir="${a.id}"><b>${esc(p.w || '')}</b> · ${pa ? 'en pausa' : 'trabajando'} · desde las ${a.hora_inicio.slice(0, 5)}</button>`; }).join('')}</div>
-    <p class="pequeno" style="margin:6px 0 0">Toca una para pausar, registrar las unidades por talla o cerrar el tiempo.</p>`;
-  c.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrirCorriendo(l.find(x => String(x.id) === b.dataset.abrir)));
-  if ($('tirmt')) $('tirmt').onclick = () => ir('mitrabajo');
+  c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora en el módulo (${l.length})</h3><button class="btn verde chico" id="tirmt">Ir a Mi trabajo</button></div>
+    <div class="corchips">${l.map(a => { const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id); return `<button class="corchip ${pa ? 'pausa' : 'corre'}" data-irmt><b>${esc(p.w || '')}</b> · ${pa ? 'en pausa' : 'trabajando'} · desde las ${a.hora_inicio.slice(0, 5)}</button>`; }).join('')}</div>
+    <p class="pequeno" style="margin:6px 0 0">Las pausas, las tallas y el cierre se hacen en Mi trabajo.</p>`;
+  c.querySelectorAll('[data-irmt]').forEach(b => b.onclick = () => ir('mitrabajo'));
+  $('tirmt').onclick = () => ir('mitrabajo');
 }
 const hms = (seg) => { seg = Math.max(0, Math.floor(seg)); return `${Math.floor(seg / 3600)}:${String(Math.floor(seg / 60) % 60).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; };
 // segundos trabajando y en pausa de un tiempo abierto; un tiempo de otro día se corta al fin de su jornada
@@ -3415,7 +3415,7 @@ function pintarAvisos() {
 }
 // ---------- Mi trabajo: lo que está en proceso ----------
 const DUPLICADO = (e) => e && (e.code === '23505' || /duplicate key|unique/i.test(e.message || ''));
-const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero'].includes(ROL);
+const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero', 'operativo'].includes(ROL);
 async function pintarEnProceso() {
   const caja = $('mtproc');
   if (TJ.relojMT) { clearInterval(TJ.relojMT); TJ.relojMT = null; }
