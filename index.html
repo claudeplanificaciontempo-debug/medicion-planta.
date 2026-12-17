@@ -410,6 +410,28 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .uplan{color:var(--grafito);font-size:1.12em;font-weight:800}
 .fueraplan{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#FDF0DC;color:#8A5A12;margin-left:6px}
 .enplan{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#E3F0FD;color:#1D4F86;margin-left:6px}
+.tcab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.asis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:10px 0}
+.asis label{display:flex;align-items:center;gap:10px;border:2px solid #E3E7ED;border-radius:12px;padding:12px;font-size:16px;font-weight:600;color:#12295A;cursor:pointer;margin:0}
+.asis label.si{border-color:#7FB05A;background:#F2FAD9}
+.asis input{width:22px;height:22px}
+.pers-chip{display:inline-block;padding:4px 10px;border-radius:14px;margin:3px;font-size:13.5px;font-weight:600}
+.pers-chip.si{background:#E3EFDC;color:#2F5D1E}.pers-chip.no{background:#EEF1F5;color:#5C6B80;text-decoration:line-through}.pers-chip.fuera{background:#FAEBC8;color:#6B4E0E}
+.reloj{font-size:34px;font-weight:800;color:#12295A;line-height:1}
+.estado-corre{display:inline-block;padding:4px 12px;border-radius:14px;font-weight:700;font-size:14px}
+.estado-corre.corre{background:#E3EFDC;color:#2F5D1E}.estado-corre.pausa{background:#FAEBC8;color:#6B4E0E}
+.tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
+.tallas .t{border:1px solid #E3E7ED;border-radius:12px;padding:8px;text-align:center}
+.tallas .t b{display:block;font-size:20px;color:#12295A}
+.tallas .t small{display:block;color:#5C6B80;font-size:12px}
+.tallas .t input{text-align:center;font-size:18px;font-weight:700;margin-top:4px}
+.botonera{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn.grande{min-height:52px;font-size:17px;padding:12px 22px}
+.av{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E3E7ED;border-left:6px solid #D5DCE6;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.av.bad{border-left-color:#C46A63}.av.warn{border-left-color:#D9B45A}.av.info{border-left-color:#5C8FC8}
+.av b{color:#12295A}.av>div{flex:1}
+#menu button .cuenta{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#C46A63;color:#fff;font-size:12px;line-height:20px}
+
 </style>
 </head>
 <body>
@@ -435,6 +457,82 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
     <h2>Tu cuenta está creada</h2>
     <p>Falta que la administradora te dé permiso. Cuando lo haga, vuelve a entrar.</p>
   </div>
+
+  <!-- REGISTRAR (jefa de módulo): asistencia, inicio, pausas y fin por talla -->
+  <section id="s-tiempos">
+    <div class="tarjeta">
+      <div class="tcab">
+        <div><h2 style="margin:0">Registrar · <span id="tmodnombre"></span></h2><span class="pequeno" id="tsub"></span></div>
+        <div id="tmodcaja" style="max-width:240px"><label>Módulo</label><select id="tmod"></select></div>
+      </div>
+      <div id="talerta"></div>
+    </div>
+    <div class="tarjeta" id="tasis"></div>
+    <div class="tarjeta" id="tcorre" style="display:none"></div>
+    <div class="tarjeta">
+      <h3>Plan del módulo</h3>
+      <p class="pequeno">Primero marca quién está. Luego toca Iniciar en la W que van a coser.</p>
+      <div id="tplan"></div>
+      <label style="margin-top:12px">¿No está en el plan? Busca la W</label>
+      <input id="tbuscar" placeholder="Ej.: 29849, estilo o cliente">
+      <div id="tlista" class="lista-pedidos" style="display:none"></div>
+    </div>
+    <div class="tarjeta"><h3>Terminado hoy en este módulo</h3><div class="tabla"><table id="thoy"></table></div></div>
+    <div id="tmsg"></div>
+  </section>
+
+  <!-- INGENIEROS -->
+  <section id="s-ingenieros">
+    <div class="tarjeta">
+      <h2>Ingenieros</h2>
+      <p class="pequeno">Ausentismo de los módulos, corte real por talla antes de que el módulo empiece, las personas de cada módulo y el horario de planta.</p>
+      <div class="rapidos" id="itabs">
+        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button>
+      </div>
+    </div>
+    <div class="tarjeta itab" id="i-aus">
+      <h3>Ausentismo de hoy</h3>
+      <p class="pequeno">Marca cuando alguien sale del módulo y cuando vuelve. Esos minutos se restan como ausentismo en los tiempos de ese módulo.</p>
+      <div class="fila"><div style="max-width:240px"><label>Módulo</label><select id="iamod"></select></div><div style="max-width:200px"><label>Fecha</label><input id="iafecha" type="date"></div></div>
+      <div id="iapers"></div>
+      <h3 style="margin-top:16px">Todas las salidas del día</h3>
+      <div class="tabla"><table id="iatabla"></table></div>
+      <div id="iamsg"></div>
+    </div>
+    <div class="tarjeta itab" id="i-corte" style="display:none">
+      <h3>Corte real por tallas</h3>
+      <p class="pequeno">Antes de que el módulo empiece, revisa lo que salió de corte por talla (puede ser más que el pedido por los excedentes) y valida. Esas tallas son las que ve la jefa del módulo. Aprovecha para poner el SAM de confección si falta.</p>
+      <div class="fila"><div><label>Buscar W</label><input id="icbuscar" placeholder="W, estilo o cliente"></div><div style="max-width:220px"><label>Mostrar</label><select id="icmostrar"><option value="pend">Por validar</option><option value="ok">Validadas</option><option value="">Todas</option></select></div></div>
+      <div id="iclista"></div>
+      <div id="iceditor"></div>
+    </div>
+    <div class="tarjeta itab" id="i-pers" style="display:none">
+      <h3>Personas por módulo</h3>
+      <p class="pequeno">Son los nombres que le salen a la jefa del módulo para marcar asistencia. Para mover a alguien de módulo, cámbiale el módulo. Si ya no trabaja, quítale el visto de Activa.</p>
+      <div class="fila"><div style="max-width:240px"><label>Módulo</label><select id="ipmod"></select></div></div>
+      <div class="tabla"><table id="iptabla"></table></div>
+      <label style="margin-top:12px">Agregar personas a este módulo (un nombre por línea)</label>
+      <textarea id="ipnuevos" rows="4" placeholder="Susana Pérez&#10;Juana Mora"></textarea>
+      <div style="margin-top:8px"><button class="btn" id="ipagregar">Agregar</button></div>
+      <div id="ipmsg"></div>
+    </div>
+    <div class="tarjeta itab" id="i-hor" style="display:none">
+      <h3>Horario de planta</h3>
+      <p class="pequeno">Si un tiempo sigue abierto después de la hora de salida, les llega un aviso en Mi trabajo a los ingenieros y a la jefa del módulo.</p>
+      <div class="fila"><div style="max-width:200px"><label>Entrada</label><input id="ihini" type="time"></div><div style="max-width:200px"><label>Salida</label><input id="ihfin" type="time"></div><div style="align-self:end;max-width:200px"><button class="btn" id="ihguardar">Guardar horario</button></div></div>
+      <div id="ihmsg"></div>
+    </div>
+  </section>
+
+  <!-- MI TRABAJO: avisos -->
+  <section id="s-mitrabajo">
+    <div class="tarjeta">
+      <div class="tcab"><div><h2 style="margin:0">Mi trabajo</h2><span class="pequeno" id="mtsub"></span></div>
+        <div><button class="btn claro chico" id="mtactualizar">Actualizar</button> <button class="btn claro chico" id="mtnotif" style="display:none">Avisarme también en este equipo</button></div></div>
+    </div>
+    <div id="mtlista"></div>
+  </section>
+
 
   <!-- REGISTRO -->
   <section id="s-registro">
@@ -714,6 +812,8 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
         <div><label>ID</label><input id="oid" placeholder="Ej.: 1045 o jperez" autocomplete="off"></div>
         <div><label>Nombre</label><input id="onombre"></div>
         <div><label>PIN (6 números)</label><input id="opin" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <div><label>Permiso</label><select id="orol"><option value="operativo">Operario</option><option value="jefa">Jefa de módulo</option></select></div>
+        <div><label>Módulo (para la jefa)</label><select id="omod"></select></div>
         <div style="align-self:end"><button class="btn" id="ocrear">Crear operario</button></div>
       </div>
       <div id="omsg"></div>
@@ -850,7 +950,10 @@ let PEDIDOS = [], CENTROS = [], SAM = {}, FOTOS = {};
 let ELEGIDO = null;
 
 const PANTALLAS = {
-  registro: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'operativo'] },
+  tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'operativo', 'jefa'] },
+  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'jefa'] },
+  ingenieros: { nombre: 'Ingenieros', roles: ['admin', 'supervisor'] },
+  registro: { nombre: 'Registrar a mano', roles: ['admin', 'supervisor', 'operativo'] },
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
@@ -884,18 +987,19 @@ async function iniciar() {
   const r = await sb.rpc('mi_rol');
   ROL = r.data || 'ninguno';
   let miNombre = '';
-  try { const pf = await sb.from('perfiles').select('nombre').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); } catch (e) { }
+  try { const pf = await sb.from('perfiles').select('nombre,modulo').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
   $('quien').innerHTML = `<span class="minombre" title="${esc(nombreCuenta(YO.email))}">${esc(miNombre || nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
-  if (!['admin', 'supervisor', 'operativo', 'gerencia'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
-  await cargarBase();
+  if (!['admin', 'supervisor', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
+  await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
   armarMenu();
+  if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
   urlsFotos(PEDIDOS.filter(abierto).map(p => p.foto_path)).catch(() => { });
 }
 const DOMINIO_OPERARIO = '@operario.planta.local';
 const correoLogin = (v) => { v = v.trim(); return v.includes('@') ? v : v.toLowerCase() + DOMINIO_OPERARIO; };
 const nombreCuenta = (e) => String(e || '').endsWith(DOMINIO_OPERARIO) ? 'ID ' + e.slice(0, -DOMINIO_OPERARIO.length) : e;
-function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', operativo: 'Operario', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
+function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', operativo: 'Operario', jefa: 'Jefa de módulo', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
 function mostrarLogin() {
   $('login').style.display = 'block';
   $('bentrar').onclick = async () => {
@@ -917,7 +1021,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
+  ({ tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
 }
 
 async function cargarBase() {
@@ -1090,7 +1194,7 @@ $('rguardar').onclick = async () => {
   $('rguardar').disabled = true;
   if (!CONFIRMAR) {
     const [{ data: otros }, { data: hechas }] = await Promise.all([
-      sb.from('registros').select('task_id,hora_inicio,hora_fin,unidades,personas').eq('fecha', r.fecha).eq('centro', centro).eq('anulado', false),
+      sb.from('registros').select('task_id,hora_inicio,hora_fin,unidades,personas').eq('fecha', r.fecha).eq('centro', centro).eq('anulado', false).not('hora_fin', 'is', null),
       sb.from('registros').select('unidades').eq('task_id', r.task_id).eq('centro', centro).eq('anulado', false)
     ]);
     const yaHechas = (hechas || []).reduce((a, h) => a + h.unidades, 0);
@@ -2090,13 +2194,14 @@ document.addEventListener('fullscreenchange', () => { document.body.classList.to
 // ---------- Usuarios y centros ----------
 $('cncrear').onclick = crearCentro;
 $('ocrear').onclick = async () => {
-  const id = $('oid').value.trim(), pin = $('opin').value.trim();
+  const id = $('oid').value.trim(), pin = $('opin').value.trim(), rol = $('orol').value, mod = $('omod').value || null;
   if (!id || !/^[0-9]{6}$/.test(pin)) return msg('omsg', 'error', 'Pon el ID y un PIN de 6 números.');
+  if (rol === 'jefa' && !mod) return msg('omsg', 'error', 'Escoge el módulo de la jefa.');
   $('ocrear').disabled = true;
-  const { error } = await sb.rpc('crear_operario', { p_codigo: id, p_pin: pin, p_nombre: $('onombre').value.trim() });
+  const { error } = await sb.rpc('crear_operario', { p_codigo: id, p_pin: pin, p_nombre: $('onombre').value.trim(), p_rol: rol, p_modulo: rol === 'jefa' ? mod : null });
   $('ocrear').disabled = false;
   if (error) return msg('omsg', 'error', 'No se creó: ' + esc(error.message));
-  msg('omsg', 'ok', `Listo: el operario ${esc(id.toLowerCase())} ya puede entrar con su PIN.`);
+  msg('omsg', 'ok', rol === 'jefa' ? `Listo: la jefa de ${esc(nombreCentro(mod))} entra con el ID ${esc(id.toLowerCase())} y su PIN.` : `Listo: el operario ${esc(id.toLowerCase())} ya puede entrar con su PIN.`);
   ['oid', 'onombre', 'opin'].forEach(x => $(x).value = ''); verUsuarios();
 };
 $('ncrear').onclick = async () => {
@@ -2298,8 +2403,9 @@ $('ipasar').onclick = async () => {
   } finally { $('ipasar').disabled = false; }
 };
 async function verUsuarios() {
+  $('omod').innerHTML = '<option value="">—</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
     const op = (b.dataset.correo || '').endsWith(DOMINIO_OPERARIO);
     const c = prompt(op ? 'Nuevo PIN de 6 números para ' + nombreCuenta(b.dataset.correo) + ':' : 'Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
@@ -2307,11 +2413,518 @@ async function verUsuarios() {
     alert(error ? 'No se cambió: ' + error.message : 'Clave cambiada.');
   });
   $('utabla').querySelectorAll('[data-u]').forEach(el => el.onchange = async () => {
-    const v = el.type === 'checkbox' ? el.checked : el.value;
+    const v = el.type === 'checkbox' ? el.checked : (el.dataset.c === 'modulo' && !el.value ? null : el.value);
+    if (el.dataset.c === 'rol' && v === 'jefa' && !el.closest('tr').querySelector('[data-c="modulo"]').value) { alert('Primero escoge el módulo de la jefa.'); el.value = el.dataset.antes || 'pendiente'; return; }
     const { error } = await sb.from('perfiles').update({ [el.dataset.c]: v }).eq('id', el.dataset.u);
     if (error) alert(error.message);
   });
 }
+
+// ======================= Registrar en vivo (jefa de módulo) =======================
+let JORNADA = { ini: '07:50', fin: '16:20' }, MI_MODULO = null;
+async function cargarJornada() {
+  const { data } = await sb.from('config').select('clave,valor');
+  for (const c of data || []) { if (c.clave === 'jornada_inicio') JORNADA.ini = c.valor; if (c.clave === 'jornada_fin') JORNADA.fin = c.valor; }
+}
+const MOTIVOS_PAUSA = [
+  { m: 'Almuerzo', t: 'pausa' }, { m: 'Pausa activa', t: 'pausa' },
+  { m: 'Falta de material', t: 'paro' }, { m: 'Espera de corte', t: 'paro' }, { m: 'Máquina dañada', t: 'paro' },
+  { m: 'Cambio de estilo', t: 'paro' }, { m: 'Reproceso o calidad', t: 'paro' }, { m: 'Reunión o capacitación', t: 'paro' }, { m: 'Otro', t: 'paro' }
+];
+const tipoPausa = (m) => (MOTIVOS_PAUSA.find(x => x.m === m) || { t: 'paro' }).t;
+const MOTIVOS_AUSENCIA = ['Cita médica', 'Enfermedad', 'Calamidad doméstica', 'Permiso personal', 'Trámite', 'Salió sin aviso', 'Otro'];
+const aMin = (h) => { const [a, b] = String(h || '0:0').slice(0, 5).split(':').map(Number); return a * 60 + b; };
+const deMin = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+const durTexto = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${m} min` : `${m} min`; };
+const ahoraMin = () => aMin(horaCorta());
+const modulosActivos = () => CENTROS.filter(x => x.activo && esModulo(x.nombre)).sort((a, b) => a.orden - b.orden);
+// minutos de una pausa dentro del tramo [ini, fin] (en minutos del día de la fecha del registro)
+function minutosPausas(pausas, fecha, iniMin, finMin) {
+  let pausa = 0, paro = 0; const motivos = {};
+  for (const p of pausas || []) {
+    const ini = minutosDelDia(p.inicio, fecha), fin = p.fin ? minutosDelDia(p.fin, fecha) : finMin;
+    const m = Math.max(0, Math.min(fin, finMin) - Math.max(ini, iniMin));
+    if (tipoPausa(p.motivo) === 'pausa') pausa += m; else { paro += m; motivos[p.motivo] = (motivos[p.motivo] || 0) + m; }
+  }
+  const motivo = Object.entries(motivos).sort((a, b) => b[1] - a[1])[0];
+  return { pausa: Math.round(pausa), paro: Math.round(paro), motivo: motivo ? motivo[0] : null };
+}
+// hora de un instante en minutos contados desde las 00:00 de "fecha" en Guayaquil (puede pasar de 1440 si es otro día)
+function minutosDelDia(iso, fecha) { return (Date.parse(iso) - Date.parse(fecha + 'T00:00:00-05:00')) / 60000; }
+// minutos de ausentismo: salidas de personas presentes que caen dentro del tramo
+function minutosAusentismo(ausencias, presentes, iniMin, finMin) {
+  let t = 0;
+  for (const a of ausencias || []) {
+    if (presentes && !presentes.has(a.persona_id)) continue;
+    const s = aMin(a.sale), v = a.vuelve ? aMin(a.vuelve) : finMin;
+    t += Math.max(0, Math.min(v, finMin) - Math.max(s, iniMin));
+  }
+  return Math.round(t);
+}
+let TJ = { mod: null, personas: [], asis: [], ausencias: [], abierto: null, pausas: [], rtallas: [], ptallas: [], hechoAntes: {}, editarAsis: false, reloj: null };
+
+async function verTiempos() {
+  const sel = $('tmod');
+  if (ROL === 'jefa') { TJ.mod = MI_MODULO; $('tmodcaja').style.display = 'none'; }
+  else {
+    $('tmodcaja').style.display = '';
+    const mods = modulosActivos();
+    let guardado = null; try { guardado = localStorage.getItem('medicion_tmod'); } catch (e) { }
+    sel.innerHTML = mods.map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+    TJ.mod = TJ.mod || (mods.some(x => x.nombre === guardado) ? guardado : mods[0] && mods[0].nombre);
+    sel.value = TJ.mod;
+  }
+  if (!TJ.mod) { $('tasis').innerHTML = '<div class="error">Tu usuario no tiene módulo asignado. Pídele a la administradora que te asigne uno.</div>'; return; }
+  await pintarTiempos();
+}
+$('tmod').onchange = () => { TJ.mod = $('tmod').value; TJ.editarAsis = false; try { localStorage.setItem('medicion_tmod', TJ.mod); } catch (e) { } pintarTiempos(); };
+
+async function pintarTiempos() {
+  const mod = TJ.mod, f = hoy();
+  $('tmodnombre').textContent = nombreCentro(mod);
+  $('tsub').textContent = `${Logica.nombrePeriodo(f, 'dia')} · horario ${JORNADA.ini} a ${JORNADA.fin}`;
+  const [pers, asis, aus, abiertos] = await Promise.all([
+    sb.from('personas').select('id,nombre').eq('centro', mod).eq('activo', true).order('nombre'),
+    sb.from('asistencia').select('persona_id,presente').eq('fecha', f).eq('centro', mod),
+    sb.from('ausencias').select('persona_id,sale,vuelve,motivo').eq('fecha', f).eq('centro', mod),
+    sb.from('registros').select('*').eq('centro', mod).is('hora_fin', null).eq('anulado', false).order('creado')
+  ]);
+  TJ.personas = pers.data || []; TJ.asis = asis.data || []; TJ.ausencias = aus.data || [];
+  TJ.abierto = (abiertos.data || [])[0] || null;
+  if (TJ.abierto) {
+    const [pz, rt, pt] = await Promise.all([
+      sb.from('pausas').select('*').eq('registro_id', TJ.abierto.id).order('inicio'),
+      sb.from('registro_tallas').select('talla,unidades').eq('registro_id', TJ.abierto.id),
+      sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', TJ.abierto.task_id).order('orden')
+    ]);
+    TJ.pausas = pz.data || []; TJ.rtallas = rt.data || []; TJ.ptallas = pt.data || [];
+    TJ.hechoAntes = await hechoPorTalla(TJ.abierto.task_id, TJ.abierto.id);
+  }
+  pintarAsistencia(); pintarCorriendo(); pintarAlerta();
+  await Promise.all([pintarPlanModulo(), pintarHoyModulo()]);
+}
+// lo hecho antes por talla en todos los módulos (sin contar el tiempo abierto)
+async function hechoPorTalla(task, sinId) {
+  const mods = modulosActivos().map(x => x.nombre);
+  const { data: regs } = await sb.from('registros').select('id,unidades').eq('task_id', task).eq('anulado', false).in('centro', mods);
+  const ids = (regs || []).filter(r => r.id !== sinId).map(r => r.id), out = { _total: 0 };
+  if (!ids.length) return out;
+  const { data: rt } = await sb.from('registro_tallas').select('registro_id,talla,unidades').in('registro_id', ids);
+  const conTalla = new Set();
+  for (const x of rt || []) { out[x.talla] = (out[x.talla] || 0) + x.unidades; conTalla.add(x.registro_id); }
+  // registros viejos sin tallas cuentan solo en el total
+  out._total = (regs || []).filter(r => r.id !== sinId).reduce((a, r) => a + (r.unidades || 0), 0);
+  out._sinTalla = (regs || []).filter(r => r.id !== sinId && !conTalla.has(r.id)).reduce((a, r) => a + (r.unidades || 0), 0);
+  return out;
+}
+const presentesHoy = () => new Set(TJ.asis.filter(a => a.presente).map(a => a.persona_id));
+const fueraAhora = () => new Set(TJ.ausencias.filter(a => !a.vuelve).map(a => a.persona_id));
+
+function pintarAsistencia() {
+  const c = $('tasis'), tomada = TJ.asis.length > 0;
+  if (!TJ.personas.length) {
+    c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor'].includes(ROL) ? 'Cárgalas en Ingenieros, en Personas por módulo.' : 'Los ingenieros las cargan en su pestaña.'}</div>`;
+    return;
+  }
+  if (tomada && !TJ.editarAsis) {
+    const pres = presentesHoy(), fuera = fueraAhora();
+    const chips = TJ.personas.map(p => { const cl = !pres.has(p.id) ? 'no' : fuera.has(p.id) ? 'fuera' : 'si'; const a = TJ.ausencias.find(x => x.persona_id === p.id && !x.vuelve); return `<span class="pers-chip ${cl}" title="${cl === 'fuera' ? esc('Salió ' + a.sale.slice(0, 5) + ' · ' + a.motivo) : ''}">${esc(p.nombre)}${cl === 'fuera' ? ' · salió ' + a.sale.slice(0, 5) : ''}</span>`; }).join('');
+    c.innerHTML = `<div class="tcab"><h3 style="margin:0">Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</h3><button class="btn claro chico" id="tasiscambiar">Cambiar asistencia</button></div><div style="margin-top:8px">${chips}</div>`;
+    $('tasiscambiar').onclick = () => { TJ.editarAsis = true; pintarAsistencia(); };
+    return;
+  }
+  const pres = presentesHoy();
+  c.innerHTML = `<h3>¿Quién está hoy?</h3><p class="pequeno">Marca a cada persona que vino. Las que no marques quedan como que no vinieron.</p>
+    <div class="asis">${TJ.personas.map(p => `<label class="${pres.has(p.id) ? 'si' : ''}"><input type="checkbox" data-p="${p.id}" ${pres.has(p.id) ? 'checked' : ''}>${esc(p.nombre)}</label>`).join('')}</div>
+    <div class="botonera"><button class="btn bronce grande" id="tasisguardar">Guardar asistencia</button>${tomada ? '<button class="btn claro" id="tasiscancelar">Cancelar</button>' : ''}</div><div id="tasismsg"></div>`;
+  const cuenta = () => { const n = c.querySelectorAll('input[data-p]:checked').length; $('tasisguardar').textContent = `Guardar asistencia · ${n} ${n === 1 ? 'persona' : 'personas'}`; };
+  c.querySelectorAll('input[data-p]').forEach(i => i.onchange = () => { i.parentElement.classList.toggle('si', i.checked); cuenta(); });
+  cuenta();
+  if (tomada) $('tasiscancelar').onclick = () => { TJ.editarAsis = false; pintarAsistencia(); };
+  $('tasisguardar').onclick = async () => {
+    const filas = [...c.querySelectorAll('input[data-p]')].map(i => ({ fecha: hoy(), persona_id: +i.dataset.p, centro: TJ.mod, presente: i.checked, por: YO.id, en: new Date().toISOString() }));
+    if (!filas.some(x => x.presente)) return msg('tasismsg', 'error', 'Marca al menos una persona.');
+    $('tasisguardar').disabled = true;
+    const { error } = await sb.from('asistencia').upsert(filas, { onConflict: 'fecha,persona_id' });
+    $('tasisguardar').disabled = false;
+    if (error) return msg('tasismsg', 'error', 'No se guardó: ' + esc(error.message));
+    TJ.editarAsis = false; aviso('Asistencia guardada.'); pintarTiempos(); refrescarAvisos();
+  };
+}
+function pintarAlerta() {
+  const a = TJ.abierto, partes = [];
+  if (a && (a.fecha < hoy() || ahoraMin() > aMin(JORNADA.fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + JORNADA.fin}.</b> Pon la hora real de fin y finalízalo.</div>`);
+  if (TJ.personas.length && !TJ.asis.length) partes.push('<div class="aviso">Falta marcar quién está hoy. Sin eso no se puede iniciar.</div>');
+  $('talerta').innerHTML = partes.join('');
+}
+function pintarCorriendo() {
+  const c = $('tcorre'), a = TJ.abierto;
+  if (TJ.reloj) { clearInterval(TJ.reloj); TJ.reloj = null; }
+  if (!a) { c.style.display = 'none'; c.innerHTML = ''; return; }
+  c.style.display = '';
+  const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
+  const abiertaP = TJ.pausas.find(x => !x.fin);
+  const tallas = TJ.ptallas.length ? TJ.ptallas.map(t => t.talla) : ['Total'];
+  const ahora = (t) => (TJ.rtallas.find(x => x.talla === t) || {}).unidades || 0;
+  const base = (t) => { const x = TJ.ptallas.find(y => y.talla === t) || {}; return x.cortado != null ? x.cortado : x.pedido; };
+  const antes = (t) => t === 'Total' ? (TJ.hechoAntes._total || 0) : (TJ.hechoAntes[t] || 0);
+  const g = grupoDe(a.centro), sam = SAM[p.estilo + '|' + g];
+  c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora</h3><span class="estado-corre ${abiertaP ? 'pausa' : 'corre'}">${abiertaP ? 'En pausa: ' + esc(abiertaP.motivo) : 'Trabajando'}</span></div>
+    <div class="elegido" style="margin-top:10px">${imgFoto(p.foto_path, 'fotog')}<div>
+      <b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')}<br>
+      <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
+      Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con ${fmt(a.personas, 0)} personas · <span id="tlleva"></span>
+    </div></div>
+    <div class="botonera">${abiertaP
+      ? `<button class="btn bronce grande" id="treanudar">Reanudar trabajo</button>`
+      : `<select id="tpmotivo" style="max-width:230px">${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn claro grande" id="tpausar">Poner en pausa</button>`}</div>
+    ${TJ.pausas.length ? `<p class="pequeno" style="margin-top:8px">Pausas: ${TJ.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno" style="margin-top:8px">Sin pausas todavía. Pon cada pausa y almuerzo cuando pase.</p>'}
+    <h3 style="margin-top:14px">Lo que van haciendo por talla</h3>
+    <p class="pequeno">Escribe cuántas llevan en este tiempo de cada talla y toca Guardar avance. ${TJ.ptallas.length ? (TJ.ptallas.some(t => t.validado_en) ? 'Las cantidades de arriba son las cortadas que validó el ingeniero.' : 'El corte todavía no está validado por el ingeniero; arriba sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'}</p>
+    <div class="tallas">${tallas.map(t => { const b = base(t); return `<div class="t"><b>${esc(t)}</b><small>${b != null ? (TJ.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' + fmt(b) : 'pedidas ' + fmt(b) : ''}${antes(t) ? ' · antes ' + fmt(antes(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${ahora(t) || ''}" placeholder="0"></div>`; }).join('')}</div>
+    <div class="botonera"><button class="btn" id="tavance">Guardar avance</button><span class="pequeno" id="ttotal" style="align-self:center"></span></div>
+    <div style="border-top:1px solid #E3E7ED;margin-top:16px;padding-top:12px">
+      <h3>Finalizar este tiempo</h3>
+      <div class="fila"><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div></div>
+      <label class="check"><input type="checkbox" id="ttermino"><span>Ya terminaron esta W en el módulo<small>Déjalo sin marcar si siguen con la misma W después (por ejemplo, mañana).</small></span></label>
+      ${TJ.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo en este tiempo<small>Las pausas son obligatorias: si hubo almuerzo o un paro, ponlo arriba antes de finalizar.</small></span></label>'}
+      <label>Notas</label><input id="tnotas">
+      <div class="botonera"><button class="btn bronce grande" id="tfinalizar">Finalizar</button></div>
+      <div id="tfinmsg"></div>
+    </div>`;
+  $('tfin').value = a.fecha < hoy() ? JORNADA.fin : horaCorta();
+  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = `Total de este tiempo: ${fmt(n)} u`; };
+  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = sumar); sumar();
+  const lleva = () => {
+    const fin = a.fecha < hoy() ? aMin(JORNADA.fin) : ahoraMin(), ini = aMin(a.hora_inicio);
+    const pz = minutosPausas(TJ.pausas, a.fecha, ini, a.fecha < hoy() ? fin : minutosDelDia(new Date().toISOString(), a.fecha));
+    const el = $('tlleva'); if (el) el.textContent = `lleva ${durTexto(fin - ini - pz.pausa - pz.paro)} trabajando${pz.pausa + pz.paro ? ' y ' + durTexto(pz.pausa + pz.paro) + ' en pausas' : ''}`;
+  };
+  lleva(); TJ.reloj = setInterval(() => { if (!document.body.contains($('tlleva'))) { clearInterval(TJ.reloj); return; } lleva(); }, 30000);
+  if (abiertaP) $('treanudar').onclick = async () => {
+    const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id);
+    if (error) return aviso('No se guardó: ' + esc(error.message), true);
+    aviso('Trabajo reanudado.'); pintarTiempos();
+  };
+  else $('tpausar').onclick = async () => {
+    const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: $('tpmotivo').value });
+    if (error) return aviso('No se guardó: ' + esc(error.message), true);
+    aviso('Pausa puesta.'); pintarTiempos();
+  };
+  $('tavance').onclick = () => guardarTallas(true);
+  $('tfinalizar').onclick = finalizarTiempo;
+}
+const horaDe = (iso) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(11, 16);
+async function guardarTallas(avisar) {
+  const a = TJ.abierto, filas = [...$('tcorre').querySelectorAll('input[data-talla]')].map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
+  const { error } = await sb.from('registro_tallas').upsert(filas, { onConflict: 'registro_id,talla' });
+  if (error) { aviso('No se guardó: ' + esc(error.message), true); return null; }
+  const total = filas.reduce((s, x) => s + x.unidades, 0);
+  await sb.from('registros').update({ unidades: total }).eq('id', a.id);
+  TJ.rtallas = filas;
+  if (avisar) aviso(`Avance guardado: ${fmt(total)} u.`);
+  return total;
+}
+async function finalizarTiempo() {
+  const a = TJ.abierto, fin = $('tfin').value;
+  if (!fin) return msg('tfinmsg', 'error', 'Pon la hora de fin.');
+  const ini = aMin(a.hora_inicio), finM = aMin(fin);
+  if (finM <= ini) return msg('tfinmsg', 'error', `La hora de fin tiene que ser después de las ${a.hora_inicio.slice(0, 5)}.`);
+  if (a.fecha === hoy() && finM > ahoraMin() + 1) return msg('tfinmsg', 'error', 'La hora de fin no puede ser más tarde que ahora.');
+  if (!TJ.pausas.length && !($('tsinpausa') && $('tsinpausa').checked)) return msg('tfinmsg', 'error', 'Pon las pausas y el almuerzo de este tiempo, o marca que no hubo pausas.');
+  $('tfinalizar').disabled = true;
+  try {
+    const total = await guardarTallas(false); if (total == null) return;
+    // cerrar la pausa que quedó abierta a la hora de fin
+    const finIso = new Date(Date.parse(a.fecha + 'T' + fin + ':00-05:00')).toISOString();
+    const abiertaP = TJ.pausas.find(x => !x.fin);
+    if (abiertaP) { if (Date.parse(finIso) > Date.parse(abiertaP.inicio)) await sb.from('pausas').update({ fin: finIso }).eq('id', abiertaP.id); else await sb.from('pausas').update({ fin: new Date(Date.parse(abiertaP.inicio) + 60000).toISOString() }).eq('id', abiertaP.id); }
+    const [{ data: pz }, { data: asis }, { data: aus }] = await Promise.all([
+      sb.from('pausas').select('*').eq('registro_id', a.id),
+      sb.from('asistencia').select('persona_id,presente').eq('fecha', a.fecha).eq('centro', a.centro),
+      sb.from('ausencias').select('persona_id,sale,vuelve').eq('fecha', a.fecha).eq('centro', a.centro)
+    ]);
+    const m = minutosPausas(pz, a.fecha, ini, finM);
+    const pres = new Set((asis || []).filter(x => x.presente).map(x => x.persona_id));
+    const personas = pres.size || a.personas;
+    const ausent = Math.min(minutosAusentismo(aus, pres, ini, finM), Math.max(0, personas * (finM - ini - m.pausa) - m.paro));
+    if (finM - ini - m.pausa <= 0) return msg('tfinmsg', 'error', 'Las pausas ocupan todo el tiempo; revisa la hora de fin.');
+    const cambio = { hora_fin: fin, minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: ausent, personas, unidades: total, termino: $('ttermino').checked, notas: $('tnotas').value.trim() || null };
+    const { error } = await sb.from('registros').update(cambio).eq('id', a.id);
+    if (error) return msg('tfinmsg', 'error', 'No se guardó: ' + esc(error.message));
+    aviso(`Tiempo finalizado: ${fmt(total)} u de ${a.hora_inicio.slice(0, 5)} a ${fin}.`);
+    pintarTiempos(); refrescarAvisos();
+  } finally { const b = $('tfinalizar'); if (b) b.disabled = false; }
+}
+async function iniciarTiempo(task) {
+  if (TJ.abierto) return aviso('Primero finaliza el tiempo que está corriendo.', true);
+  if (!TJ.asis.length) return aviso('Primero marca quién está hoy.', true);
+  const pres = presentesHoy(), fuera = fueraAhora(); const n = [...pres].filter(x => !fuera.has(x)).length;
+  if (!n) return aviso('No hay nadie marcado como presente.', true);
+  const { error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id });
+  if (error) return aviso('No se inició: ' + esc(error.message), true);
+  aviso('Tiempo iniciado.'); $('tbuscar').value = ''; $('tlista').style.display = 'none';
+  await pintarTiempos(); $('tcorre').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function pintarPlanModulo() {
+  const f = hoy(), mod = TJ.mod, lunes = Logica.inicioPeriodo(f, 'semana');
+  const [{ data: pd }, { data: ps }] = await Promise.all([
+    sb.from('plan').select('task_id,unidades,periodo').eq('fecha', f).eq('periodo', 'dia').eq('centro', mod),
+    sb.from('plan').select('task_id,unidades,periodo').eq('fecha', lunes).eq('periodo', 'semana').eq('centro', mod)
+  ]);
+  const vistos = new Set(), filas = [];
+  for (const x of [...(pd || []), ...(ps || [])]) { if (vistos.has(x.task_id)) continue; vistos.add(x.task_id); filas.push(x); }
+  if (!filas.length) { $('tplan').innerHTML = '<p class="pequeno">No hay W en el plan de hoy ni de esta semana para este módulo.</p>'; return; }
+  const ids = filas.map(x => x.task_id);
+  const [{ data: pt }, { data: hechos }] = await Promise.all([
+    sb.from('pedido_tallas').select('task_id,cortado,validado_en').in('task_id', ids),
+    sb.from('registros').select('task_id,unidades').in('task_id', ids).in('centro', modulosActivos().map(x => x.nombre)).eq('anulado', false)
+  ]);
+  await urlsFotos(ids.map(i => (PEDIDOS.find(p => p.task_id === i) || {}).foto_path));
+  const bloq = !!TJ.abierto || !TJ.asis.length;
+  $('tplan').innerHTML = `<div class="tabla"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th class="n">Plan</th><th class="n">Hecho</th><th>Corte</th><th></th></tr>${filas.map(x => {
+    const p = PEDIDOS.find(y => y.task_id === x.task_id) || {}, t = (pt || []).filter(y => y.task_id === x.task_id);
+    const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
+    const cort = t.reduce((s, y) => s + (y.cortado || 0), 0), val = t.length && t.every(y => y.validado_en);
+    const corriendo = TJ.abierto && TJ.abierto.task_id === x.task_id;
+    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn bronce chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
+  }).join('')}</table></div>`;
+  $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => iniciarTiempo(b.dataset.ini));
+}
+$('tbuscar').oninput = () => {
+  const t = $('tbuscar').value.trim(), l = $('tlista');
+  if (t.length < 2) { l.style.display = 'none'; return; }
+  const r = buscarPedidos(t, PEDIDOS.filter(abierto)).slice(0, 30);
+  l.style.display = ''; l.innerHTML = r.length ? r.map(p => `<div data-t="${esc(p.task_id)}">${imgFoto(p.foto_path)}<span><b>${esc(p.w)}</b> · ${esc(p.estilo)} · ${esc(p.cliente)}<br><span class="pequeno">pedido ${fmt(p.cantidad)} u · ${esc(p.etapa || '')}</span></span></div>`).join('') : '<div>No se encontró.</div>';
+  l.querySelectorAll('[data-t]').forEach(d => d.onclick = () => { if (confirm('¿Iniciar la W ' + d.textContent.trim().split(' ')[0] + ' en ' + nombreCentro(TJ.mod) + '?')) iniciarTiempo(d.dataset.t); });
+};
+async function pintarHoyModulo() {
+  const { data } = await sb.from('v_registros').select('*').eq('centro', TJ.mod).eq('fecha', hoy()).order('hora_inicio');
+  $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Pausas y ausentismo</th></tr>' +
+    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td><td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td></tr>`; }).join('') : '<tr><td colspan="7">Todavía no hay tiempos finalizados hoy.</td></tr>');
+}
+
+// ======================= Ingenieros =======================
+let ITAB = 'aus';
+$('itabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ITAB = b.dataset.t; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + ITAB ? '' : 'none'); verIngenieros(); };
+async function verIngenieros() {
+  const opc = modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  for (const id of ['iamod', 'ipmod']) { const v = $(id).value; $(id).innerHTML = opc; if (v) $(id).value = v; }
+  if (!$('iafecha').value) $('iafecha').value = hoy();
+  if (ITAB === 'aus') return pintarAusentismo();
+  if (ITAB === 'corte') return pintarCortes();
+  if (ITAB === 'pers') return pintarPersonas();
+  if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario.'); }
+}
+$('iamod').onchange = pintarAusentismo; $('iafecha').onchange = pintarAusentismo;
+async function pintarAusentismo() {
+  const mod = $('iamod').value, f = $('iafecha').value || hoy();
+  const [{ data: pers }, { data: asis }, { data: aus }, { data: todas }] = await Promise.all([
+    sb.from('personas').select('id,nombre').eq('centro', mod).eq('activo', true).order('nombre'),
+    sb.from('asistencia').select('persona_id,presente').eq('fecha', f).eq('centro', mod),
+    sb.from('ausencias').select('*').eq('fecha', f).eq('centro', mod).order('sale'),
+    sb.from('ausencias').select('*').eq('fecha', f).order('centro').order('sale')
+  ]);
+  const pres = new Set((asis || []).filter(a => a.presente).map(a => a.persona_id));
+  const nom = new Map(); const { data: tp } = await sb.from('personas').select('id,nombre'); (tp || []).forEach(p => nom.set(p.id, p.nombre));
+  const caja = $('iapers');
+  if (!(pers || []).length) caja.innerHTML = '<div class="aviso">Este módulo no tiene personas cargadas. Cárgalas en Personas por módulo.</div>';
+  else caja.innerHTML = `${(asis || []).length ? '' : '<div class="aviso">La jefa todavía no marca la asistencia de este día. Igual puedes registrar salidas.</div>'}
+    <div class="tabla"><table><tr><th>Persona</th><th>Estado</th><th>Hora</th><th>Motivo</th><th></th></tr>${pers.map(p => {
+      const ab = (aus || []).find(a => a.persona_id === p.id && !a.vuelve);
+      const estado = (asis || []).length && !pres.has(p.id) ? '<span class="pers-chip no">No vino</span>' : ab ? `<span class="pers-chip fuera">Salió ${ab.sale.slice(0, 5)} · ${esc(ab.motivo)}</span>` : '<span class="pers-chip si">En el módulo</span>';
+      return `<tr><td><b>${esc(p.nombre)}</b></td><td>${estado}</td>${ab ? `<td><input type="time" id="iav${ab.id}" value="${horaCorta()}" style="max-width:130px"></td><td></td><td><button class="btn bronce chico" data-vuelve="${ab.id}">Retornó</button></td>`
+        : `<td><input type="time" id="ias${p.id}" value="${horaCorta()}" style="max-width:130px"></td><td><select id="iam${p.id}">${MOTIVOS_AUSENCIA.map(m => `<option>${esc(m)}</option>`).join('')}</select></td><td><button class="btn claro chico" data-sale="${p.id}">${(asis || []).length && !pres.has(p.id) ? 'Anotar motivo' : 'Se fue'}</button></td>`}</tr>`;
+    }).join('')}</table></div>`;
+  caja.querySelectorAll('[data-sale]').forEach(b => b.onclick = async () => {
+    const id = +b.dataset.sale, faltó = (asis || []).length && !pres.has(id);
+    const fila = { fecha: f, centro: mod, persona_id: id, sale: faltó ? JORNADA.ini : $('ias' + id).value, motivo: $('iam' + id).value, nota: faltó ? 'No vino' : null, por: YO.id };
+    if (!fila.sale) return aviso('Pon la hora de salida.', true);
+    const { error } = await sb.from('ausencias').insert(fila);
+    if (error) return aviso('No se guardó: ' + esc(error.message), true);
+    aviso('Salida anotada.'); pintarAusentismo(); refrescarAvisos();
+  });
+  caja.querySelectorAll('[data-vuelve]').forEach(b => b.onclick = async () => {
+    const id = +b.dataset.vuelve, h = $('iav' + id).value; if (!h) return;
+    const { error } = await sb.from('ausencias').update({ vuelve: h }).eq('id', id);
+    if (error) return aviso('No se guardó: ' + (/check/.test(error.message) ? 'la hora de retorno tiene que ser después de la salida.' : esc(error.message)), true);
+    aviso('Retorno anotado.'); pintarAusentismo(); refrescarAvisos();
+  });
+  $('iatabla').innerHTML = '<tr><th>Módulo</th><th>Persona</th><th>Salió</th><th>Volvió</th><th>Motivo</th><th class="n">Minutos</th><th></th></tr>' + ((todas || []).length ? todas.map(a => {
+    const fin = a.vuelve ? aMin(a.vuelve) : (f === hoy() ? Math.min(ahoraMin(), aMin(JORNADA.fin)) : aMin(JORNADA.fin));
+    return `<tr><td>${esc(nombreCentro(a.centro))}</td><td>${esc(nom.get(a.persona_id) || '')}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : '<span class="malo">no ha vuelto</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${a.nota === 'No vino' ? '' : fmt(Math.max(0, fin - aMin(a.sale)))}</td><td><button class="btn claro chico" data-borra="${a.id}">Quitar</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7">Nadie ha salido este día.</td></tr>');
+  $('iatabla').querySelectorAll('[data-borra]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Quitar esta salida?')) return;
+    const { error } = await sb.from('ausencias').delete().eq('id', +b.dataset.borra);
+    if (error) return aviso('No se quitó: ' + esc(error.message), true);
+    pintarAusentismo(); refrescarAvisos();
+  });
+}
+// ---- Corte por tallas ----
+let ICW = null;
+$('icbuscar').oninput = () => pintarCortes(); $('icmostrar').onchange = () => pintarCortes();
+async function wsDeLaSemana() {
+  const f = hoy(), lunes = Logica.inicioPeriodo(f, 'semana'), mods = modulosActivos().map(x => x.nombre);
+  const [{ data: a }, { data: b }] = await Promise.all([
+    sb.from('plan').select('task_id,centro,unidades').eq('periodo', 'semana').eq('fecha', lunes).in('centro', mods),
+    sb.from('plan').select('task_id,centro,unidades').eq('periodo', 'dia').gte('fecha', lunes).lte('fecha', Logica.finPeriodo(f, 'semana')).in('centro', mods)
+  ]);
+  const m = new Map(); for (const x of [...(a || []), ...(b || [])]) if (!m.has(x.task_id)) m.set(x.task_id, x);
+  return [...m.values()];
+}
+async function pintarCortes() {
+  const t = $('icbuscar').value.trim();
+  let lista = t.length >= 2 ? buscarPedidos(t, PEDIDOS.filter(abierto)).slice(0, 40).map(p => ({ task_id: p.task_id, centro: '' })) : await wsDeLaSemana();
+  const ids = lista.map(x => x.task_id);
+  const { data: pt } = ids.length ? await sb.from('pedido_tallas').select('task_id,cortado,pedido,validado_en').in('task_id', ids) : { data: [] };
+  const est = (id) => { const r = (pt || []).filter(x => x.task_id === id); return { val: r.length > 0 && r.every(x => x.validado_en), cort: r.reduce((s, x) => s + (x.cortado || 0), 0), n: r.length }; };
+  const most = $('icmostrar').value;
+  lista = lista.filter(x => !most || (most === 'ok') === est(x.task_id).val);
+  await urlsFotos(lista.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).foto_path));
+  $('iclista').innerHTML = lista.length ? `<div class="tabla" style="max-height:340px"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th>Módulo en el plan</th><th class="n">Pedido</th><th>Corte</th><th></th></tr>${lista.map(x => {
+    const p = PEDIDOS.find(y => y.task_id === x.task_id) || {}, e = est(x.task_id), sam = SAM[p.estilo + '|CONFECCION'];
+    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '')}</b></td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}${sam ? '' : ' · <span class="malo">falta SAM</span>'}</span></td><td>${esc(nombreCentro(x.centro))}</td><td class="n">${fmt(p.cantidad)}</td><td>${e.val ? `<span class="ch ok">${fmt(e.cort)} cortadas</span>` : e.n ? '<span class="ch warn">sin validar</span>' : '<span class="ch nd">sin tallas</span>'}</td><td><button class="btn claro chico" data-icw="${esc(x.task_id)}">Abrir</button></td></tr>`;
+  }).join('')}</table></div>` : `<p class="pequeno">${t.length >= 2 ? 'No se encontró esa W.' : most === 'pend' ? 'Todas las W del plan de esta semana ya tienen el corte validado.' : 'No hay W en el plan de esta semana.'}</p>`;
+  $('iclista').querySelectorAll('[data-icw]').forEach(b => b.onclick = () => abrirCorte(b.dataset.icw));
+  if (ICW) abrirCorte(ICW, true);
+}
+const TALLAS_RAPIDAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2', '4', '6', '8', '10', '12', '14', '16'];
+async function abrirCorte(task, quieto) {
+  ICW = task;
+  const p = PEDIDOS.find(y => y.task_id === task) || {};
+  const { data } = await sb.from('pedido_tallas').select('*').eq('task_id', task).order('orden');
+  let filas = (data || []).map(x => ({ ...x }));
+  const sam = SAM[p.estilo + '|CONFECCION'];
+  const pinta = () => {
+    const tp = filas.reduce((s, x) => s + (x.pedido || 0), 0), tc = filas.reduce((s, x) => s + (Number(x.cortado) || 0), 0);
+    const val = filas.length && filas.every(x => x.validado_en);
+    $('iceditor').innerHTML = `<div style="border-top:1px solid #E3E7ED;margin-top:14px;padding-top:12px">
+      <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')}<br><span class="pequeno">Pedido ${fmt(p.cantidad)} u · ${esc(p.categoria || '')} · ${esc(p.color || '')}</span>${val ? '<br><span class="ch ok">Corte validado</span>' : ''}</div></div>
+      <div class="tabla" style="margin-top:10px"><table><tr><th>Talla</th><th class="n">Pedido</th><th class="n">Cortado</th><th></th></tr>${filas.map((x, i) => `<tr><td><b>${esc(x.talla)}</b></td><td class="n">${x.pedido != null ? fmt(x.pedido) : ''}</td><td class="n"><input type="number" min="0" data-ic="${i}" value="${x.cortado ?? ''}" style="max-width:110px;text-align:right"></td><td>${x.pedido == null ? `<button class="btn claro chico" data-icq="${i}">Quitar</button>` : ''}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td class="n"><b>${fmt(tp || p.cantidad)}</b></td><td class="n"><b id="ictot">${fmt(tc)}</b></td><td class="pequeno" id="icdif"></td></tr></table></div>
+      <div class="fila" style="margin-top:8px"><div style="max-width:200px"><label>Agregar talla</label><input id="ictalla" placeholder="Ej.: M o 12"></div><div style="align-self:end"><button class="btn claro chico" id="icagregar">Agregar</button></div></div>
+      ${filas.length ? '' : `<div class="pequeno" style="margin-top:6px">Rápido: ${TALLAS_RAPIDAS.map(t => `<button class="btn claro chico" data-ict="${t}">${t}</button>`).join(' ')}</div>`}
+      <div style="margin-top:10px">SAM de confección: ${sam ? `<b>${fmt(sam, 2)} min</b>` : `<span class="malo">falta</span> <input class="sam" id="icsam" type="number" step="0.01" placeholder="min" style="max-width:110px">`}</div>
+      <div class="botonera"><button class="btn bronce" id="icvalidar">Guardar y validar corte</button><button class="btn claro" id="icguardar">Solo guardar</button><button class="btn claro" id="iccerrar">Cerrar</button></div><div id="icmsg"></div></div>`;
+    const dif = () => { const n = [...document.querySelectorAll('[data-ic]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ictot').textContent = fmt(n); const d = n - (tp || p.cantidad || 0); $('icdif').textContent = n ? (d > 0 ? `${fmt(d)} de excedente` : d < 0 ? `faltan ${fmt(-d)}` : 'igual al pedido') : ''; };
+    document.querySelectorAll('[data-ic]').forEach(i => i.oninput = () => { filas[+i.dataset.ic].cortado = i.value === '' ? null : Math.max(0, parseInt(i.value) || 0); dif(); }); dif();
+    document.querySelectorAll('[data-icq]').forEach(b => b.onclick = async () => { const x = filas[+b.dataset.icq]; if (x.creado !== false) await sb.from('pedido_tallas').delete().eq('task_id', task).eq('talla', x.talla); filas.splice(+b.dataset.icq, 1); pinta(); });
+    document.querySelectorAll('[data-ict]').forEach(b => b.onclick = () => { filas.push({ task_id: task, talla: b.dataset.ict, orden: filas.length, pedido: null, cortado: null, creado: false }); pinta(); });
+    $('icagregar').onclick = () => { const t = $('ictalla').value.trim().toUpperCase(); if (!t || filas.some(x => x.talla === t)) return; filas.push({ task_id: task, talla: t, orden: filas.length, pedido: null, cortado: null, creado: false }); pinta(); };
+    $('iccerrar').onclick = () => { ICW = null; $('iceditor').innerHTML = ''; };
+    const guardar = async (validar) => {
+      if (!filas.length) return msg('icmsg', 'error', 'Agrega las tallas.');
+      if (validar && filas.some(x => x.cortado == null)) return msg('icmsg', 'error', 'Pon lo cortado de cada talla (0 si no se cortó) antes de validar.');
+      const filasBD = filas.map((x, i) => ({ task_id: task, talla: x.talla, orden: i, pedido: x.pedido ?? null, cortado: x.cortado ?? null, validado_por: validar ? YO.id : (x.validado_por || null), validado_en: validar ? new Date().toISOString() : (x.validado_en || null) }));
+      const { error } = await sb.from('pedido_tallas').upsert(filasBD, { onConflict: 'task_id,talla' });
+      if (error) return msg('icmsg', 'error', 'No se guardó: ' + esc(error.message));
+      const sv = $('icsam') ? parseFloat($('icsam').value) : NaN;
+      if (sv > 0) { const { error: e2 } = await sb.from('sam').upsert({ estilo: p.estilo, centro: 'CONFECCION', sam: sv, actualizado: new Date().toISOString(), por: YO.id }); if (!e2) SAM[p.estilo + '|CONFECCION'] = sv; }
+      aviso(validar ? 'Corte validado.' : 'Guardado.'); pintarCortes(); refrescarAvisos();
+    };
+    $('icvalidar').onclick = () => guardar(true); $('icguardar').onclick = () => guardar(false);
+  };
+  pinta();
+  if (!quieto) $('iceditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// ---- Personas ----
+$('ipmod').onchange = pintarPersonas;
+async function pintarPersonas() {
+  const mod = $('ipmod').value;
+  const { data } = await sb.from('personas').select('*').eq('centro', mod).order('activo', { ascending: false }).order('nombre');
+  const opc = (v) => modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${x.nombre === v ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('');
+  $('iptabla').innerHTML = '<tr><th>Nombre</th><th>Módulo</th><th>Activa</th></tr>' + ((data || []).length ? data.map(p => `<tr><td><input data-pp="${p.id}" data-c="nombre" value="${esc(p.nombre)}"></td><td><select data-pp="${p.id}" data-c="centro">${opc(p.centro)}</select></td><td><input type="checkbox" style="width:auto" data-pp="${p.id}" data-c="activo" ${p.activo ? 'checked' : ''}></td></tr>`).join('') : '<tr><td colspan="3">Este módulo no tiene personas todavía.</td></tr>');
+  $('iptabla').querySelectorAll('[data-pp]').forEach(el => el.onchange = async () => {
+    const v = el.type === 'checkbox' ? el.checked : el.value.trim(); if (el.dataset.c === 'nombre' && !v) return;
+    const { error } = await sb.from('personas').update({ [el.dataset.c]: v }).eq('id', +el.dataset.pp);
+    if (error) return aviso('No se guardó: ' + esc(error.message), true);
+    aviso('Guardado.'); if (el.dataset.c === 'centro') pintarPersonas();
+  });
+}
+$('ipagregar').onclick = async () => {
+  const mod = $('ipmod').value, nombres = [...new Set($('ipnuevos').value.split('\n').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean))];
+  if (!nombres.length) return msg('ipmsg', 'error', 'Escribe al menos un nombre.');
+  const { error } = await sb.from('personas').insert(nombres.map(n => ({ nombre: n, centro: mod })));
+  if (error) return msg('ipmsg', 'error', 'No se guardó: ' + esc(error.message));
+  $('ipnuevos').value = ''; msg('ipmsg', 'ok', `Agregadas ${nombres.length} personas a ${esc(nombreCentro(mod))}.`); pintarPersonas();
+};
+$('ihguardar').onclick = async () => {
+  const a = $('ihini').value, b = $('ihfin').value;
+  if (!a || !b || b <= a) return msg('ihmsg', 'error', 'La salida tiene que ser después de la entrada.');
+  const { error } = await sb.from('config').upsert([{ clave: 'jornada_inicio', valor: a }, { clave: 'jornada_fin', valor: b }]);
+  if (error) return msg('ihmsg', 'error', 'No se guardó: ' + esc(error.message));
+  JORNADA = { ini: a, fin: b }; msg('ihmsg', 'ok', `Horario guardado: ${a} a ${b}.`);
+};
+
+// ======================= Mi trabajo: avisos =======================
+let AVISOS = [], AVISOS_BAD = null;
+async function calcularAvisos() {
+  const f = hoy(), ahora = ahoraMin(), lista = [], jefa = ROL === 'jefa';
+  const mods = jefa ? [MI_MODULO] : modulosActivos().map(x => x.nombre);
+  const { data: abiertos } = await sb.from('registros').select('id,task_id,centro,fecha,hora_inicio').is('hora_fin', null).eq('anulado', false).in('centro', mods);
+  const ids = (abiertos || []).map(a => a.id);
+  const { data: pz } = ids.length ? await sb.from('pausas').select('registro_id,inicio,motivo').in('registro_id', ids).is('fin', null) : { data: [] };
+  for (const a of abiertos || []) {
+    const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
+    if (a.fecha < f) lista.push({ n: 'bad', t: `${nombreCentro(a.centro)}: tiempo abierto desde el ${Logica.nombrePeriodo(a.fecha, 'dia')}`, d: `W ${p.w || ''}, empezó a las ${a.hora_inicio.slice(0, 5)}. Hay que ponerle la hora real de fin.`, ir: 'tiempos', mod: a.centro });
+    else if (ahora > aMin(JORNADA.fin)) lista.push({ n: 'bad', t: `${nombreCentro(a.centro)}: tiempo sin cerrar después de las ${JORNADA.fin}`, d: `W ${p.w || ''}, empezó a las ${a.hora_inicio.slice(0, 5)}.`, ir: 'tiempos', mod: a.centro });
+    const pa = (pz || []).find(x => x.registro_id === a.id);
+    if (pa && a.fecha === f) { const m = ahora - minutosDelDia(pa.inicio, f); if (m > 45) lista.push({ n: 'warn', t: `${nombreCentro(a.centro)}: lleva ${durTexto(m)} en pausa`, d: `Pausa por ${pa.motivo} desde las ${horaDe(pa.inicio)}. Revisa si ya reanudaron.`, ir: 'tiempos', mod: a.centro }); }
+  }
+  const tarde = ahora > aMin(JORNADA.ini) + 20 && ahora < aMin(JORNADA.fin);
+  const [{ data: pers }, { data: asis }] = await Promise.all([
+    sb.from('personas').select('centro').eq('activo', true).in('centro', mods),
+    sb.from('asistencia').select('centro').eq('fecha', f).in('centro', mods)
+  ]);
+  const conPers = new Set((pers || []).map(x => x.centro)), conAsis = new Set((asis || []).map(x => x.centro));
+  const sinAsis = mods.filter(m => conPers.has(m) && !conAsis.has(m));
+  if (tarde && sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Falta marcar quién está hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: 'La jefa del módulo marca a las personas que vinieron antes de iniciar.', ir: 'tiempos', mod: sinAsis[0] });
+  if (!jefa) {
+    const sinPers = mods.filter(m => !conPers.has(m));
+    if (sinPers.length) lista.push({ n: 'info', t: `Módulos sin personas cargadas: ${sinPers.length}`, d: sinPers.map(nombreCentro).join(', ') + '. Sin personas, la jefa no puede marcar asistencia.', ir: 'ingenieros', tab: 'pers' });
+    const { data: fuera } = await sb.from('ausencias').select('centro,sale,persona_id,nota').eq('fecha', f).is('vuelve', null);
+    const sal = (fuera || []).filter(x => x.nota !== 'No vino');
+    if (sal.length) lista.push({ n: 'info', t: `${sal.length} ${sal.length === 1 ? 'persona fuera' : 'personas fuera'} de su módulo`, d: [...new Set(sal.map(x => nombreCentro(x.centro)))].join(', ') + '. Marca el retorno cuando vuelvan.', ir: 'ingenieros', tab: 'aus' });
+    const ws = await wsDeLaSemana(), wids = ws.map(x => x.task_id);
+    if (wids.length) {
+      const { data: pt } = await sb.from('pedido_tallas').select('task_id,validado_en').in('task_id', wids);
+      const val = new Set(wids.filter(id => { const r = (pt || []).filter(x => x.task_id === id); return r.length && r.every(x => x.validado_en); }));
+      const pend = ws.filter(x => !val.has(x.task_id));
+      if (pend.length) lista.push({ n: 'warn', t: `${pend.length} W del plan de la semana sin corte validado`, d: pend.slice(0, 12).map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).w).filter(Boolean).join(', ') + (pend.length > 12 ? '…' : ''), ir: 'ingenieros', tab: 'corte' });
+      const sinSam = ws.filter(x => { const p = PEDIDOS.find(y => y.task_id === x.task_id); return p && !SAM[p.estilo + '|CONFECCION']; });
+      if (sinSam.length) lista.push({ n: 'warn', t: `${sinSam.length} W del plan sin SAM de confección`, d: [...new Set(sinSam.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).estilo))].slice(0, 12).join(', ') + '. Sin SAM no sale la eficiencia.', ir: 'ingenieros', tab: 'corte' });
+    }
+  }
+  const orden = { bad: 0, warn: 1, info: 2 };
+  return lista.sort((a, b) => orden[a.n] - orden[b.n]);
+}
+async function refrescarAvisos() {
+  if (!PANTALLAS.mitrabajo.roles.includes(ROL)) return;
+  try { AVISOS = await calcularAvisos(); } catch (e) { return; }
+  const n = AVISOS.filter(a => a.n !== 'info').length, bad = AVISOS.filter(a => a.n === 'bad').length;
+  const b = document.querySelector('#menu button[data-p="mitrabajo"]');
+  if (b) b.innerHTML = 'Mi trabajo' + (n ? `<span class="cuenta">${n}</span>` : '');
+  if (AVISOS_BAD != null && bad > AVISOS_BAD && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('Medición de planta', { body: AVISOS.find(a => a.n === 'bad').t }); } catch (e) { }
+  }
+  AVISOS_BAD = bad;
+  if ($('s-mitrabajo').classList.contains('activo')) pintarAvisos();
+}
+function pintarAvisos() {
+  $('mtsub').textContent = `Revisado a las ${horaCorta()} · se revisa solo cada 3 minutos mientras la página esté abierta`;
+  $('mtnotif').style.display = 'Notification' in window && Notification.permission === 'default' ? '' : 'none';
+  $('mtlista').innerHTML = AVISOS.length ? AVISOS.map((a, i) => `<div class="av ${a.n}"><div><b>${esc(a.t)}</b><br><span class="pequeno">${esc(a.d)}</span></div><button class="btn claro chico" data-av="${i}">Ir</button></div>`).join('') : '<div class="tarjeta"><b>Todo al día.</b> <span class="pequeno">No hay tiempos abiertos fuera de horario ni pendientes.</span></div>';
+  $('mtlista').querySelectorAll('[data-av]').forEach(b => b.onclick = () => {
+    const a = AVISOS[+b.dataset.av];
+    if (a.ir === 'tiempos' && a.mod && ROL !== 'jefa') { TJ.mod = a.mod; try { localStorage.setItem('medicion_tmod', a.mod); } catch (e) { } }
+    if (a.ir === 'ingenieros' && a.tab) { ITAB = a.tab; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x.dataset.t === a.tab)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + a.tab ? '' : 'none'); }
+    ir(a.ir);
+  });
+}
+async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await refrescarAvisos(); pintarAvisos(); }
+$('mtactualizar').onclick = verMiTrabajo;
+$('mtnotif').onclick = async () => { try { await Notification.requestPermission(); } catch (e) { } pintarAvisos(); };
 
 document.addEventListener('mouseover', (ev) => { const im = ev.target.closest && ev.target.closest('img.foto,img.fotog,img.fotosam'); if (!im) return; const z = $('zoom'); z.firstChild.src = im.src; z.style.display = 'block'; });
 document.addEventListener('mousemove', (ev) => { const z = $('zoom'); if (z.style.display !== 'block') return; const w = 352, h = 352; let x = ev.clientX + 18, y = ev.clientY - h / 2; if (x + w > innerWidth) x = ev.clientX - w - 18; y = Math.max(8, Math.min(y, innerHeight - h - 8)); z.style.left = x + 'px'; z.style.top = y + 'px'; });
