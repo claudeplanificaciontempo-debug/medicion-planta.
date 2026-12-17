@@ -517,7 +517,7 @@ body.con-ventana{overflow:hidden}
       <h2>Control de planta</h2>
       <p class="pequeno">Ausentismo de los módulos, corte real por talla antes de que el módulo empiece, las personas de cada módulo y el horario de planta.</p>
       <div class="rapidos" id="itabs">
-        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button>
+        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button><button data-t="fplan">Fuera de plan <span id="ifpn" class="ch warn" style="display:none"></span></button>
       </div>
     </div>
     <div class="tarjeta itab" id="i-aus">
@@ -550,6 +550,12 @@ body.con-ventana{overflow:hidden}
       <textarea id="ipnuevos" rows="4" placeholder="Susana Pérez&#10;Juana Mora"></textarea>
       <div style="margin-top:8px"><button class="btn" id="ipagregar">Agregar</button></div>
       <div id="ipmsg"></div>
+    </div>
+    <div class="tarjeta itab" id="i-fplan" style="display:none">
+      <h3>W trabajadas fuera del plan</h3>
+      <p class="pequeno">Cuando una jefa inicia una W que no estaba en el plan de su módulo, o agrega a mano una W que no aparece en los pedidos, sale aquí para que la revisen. Las agregadas a mano quedan como provisionales hasta unirlas con la W de Odoo; al unirlas, sus tiempos y unidades pasan a la W real.</p>
+      <div class="fila"><div style="max-width:200px"><label>Mostrar</label><select id="ifpver"><option value="pend">Por revisar</option><option value="rev">Revisadas</option><option value="todas">Todas</option></select></div><div style="max-width:220px"><label>Módulo</label><select id="ifpmod"><option value="">Todos</option></select></div></div>
+      <div class="tabla"><table id="ifptabla"></table></div><div id="ifpmsg"></div>
     </div>
     <div class="tarjeta itab" id="i-hor" style="display:none">
       <div class="hlay"><div class="hgen">
@@ -2782,14 +2788,19 @@ async function finalizarTiempo() {
     pintarTiempos(); refrescarAvisos();
   } finally { const b = $('tfinalizar'); if (b) b.disabled = false; }
 }
-async function iniciarTiempo(task) {
+async function iniciarTiempo(task, extra) {
   if (TJ.abierto) return aviso('Primero finaliza el tiempo que está corriendo.', true);
   if (!TJ.asis.length) return aviso('Primero marca quién está hoy.', true);
   const pres = presentesHoy(), fuera = fueraAhora(); const n = [...pres].filter(x => !fuera.has(x)).length;
   if (!n) return aviso('No hay nadie marcado como presente.', true);
-  const { error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id });
+  const { data: nuevo, error } = await sb.from('registros').insert({ task_id: task, centro: TJ.mod, fecha: hoy(), hora_inicio: horaCorta(), hora_fin: null, minutos_pausa: 0, personas: n, unidades: 0, termino: false, por: YO.id }).select('id').single();
   if (error) return aviso('No se inició: ' + esc(error.message), true);
-  aviso('Tiempo iniciado.'); $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
+  const fueraPlan = !!TJ.planIds && !TJ.planIds.has(task);
+  if (fueraPlan) {
+    const p = PEDIDOS.find(y => y.task_id === task) || {};
+    const { error: e2 } = await sb.from('fuera_plan').insert({ centro: TJ.mod, task_id: task, w: p.w || null, nueva: !!(extra && extra.nueva), nota: (extra && extra.nota) || null, registro_id: nuevo && nuevo.id });
+    aviso(e2 ? 'Tiempo iniciado. No pude avisar a los ingenieros: ' + esc(e2.message) : 'Tiempo iniciado. Les avisé a los ingenieros que esta W no estaba en tu plan.', !!e2);
+  } else aviso('Tiempo iniciado.'); $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
   await pintarTiempos(); $('tcorre').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 async function pintarPlanModulo() {
@@ -2798,8 +2809,11 @@ async function pintarPlanModulo() {
     sb.from('plan').select('task_id,unidades,periodo').eq('fecha', f).eq('periodo', 'dia').eq('centro', mod),
     sb.from('plan').select('task_id,unidades,periodo').eq('fecha', lunes).eq('periodo', 'semana').eq('centro', mod)
   ]);
+  const { data: fp } = await sb.from('fuera_plan').select('task_id,fecha,revisado_en').eq('centro', mod).gte('fecha', lunes);
   const vistos = new Set(), filas = [];
   for (const x of [...(pd || []), ...(ps || [])]) { if (vistos.has(x.task_id)) continue; vistos.add(x.task_id); filas.push(x); }
+  TJ.planIds = new Set(filas.map(x => x.task_id));
+  for (const x of fp || []) { if (!x.task_id || vistos.has(x.task_id)) continue; vistos.add(x.task_id); TJ.planIds.add(x.task_id); filas.push({ task_id: x.task_id, unidades: null, periodo: 'fuera', revisado: !!x.revisado_en }); }
   if (!filas.length) { $('tplan').innerHTML = '<p class="pequeno">No hay W en el plan de hoy ni de esta semana para este módulo.</p>'; return; }
   const ids = filas.map(x => x.task_id);
   const [{ data: pt }, { data: hechos }] = await Promise.all([
@@ -2813,7 +2827,7 @@ async function pintarPlanModulo() {
     const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
     const cort = t.reduce((s, y) => s + (y.cortado || 0), 0), val = t.length && t.every(y => y.validado_en);
     const corriendo = TJ.abierto && TJ.abierto.task_id === x.task_id;
-    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn bronce chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
+    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn bronce chico" data-ini="${esc(x.task_id)}" ${bloq ? 'disabled' : ''}>Iniciar</button>`}</td></tr>`;
   }).join('')}</table></div>`;
   $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = () => iniciarTiempo(b.dataset.ini));
   filtrarPlan();
@@ -2828,12 +2842,36 @@ $('tbuscar').oninput = () => {
   const t = $('tbuscar').value.trim(), l = $('tlista'), txt = $('tbuscartxt');
   const { total, n } = filtrarPlan();
   txt.style.display = t ? '' : 'none';
-  txt.textContent = n ? `${n} ${n === 1 ? 'W del plan coincide' : 'W del plan coinciden'}.` : (total ? 'No está en el plan de este módulo. ' : '') + 'Abajo salen las W de todos los pedidos que coinciden; toca una para iniciarla.';
+  txt.textContent = n ? `${n} ${n === 1 ? 'W del plan coincide' : 'W del plan coinciden'}.` : 'No está en el plan de tu módulo. Abajo salen las W de todos los pedidos que coinciden: toca una para iniciarla y les aviso a los ingenieros para que la revisen. Tú sigues trabajando.';
   if (t.length < 2 || n) { l.style.display = 'none'; return; }
   const r = buscarPedidos(t, PEDIDOS.filter(abierto)).slice(0, 30);
-  l.style.display = ''; l.innerHTML = r.length ? r.map(p => `<div data-t="${esc(p.task_id)}">${imgFoto(p.foto_path)}<span><b>${esc(p.w)}</b> · ${esc(p.estilo)} · ${esc(p.cliente)}<br><span class="pequeno">pedido ${fmt(p.cantidad)} u · ${esc(p.etapa || '')}</span></span></div>`).join('') : '<div>No se encontró.</div>';
-  l.querySelectorAll('[data-t]').forEach(d => d.onclick = () => { if (confirm('¿Iniciar la W ' + d.textContent.trim().split(' ')[0] + ' en ' + nombreCentro(TJ.mod) + '?')) iniciarTiempo(d.dataset.t); });
+  l.style.display = ''; l.innerHTML = (r.length ? r.map(p => `<div data-t="${esc(p.task_id)}">${imgFoto(p.foto_path)}<span><b>${esc(p.w)}</b> · ${esc(p.estilo)} · ${esc(p.cliente)}<br><span class="pequeno">pedido ${fmt(p.cantidad)} u · ${esc(p.etapa || '')}</span></span></div>`).join('') : '<div class="pequeno">No se encontró en los pedidos.</div>')
+    + `<div class="nuevaw"><button class="btn claro" id="tnuevaw">No la encuentro: agregar la W a mano</button></div>`;
+  l.querySelectorAll('[data-t]').forEach(d => d.onclick = () => { if (confirm('Esta W no está en tu plan. ¿Iniciarla en ' + nombreCentro(TJ.mod) + '? Les aviso a los ingenieros para que la revisen.')) iniciarTiempo(d.dataset.t); });
+  $('tnuevaw').onclick = () => abrirNuevaW(t);
 };
+function abrirNuevaW(texto) {
+  const v = ventanaGeneral(); v.style.display = '';
+  v.innerHTML = `<h3 style="margin:0">Agregar una W que no aparece</h3>
+    <p class="pequeno">Úsalo cuando la W todavía no está en los pedidos. Se inicia el tiempo en ${esc(nombreCentro(TJ.mod))} y les llega un aviso a los ingenieros para que la revisen y la unan con la de Odoo cuando llegue.</p>
+    <div class="fila"><div><label>W <span class="malo">(obligatorio)</span></label><input id="nwW" value="${esc(/^\d+$/.test(texto || '') ? texto : '')}" placeholder="Ej.: 30210"></div><div><label>Estilo</label><input id="nwE" placeholder="Ej.: 4397"></div><div style="max-width:150px"><label>Cantidad</label><input id="nwC" type="number" min="0"></div></div>
+    <label>Nota para los ingenieros</label><input id="nwN" placeholder="Ej.: la mandó el jefe de producción">
+    <div class="botonera"><button class="btn bronce" id="nwOk">Agregar e iniciar</button><button class="btn claro" id="nwNo">Cancelar</button></div><div id="nwMsg"></div>`;
+  abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '560px');
+  $('nwNo').onclick = () => cerrarVentana(v);
+  $('nwOk').onclick = async () => {
+    const w = $('nwW').value.trim(); if (!w) return msg('nwMsg', 'error', 'Escribe la W.');
+    if (TJ.abierto) return msg('nwMsg', 'error', 'Primero finaliza el tiempo que está corriendo.');
+    if (!TJ.asis.length) return msg('nwMsg', 'error', 'Primero marca quién está hoy.');
+    $('nwOk').disabled = true;
+    const { data: task, error } = await sb.rpc('agregar_w_manual', { p_w: w, p_estilo: $('nwE').value.trim(), p_cantidad: parseInt($('nwC').value) || null, p_centro: TJ.mod });
+    if (error) { $('nwOk').disabled = false; return msg('nwMsg', 'error', 'No se agregó: ' + esc(error.message)); }
+    if (!PEDIDOS.some(p => p.task_id === task)) { const { data: pn } = await sb.from('pedidos').select('task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,puntadas,tecnica,departamento,cantidad,foto_path').eq('task_id', task).maybeSingle(); if (pn) PEDIDOS.push(pn); }
+    const nueva = String(task).startsWith('MANUAL-'), nota = $('nwN').value.trim() || null;
+    cerrarVentana(v); $('tbuscar').value = ''; $('tlista').style.display = 'none'; $('tbuscartxt').style.display = 'none';
+    await iniciarTiempo(task, { nueva, nota });
+  };
+}
 async function pintarHoyModulo() {
   const { data } = await sb.from('v_registros').select('*').eq('centro', TJ.mod).eq('fecha', hoy()).order('hora_inicio');
   $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Pausas y ausentismo</th></tr>' +
@@ -2850,8 +2888,49 @@ async function verIngenieros() {
   if (ITAB === 'aus') { pintarHistorialAus().catch(() => { }); return pintarAusentismo(); }
   if (ITAB === 'corte') return pintarCortes();
   if (ITAB === 'pers') return pintarPersonas();
+  if (ITAB === 'fplan') return pintarFueraPlan();
   if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario general.'); pintarHorarioCentros(); }
 }
+async function pintarFueraPlan() {
+  const ver = $('ifpver').value, mod = $('ifpmod').value;
+  const opc = '<option value="">Todos</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  if ($('ifpmod').options.length !== modulosActivos().length + 1) { $('ifpmod').innerHTML = opc; $('ifpmod').value = mod; }
+  let q = sb.from('fuera_plan').select('*').order('en', { ascending: false }).limit(300);
+  if (ver === 'pend') q = q.is('revisado_en', null); else if (ver === 'rev') q = q.not('revisado_en', 'is', null);
+  if (mod) q = q.eq('centro', mod);
+  const { data, error } = await q;
+  if (error) return msg('ifpmsg', 'error', 'No se pudo leer: ' + esc(error.message));
+  msg('ifpmsg', '', '');
+  const ids = [...new Set((data || []).map(x => x.task_id).filter(Boolean))];
+  const faltan = ids.filter(id => !PEDIDOS.some(p => p.task_id === id));
+  if (faltan.length) { const { data: pn } = await sb.from('pedidos').select('task_id,w,cliente,estilo,nombre,cantidad,estado,etapa,foto_path').in('task_id', faltan); (pn || []).forEach(p => PEDIDOS.push(p)); }
+  const usuarios = {}; try { const { data: us } = await sb.from('perfiles').select('id,nombre'); (us || []).forEach(u => usuarios[u.id] = u.nombre); } catch (e) { }
+  if (!data || !data.length) { $('ifptabla').innerHTML = `<tr><td class="pequeno">${ver === 'pend' ? 'No hay W fuera del plan por revisar.' : 'No hay registros.'}</td></tr>`; return; }
+  $('ifptabla').innerHTML = '<tr><th>Día</th><th>Módulo</th><th>W</th><th>Estilo</th><th>Tipo</th><th>Nota</th><th>Agregó</th><th></th></tr>' + data.map(x => {
+    const p = PEDIDOS.find(y => y.task_id === x.task_id) || {};
+    const prov = String(x.task_id || '').startsWith('MANUAL-');
+    const real = prov ? PEDIDOS.find(y => !String(y.task_id).startsWith('MANUAL-') && String(y.w || '').replace(/\D/g, '') === String(p.w || x.w || '').replace(/\D/g, '') && (y.w || '')) : null;
+    const tipo = prov ? (real ? '<span class="ch warn">provisional, ya llegó de Odoo</span>' : '<span class="ch nd">provisional, no está en Odoo</span>') : '<span class="ch ok">existe en pedidos</span>';
+    const acc = x.revisado_en ? `<span class="pequeno">${esc(x.decision || 'Revisada')}${usuarios[x.revisado_por] ? ' · ' + esc(usuarios[x.revisado_por]) : ''}</span>`
+      : (real ? `<button class="btn" data-unir="${x.id}" data-m="${esc(x.task_id)}" data-r="${esc(real.task_id)}">Unir con la de Odoo</button> ` : '') + `<button class="btn claro" data-rev="${x.id}">Revisado</button>`;
+    return `<tr><td>${esc(Logica.nombrePeriodo(x.fecha, 'dia'))}<br><span class="pequeno">${horaDe(x.en)}</span></td><td>${esc(nombreCentro(x.centro))}</td><td><b>${esc(p.w || x.w || '')}</b></td><td>${esc(p.estilo || '')}</td><td>${tipo}</td><td>${esc(x.nota || '')}</td><td>${esc(usuarios[x.por] || '')}</td><td>${acc}</td></tr>`;
+  }).join('');
+  $('ifptabla').querySelectorAll('[data-rev]').forEach(b => b.onclick = async () => {
+    const d = prompt('Revisado. ¿Alguna nota? (ej.: se agrega al plan, era otra W)', 'Aceptada'); if (d === null) return;
+    const { error: e } = await sb.from('fuera_plan').update({ revisado_por: YO.id, revisado_en: new Date().toISOString(), decision: d.trim() || 'Revisada' }).eq('id', b.dataset.rev);
+    if (e) return msg('ifpmsg', 'error', 'No se guardó: ' + esc(e.message)); pintarFueraPlan(); refrescarAvisos();
+  });
+  $('ifptabla').querySelectorAll('[data-unir]').forEach(b => b.onclick = async () => {
+    const r = PEDIDOS.find(y => y.task_id === b.dataset.r) || {};
+    if (!confirm(`¿Unir la W provisional con la ${r.w} de Odoo? Sus tiempos y unidades pasan a esa W y la provisional se borra.`)) return;
+    const { error: e } = await sb.rpc('unir_w_manual', { p_manual: b.dataset.m, p_real: b.dataset.r });
+    if (e) return msg('ifpmsg', 'error', 'No se unió: ' + esc(e.message));
+    await sb.from('fuera_plan').update({ revisado_por: YO.id, revisado_en: new Date().toISOString(), decision: 'Unida con la W de Odoo' }).eq('id', b.dataset.unir);
+    const i = PEDIDOS.findIndex(y => y.task_id === b.dataset.m); if (i >= 0) PEDIDOS.splice(i, 1);
+    msg('ifpmsg', 'ok', 'Unida.'); pintarFueraPlan();
+  });
+}
+$('ifpver').onchange = pintarFueraPlan; $('ifpmod').onchange = pintarFueraPlan;
 $('iamod').onchange = pintarAusentismo; $('iafecha').onchange = pintarAusentismo;
 async function pintarAusentismo() {
   const mod = $('iamod').value, f = $('iafecha').value || hoy();
@@ -3091,6 +3170,9 @@ async function calcularAvisos() {
     const { data: fuera } = await sb.from('ausencias').select('centro,sale,persona_id,nota').eq('fecha', f).is('vuelve', null);
     const sal = (fuera || []).filter(x => x.nota !== 'No vino');
     if (sal.length) lista.push({ n: 'info', t: `${sal.length} ${sal.length === 1 ? 'persona fuera' : 'personas fuera'} de su módulo`, d: [...new Set(sal.map(x => nombreCentro(x.centro)))].join(', ') + '. Marca el retorno cuando vuelvan.', ir: 'ingenieros', tab: 'aus' });
+    const { count: nfp } = await sb.from('fuera_plan').select('id', { count: 'exact', head: true }).is('revisado_en', null);
+    if ($('ifpn')) { $('ifpn').textContent = nfp || ''; $('ifpn').style.display = nfp ? '' : 'none'; }
+    if (nfp) lista.push({ n: 'warn', t: `${nfp} ${nfp === 1 ? 'W trabajada fuera del plan' : 'W trabajadas fuera del plan'} por revisar`, d: 'Las jefas las iniciaron o agregaron porque no estaban en su plan. Revisa si van al plan o si hay que unirlas con la W de Odoo.', ir: 'ingenieros', tab: 'fplan' });
     const ws = await wsDeLaSemana(), wids = ws.map(x => x.task_id);
     if (wids.length) {
       const { data: pt } = await sb.from('pedido_tallas').select('task_id,validado_en').in('task_id', wids);
