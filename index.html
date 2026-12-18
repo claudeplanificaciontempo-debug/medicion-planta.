@@ -2764,6 +2764,19 @@ async function pintarCorriendoLista() {
   const tic = () => { let vivo = false; c.querySelectorAll('[data-rel]').forEach(el => { const a = l.find(x => String(x.id) === el.closest('[data-r]').dataset.r); if (!a) return; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); if (sg.vivo) vivo = true; }); return vivo && document.body.contains(c); };
   if (tic()) TJ.relojReg = setInterval(() => { if (!tic()) { clearInterval(TJ.relojReg); TJ.relojReg = null; } }, 1000);
 }
+// eficiencia en vivo: unidades x SAM / (personas x minutos sin las pausas); los paros sí cuentan como tiempo disponible, igual que al cerrar
+function eficienciaViva(a, pausas, unidades) {
+  const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, sam = SAM[p.estilo + '|' + grupoDe(a.centro)];
+  if (!sam) return { sinSam: true };
+  const n = Number(a.personas) || 0; if (!n) return null;
+  const ini = aMin(a.hora_inicio), fin = a.fecha < hoy() ? aMin(jornadaDe(a.centro, a.fecha).fin) : minutosDelDia(new Date().toISOString(), a.fecha);
+  const disp = n * (fin - ini - minutosPausas(pausas, a.fecha, ini, fin).pausa);
+  if (disp < 1) return null;
+  return { e: (unidades ?? a.unidades ?? 0) * sam / disp };
+}
+const efiTxt = (r) => !r ? '—' : r.sinSam ? 'falta SAM' : Math.round(r.e * 1000) / 10 + ' %';
+const efiColor = (r) => !r || r.sinSam ? '' : r.e >= 0.8 ? 'color:#2F7D1E' : r.e >= 0.6 ? 'color:#9A6A00' : 'color:#B0301E';
+function pintarEfi(el, r) { if (!el) return; el.textContent = efiTxt(r); el.style.cssText = efiColor(r) + (r && r.sinSam ? ';font-size:15px' : ''); }
 const hms = (seg) => { seg = Math.max(0, Math.floor(seg)); return `${Math.floor(seg / 3600)}:${String(Math.floor(seg / 60) % 60).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; };
 // segundos trabajando y en pausa de un tiempo abierto; un tiempo de otro día se corta al fin de su jornada
 function segundosTiempo(a, pausas) {
@@ -2826,7 +2839,7 @@ function pintarCorriendo() {
           <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
           Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con <b>${fmt(a.personas, 0)}</b> personas
         </div></div>
-        <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div></div>
+        <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div><div><small>Eficiencia con lo que llevan</small><b id="trefi">—</b></div></div>
         ${CR.pausas.length ? `<p class="pequeno">Pausas: ${CR.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
       </div>
       <div class="cortallas">
@@ -2844,11 +2857,11 @@ function pintarCorriendo() {
       <button class="btn verde grande" id="tcerrar">■ Cerrar este tiempo</button>
     </div>`;
   abrirVentana(c, alCerrarCorre, '1100px');
-  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = fmt(n) + ' u'; };
+  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = fmt(n) + ' u'; if (CR) CR.vivoU = n; pintarEfi($('trefi'), eficienciaViva(a, CR ? CR.pausas : [], n)); };
   c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta'); sumar(); }); sumar();
   const tic = () => {
     const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1 || !CR) return false;
-    const sg = segundosTiempo(a, CR.pausas); a1.textContent = hms(sg.trab); a2.textContent = hms(sg.pausa); return sg.vivo;
+    const sg = segundosTiempo(a, CR.pausas); a1.textContent = hms(sg.trab); a2.textContent = hms(sg.pausa); pintarEfi($('trefi'), eficienciaViva(a, CR.pausas, CR.vivoU)); return sg.vivo;
   };
   if (tic()) CR.reloj = setInterval(() => { if (!tic() && CR) { clearInterval(CR.reloj); CR.reloj = null; } }, 1000);
   if (a.fecha < hoy()) { /* tiempo de otro día: solo se cierra */ }
@@ -3532,14 +3545,15 @@ async function pintarEnProceso() {
     const hechas = (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
     return { ped, falta: Math.max(0, ped - hechas) };
   };
+  const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy();
     return `<div class="enproc${viejo ? ' viejo' : ''}" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
-      <div class="pdatos"><div><small>${viejo ? 'Trabajado ese día' : 'Tiempo trabajando'}</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Unidades que llevan</small><b>${fmt(a.unidades || 0)} u</b></div>${(() => { const f = faltanDe(a); return f ? `<div><small>Faltan del pedido</small><b>${fmt(f.falta)} u</b><small>de ${fmt(f.ped)}</small></div>` : ''; })()}</div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
+      <div class="pdatos"><div><small>${viejo ? 'Trabajado ese día' : 'Tiempo trabajando'}</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>${viejo ? 'Unidades de ese día' : 'Unidades de hoy'}</small><b>${fmt(a.unidades || 0)} u</b>${(() => { const t = totalW(a); return t > (a.unidades || 0) ? `<small>${fmt(t)} u en total de la W</small>` : ''; })()}</div><div><small>Eficiencia</small><b data-efi>—</b></div>${(() => { const f = faltanDe(a); return f ? `<div><small>Faltan del pedido</small><b>${fmt(f.falta)} u</b><small>de ${fmt(f.ped)}</small></div>` : ''; })()}</div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
       ${viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span><div class="pequeno" style="margin-top:6px">Ciérralo con las unidades de ese día (hora de fin ${jornadaDe(a.centro, a.fecha).fin}) y vuelve a iniciar la W hoy en Registrar. Un tiempo es de un solo día.</div>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`}</div></div>
       <div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn verde" data-unid>${viejo ? 'Cerrar el tiempo de ese día' : 'Registrar unidades'}</button></div></div>`;
   }).join('')}</div>`;
-  const tic = () => { let vivo = false, alguno = false; caja.querySelectorAll('.enproc').forEach(d => { const a = lista.find(x => String(x.id) === d.dataset.r), el = d.querySelector('[data-reloj]'); if (!a || !el) return; alguno = true; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); if (sg.vivo) vivo = true; }); return alguno && vivo; };
+  const tic = () => { let vivo = false, alguno = false; caja.querySelectorAll('.enproc').forEach(d => { const a = lista.find(x => String(x.id) === d.dataset.r), el = d.querySelector('[data-reloj]'); if (!a || !el) return; alguno = true; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); pintarEfi(d.querySelector('[data-efi]'), eficienciaViva(a, pausasDe(a))); if (sg.vivo) vivo = true; }); return alguno && vivo; };
   if (tic()) TJ.relojMT = setInterval(() => { if (!tic()) { clearInterval(TJ.relojMT); TJ.relojMT = null; } }, 1000);
   caja.querySelectorAll('.enproc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
