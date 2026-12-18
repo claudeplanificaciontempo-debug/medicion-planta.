@@ -550,7 +550,7 @@ body.con-ventana{overflow:hidden}
       <h3>Plan del módulo</h3>
       <p class="pequeno">Busca la W, toca Iniciar y escoge quiénes van en ella. Pueden correr varias W al mismo tiempo.</p>
       <label>Buscar W</label>
-      <input id="tbuscar" placeholder="Ej.: WH/MO/29849, 29849, estilo o cliente">
+      <input id="tbuscar" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Número de W o estilo. Ej.: 29849">
       <p class="pequeno" id="tbuscartxt" style="display:none"></p>
       <div id="tlista" class="lista-pedidos" style="display:none"></div>
       <div id="tplan" style="margin-top:10px"></div>
@@ -2796,7 +2796,7 @@ async function pintarTiempos() {
   TJ.personas = pers.data || []; TJ.asis = asis.data || []; TJ.ausencias = aus.data || [];
   TJ.abiertos = abiertos.data || [];
   const rp = TJ.abiertos.length ? (await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', TJ.abiertos.map(a => a.id))).data : [];
-  TJ.ocupados = new Map((rp || []).map(x => [x.persona_id, x.registro_id]));
+  TJ.ocupados = new Map(); for (const x of rp || []) { if (!TJ.ocupados.has(x.persona_id)) TJ.ocupados.set(x.persona_id, []); TJ.ocupados.get(x.persona_id).push(x.registro_id); }
   pintarAsistencia(); pintarAlerta();
   await Promise.all([pintarCorriendoLista(), pintarPlanModulo(), pintarHoyModulo()]);
 }
@@ -3123,6 +3123,7 @@ async function finalizarTiempo(confirmado) {
 }
 async function iniciarTiempo(task, extra) {
   if (TJ.abiertos.some(x => x.task_id === task)) return aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala en Mi trabajo.', true);
+  if (TJ.abiertos.filter(x => x.fecha === hoy()).length >= 4) return aviso('Este módulo ya tiene 4 W corriendo. Cierre una con Marcar como hecho antes de iniciar otra.', true);
   const hayAsis = TJ.asis.length > 0, pres = presentesHoy(), fuera = fueraAhora();
   const lista = TJ.personas.filter(x => !hayAsis || pres.has(x.id));
   if (!lista.length) return aviso(hayAsis ? 'No hay nadie marcado como presente.' : 'Este módulo no tiene personas cargadas.', true);
@@ -3130,8 +3131,8 @@ async function iniciarTiempo(task, extra) {
   const wDe = (rid) => { const r = TJ.abiertos.find(x => x.id === rid); return r ? ((PEDIDOS.find(y => y.task_id === r.task_id) || {}).w || 'otra W') : 'otra W'; };
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0">¿Quiénes van a trabajar en la W ${esc(p.w || task)}?</h3>
-    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Si escoge a alguien que está en otra W, pasa a esta. Las que están fuera del módulo no se pueden escoger.</p>
-    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = fu; return `<label class="${dis ? 'nopuede' : oc ? 'otra' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : oc ? '' : 'checked'}>${esc(x.nombre)}${fu ? ' <small>· fuera del módulo</small>' : oc ? ` <small>· ahora en ${esc(wDe(oc))}; si la marca, pasa a esta</small>` : ''}</label>`; }).join('')}</div>
+    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Una persona puede estar en varias W del módulo a la vez (hasta 4 W); su tiempo se reparte entre ellas. Las que están fuera del módulo no se pueden escoger.</p>
+    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = fu; return `<label class="${dis ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : 'checked'}>${esc(x.nombre)}${fu ? ' <small>· fuera del módulo</small>' : oc ? ` <small>· también en ${esc(oc.map(wDe).join(', '))}</small>` : ''}</label>`; }).join('')}</div>
     <div style="margin-top:8px"><select id="epOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
     <div class="botonera"><button class="btn azul grande" id="epOk">Iniciar</button><button class="btn claro" id="epTodos">Quitar a todas</button><button class="btn claro" id="epNo">Cancelar</button></div><div id="epMsg"></div>`;
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '760px');
@@ -3170,7 +3171,7 @@ async function iniciarTiempo(task, extra) {
     const ids = ins().filter(i => i.checked).map(i => +i.dataset.p);
     if (!ids.length) return msg('epMsg', 'error', 'Escoge al menos una persona.');
     $('epOk').disabled = true;
-    const bloqueo = await wQueSeVacian(ids);
+    const bloqueo = null;
     if (bloqueo) { $('epOk').disabled = false; return msg('epMsg', 'error', bloqueo); }
     const ok = await crearInicio(task, extra, ids);
     if (ok) cerrarVentana(v); else { const b = $('epOk'); if (b) b.disabled = false; }
