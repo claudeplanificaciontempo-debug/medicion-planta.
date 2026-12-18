@@ -593,7 +593,7 @@ body.con-ventana{overflow:hidden}
       <h2>Control de planta</h2>
       <p class="pequeno">Ausentismo de los módulos, corte real por talla antes de que el módulo empiece, las personas de cada módulo y el horario de planta.</p>
       <div class="rapidos" id="itabs">
-        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button><button data-t="fplan">Fuera de plan <span id="ifpn" class="ch warn" style="display:none"></span></button>
+        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="bal">Balanceo</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button><button data-t="fplan">Fuera de plan <span id="ifpn" class="ch warn" style="display:none"></span></button>
       </div>
     </div>
     <div class="tarjeta itab" id="i-aus">
@@ -616,6 +616,12 @@ body.con-ventana{overflow:hidden}
       <div class="fila"><div><label>Buscar W</label><input id="icbuscar" placeholder="W, estilo o cliente"></div><div style="max-width:220px"><label>Mostrar</label><select id="icmostrar"><option value="pend">Por validar</option><option value="ok">Validadas</option><option value="">Todas</option></select></div></div>
       <div id="iclista"></div>
       <div id="iceditor"></div>
+    </div>
+    <div class="tarjeta itab" id="i-bal" style="display:none">
+      <h3>Balanceo antes de entrar al módulo</h3>
+      <p class="pequeno">Elige la W que va a entrar a un módulo: se balancea con la hoja de operaciones de su referencia y los operarios presentes hoy en ese módulo, y sale la hoja para entregar a la jefa.</p>
+      <div class="fila"><div><label>Buscar W</label><input id="ibbuscar" placeholder="W, estilo o cliente (si no, salen las W del plan de esta semana)"></div></div>
+      <div id="iblista"></div>
     </div>
     <div class="tarjeta itab" id="i-pers" style="display:none">
       <h3>Personas por módulo</h3>
@@ -1000,6 +1006,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta" id="ibalv" style="display:none">
       <h3 style="margin:0 0 2px" id="ibaltit">Balanceo del módulo</h3>
       <p class="pequeno" style="margin:0 0 10px">Solo las operaciones de Confección de la hoja. Un operario por puesto, una sola máquina por operario y sin romper la secuencia; lo manual se reparte donde hay menos carga.</p>
+      <div class="fila" id="ibalmodbox" style="display:none"><div style="max-width:260px"><label>Módulo</label><select id="ibalmod"></select></div><div><label>&nbsp;</label><span class="pequeno" id="ibalpres"></span></div></div>
       <div class="fila"><div style="max-width:150px"><label>Operarios</label><input id="ibalop" type="number" min="1" value="10"></div><div style="max-width:190px"><label>Minutos de la jornada</label><input id="ibalmin" type="number" min="1" value="480"></div><div style="max-width:170px"><label>Eficiencia esperada %</label><input id="ibalef" type="number" min="1" max="100" value="80"></div>
         <div style="align-self:end;flex:none"><button class="btn" id="ibalimp">Imprimir hoja para el módulo</button></div></div>
       <div id="ibalres"></div>
@@ -3153,7 +3160,9 @@ function balancear(ops, N) {
   puestos.forEach((p, i) => { p.n = i + 1; p.min = carga(p); });
   return { puestos, total, avisos: r.avisos, n: r.n };
 }
+let BAL = { modo: 'ing' };
 function datosBalanceo() {
+  if (BAL.modo === 'planta') return { ops: BAL.ops, sinTiempo: BAL.sinTiempo };
   const ops = filasHoja().filter(({ o }) => o.grupo === 'CONFECCION').map(({ o, l }, i) => ({ id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: minLinea(o, l), seq: i, veces: l.veces || 1 }));
   return { ops: ops.filter(x => x.min != null && x.min > 0), sinTiempo: ops.filter(x => x.min == null) };
 }
@@ -3171,13 +3180,15 @@ function pintarBalanceo() {
       <div><small>Tiempo ideal por puesto</small><b>${fmt(ideal, 3)}</b><small>min por prenda</small></div>
       <div><small>Balance</small><b>${fmt(efBal * 100, 0)} %</b><small>qué tan parejo quedó</small></div></div>
     ${av.length ? `<div class="aviso" style="margin-top:8px">${av.join('<br>')}</div>` : ''}
-    <div class="tabla" style="max-height:none;margin-top:10px"><table class="ihoja"><tr><th>Puesto</th><th>Máquina</th><th>Operaciones</th><th class="n">Min por prenda</th><th>Carga</th></tr>
-    ${r.puestos.map(p => { const c = p.min / cmax, cb = p.min === cmax; return `<tr${cb ? ' style="background:#FDF1DE"' : ''}><td><b>P${p.n}</b>${cb ? '<br><span class="ibadge falta">cuello de botella</span>' : ''}</td><td>${esc(p.maq)}</td><td>${p.ops.map(o => `${esc(o.nombre)}${o.parte ? ` <span class="pequeno">(compartida ${o.parte})</span>` : ''} <span class="pequeno">${fmt(o.min, 3)}</span>`).join('<br>') || '<span class="pequeno">Sin operaciones</span>'}</td><td class="n"><b>${fmt(p.min, 3)}</b></td>
+    <div class="tabla" style="max-height:none;margin-top:10px"><table class="ihoja"><tr><th>Puesto</th>${BAL.personas && BAL.personas.length ? '<th>Operario</th>' : ''}<th>Máquina</th><th>Operaciones</th><th class="n">Min por prenda</th><th>Carga</th></tr>
+    ${r.puestos.map(p => { const c = p.min / cmax, cb = p.min === cmax; return `<tr${cb ? ' style="background:#FDF1DE"' : ''}><td><b>P${p.n}</b>${cb ? '<br><span class="ibadge falta">cuello de botella</span>' : ''}</td>${BAL.personas && BAL.personas.length ? `<td><select data-asig="${p.n}" style="min-width:150px"><option value="">—</option>${BAL.personas.map(x => `<option value="${x.id}" ${String(BAL.asig[p.n]) === String(x.id) ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></td>` : ''}<td>${esc(p.maq)}</td><td>${p.ops.map(o => `${esc(o.nombre)}${o.parte ? ` <span class="pequeno">(compartida ${o.parte})</span>` : ''} <span class="pequeno">${fmt(o.min, 3)}</span>`).join('<br>') || '<span class="pequeno">Sin operaciones</span>'}</td><td class="n"><b>${fmt(p.min, 3)}</b></td>
       <td style="min-width:150px"><div class="ibar"><i style="width:${Math.round(c * 100)}%;background:${cb ? '#E08A00' : '#12295A'}"></i></div><span class="pequeno">${fmt(p.min / ideal * 100, 0)} % del ideal</span></td></tr>`; }).join('')}</table></div>`;
+  $('ibalres').querySelectorAll('[data-asig]').forEach(sl => sl.onchange = () => { BAL.asig[sl.dataset.asig] = sl.value; });
   return { r, N, J, E, sam, cmax, uMeta, uBal, efBal, ideal };
 }
 $('ibalbtn').onclick = () => {
   if (!ING.sel) return;
+  BAL = { modo: 'ing', ref: ING.sel, nombre: $('inombre').value, cat: $('icategoria').value, foto: fotoEst(ING.sel), personas: [], asig: {} }; $('ibalmodbox').style.display = 'none';
   $('ibaltit').textContent = 'Balanceo del módulo · Referencia ' + ING.sel + ($('inombre').value ? ' · ' + $('inombre').value : '');
   $('ibalv').style.display = ''; pintarBalanceo();
   abrirVentana($('ibalv'), () => { $('ibalv').style.display = 'none'; }, '1200px');
@@ -3185,10 +3196,11 @@ $('ibalbtn').onclick = () => {
 ['ibalop', 'ibalmin', 'ibalef'].forEach(k => $(k).oninput = () => pintarBalanceo());
 $('ibalimp').onclick = () => {
   const b = pintarBalanceo(); if (!b) return;
-  const f = fotoEst(ING.sel), fu = f && FOTOS[f] ? FOTOS[f] : '';
+  const f = BAL.foto || fotoEst(BAL.ref), fu = f && FOTOS[f] ? FOTOS[f] : '';
+  const nomOp = (n) => { const id = BAL.asig && BAL.asig[n]; const x = id && (BAL.personas || []).find(y => String(y.id) === String(id)); return x ? x.nombre : ''; };
   const w = window.open('', '_blank'); if (!w) return aviso('El navegador bloqueó la ventana para imprimir. Permite ventanas emergentes para esta página.', true);
   const maqs = {}; b.r.puestos.forEach(p => { maqs[p.maq] = (maqs[p.maq] || 0) + 1; });
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Balanceo ${esc(ING.sel)}</title><style>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Balanceo ${esc(BAL.ref)}</title><style>
     @page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#12295A;margin:0;font-size:11.5px}
     .cab{display:flex;gap:12px;align-items:center;border-bottom:3px solid #12295A;padding-bottom:6px}.cab img{width:70px;height:70px;object-fit:cover;border-radius:6px}
     h1{margin:0;font-size:19px}.sub{font-size:12px;color:#4A5F8D}
@@ -3199,16 +3211,68 @@ $('ibalimp').onclick = () => {
     .barra{height:7px;background:#EEF2F9;border-radius:4px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle;margin-left:4px}.barra i{display:block;height:100%;background:#12295A}.cb .barra i{background:#E08A00}
     .pie{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:#4A5F8D}.firma{margin-top:14px;display:flex;gap:40px;font-size:11px}.firma div{flex:1;border-top:1px solid #12295A;padding-top:3px}
   </style></head><body>
-    <div class="cab">${fu ? `<img src="${fu}">` : ''}<div style="flex:1"><h1>Balanceo de módulo · Ref. ${esc(ING.sel)}</h1><div class="sub">${esc($('inombre').value || '')}${$('icategoria').value ? ' · ' + esc($('icategoria').value) : ''}</div></div>
-      <div class="sub" style="text-align:right">Módulo: ________<br>Fecha: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('-')}</div></div>
+    <div class="cab">${fu ? `<img src="${fu}">` : ''}<div style="flex:1"><h1>Balanceo de módulo · Ref. ${esc(BAL.ref)}${BAL.w ? ' · ' + esc(BAL.w) : ''}</h1><div class="sub">${esc(BAL.nombre || '')}${BAL.cat ? ' · ' + esc(BAL.cat) : ''}</div></div>
+      <div class="sub" style="text-align:right">Módulo: ${BAL.modulo ? '<b>' + esc(nombreCentro(BAL.modulo)) + '</b>' : '________'}<br>Fecha: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('-')}</div></div>
     <div class="k"><div class="meta"><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))}</b></div><div class="meta"><small>Meta del día</small><b>${fmt(b.uMeta)}</b></div><div><small>Operarios</small><b>${b.N}</b></div><div><small>SAM confección</small><b>${fmt(b.sam, 2)}</b></div><div><small>Eficiencia</small><b>${fmt(b.E * 100)} %</b></div><div><small>Balance</small><b>${fmt(b.efBal * 100, 0)} %</b></div></div>
     <table><tr><th>Puesto</th><th>Operario</th><th>Máquina</th><th>Operaciones</th><th style="text-align:right">Min / prenda</th><th style="text-align:right">Prendas / hora</th><th>Carga</th></tr>
-    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op"></td><td>${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
+    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op">${esc(nomOp(p.n))}</td><td>${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
     <div class="pie"><span>Máquinas: ${Object.entries(maqs).map(([m, c]) => `${esc(m)} ${c}`).join(' · ')}</span><span>Resaltado = cuello de botella (el que marca el ritmo del módulo). Jornada ${fmt(b.J)} min.</span></div>
     <div class="firma"><div>Ingeniería</div><div>Jefa del módulo</div></div>
     <scr` + `ipt>setTimeout(()=>print(),400)</scr` + `ipt></body></html>`);
   w.document.close();
 };
+// ---- Balanceo en Control de planta: W del plan + módulo + operarios presentes
+async function pintarBalPlanta() {
+  const t = $('ibbuscar').value.trim();
+  const lista = t.length >= 2 ? buscarPedidos(t, PEDIDOS.filter(abierto)).slice(0, 40).map(p => ({ task_id: p.task_id, centro: '' })) : await wsDeLaSemana();
+  const ests = [...new Set(lista.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).estilo).filter(Boolean))];
+  const { data: rops } = ests.length ? await sb.from('ing_ref_ops').select('referencia').in('referencia', ests) : { data: [] };
+  const nOps = {}; (rops || []).forEach(x => nOps[x.referencia] = (nOps[x.referencia] || 0) + 1);
+  await urlsFotos(lista.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).foto_path));
+  $('iblista').innerHTML = lista.length ? `<div class="tabla" style="max-height:420px"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th>Módulo en el plan</th><th>Hoja de operaciones</th><th></th></tr>${lista.map(x => {
+    const p = PEDIDOS.find(y => y.task_id === x.task_id) || {}, n = nOps[p.estilo] || 0;
+    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '')}</b><br><span class="pequeno">${fmt(p.cantidad)} u</span></td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td>${esc(nombreCentro(x.centro) || '—')}</td><td>${n ? `${n} operaciones` : '<span class="malo">Sin hoja: pídela a Ingeniería</span>'}</td><td>${n ? `<button class="btn claro" data-bw="${esc(x.task_id)}" data-bc="${esc(x.centro || '')}">Balancear</button>` : ''}</td></tr>`;
+  }).join('')}</table></div>` : `<p class="pequeno">${t.length >= 2 ? 'No se encontró esa W.' : 'No hay W en el plan de esta semana. Búscala arriba.'}</p>`;
+  $('iblista').querySelectorAll('[data-bw]').forEach(b => b.onclick = () => abrirBalPlanta(b.dataset.bw, b.dataset.bc));
+}
+$('ibbuscar').oninput = () => { clearTimeout(TBUSI); TBUSI = setTimeout(pintarBalPlanta, 250); };
+async function personasBal(mod) {
+  if (!mod) { BAL.personas = []; $('ibalpres').textContent = 'Elige el módulo para traer a su gente.'; return; }
+  const [{ data: per }, { data: asis }] = await Promise.all([
+    sb.from('personas').select('id,nombre').eq('centro', mod).eq('activo', true).order('nombre'),
+    sb.from('asistencia').select('persona_id,presente').eq('fecha', hoy()).eq('centro', mod)
+  ]);
+  const hayAsis = (asis || []).length > 0, pres = new Set((asis || []).filter(a => a.presente).map(a => a.persona_id));
+  BAL.personas = (per || []).filter(x => !hayAsis || pres.has(x.id)); BAL.asig = {};
+  if (BAL.personas.length) $('ibalop').value = BAL.personas.length;
+  $('ibalpres').textContent = BAL.personas.length ? `${BAL.personas.length} ${hayAsis ? 'presentes hoy según la asistencia' : 'personas del módulo (aún no marcan asistencia hoy)'}. Puedes cambiar el número de operarios.` : 'Este módulo no tiene personas registradas; pon el número de operarios.';
+}
+async function abrirBalPlanta(task, centro) {
+  const p = PEDIDOS.find(y => y.task_id === task) || {}, ref = String(p.estilo || '').toUpperCase();
+  const [{ data: lr }, { data: rr }, { data: cfg }] = await Promise.all([
+    sb.from('ing_ref_ops').select('*').eq('referencia', ref).order('orden'),
+    sb.from('ing_referencias').select('*').eq('referencia', ref).maybeSingle(),
+    sb.from('ing_config').select('*').eq('clave', 'puntadas_por_minuto')
+  ]);
+  if (!(lr || []).length) return aviso('Esta referencia no tiene hoja de operaciones. Pídela a Ingeniería.', true);
+  const { data: os } = await sb.from('ing_operaciones').select('*').in('id', lr.map(x => x.operacion_id));
+  const ppm = Number((cfg || [])[0]?.valor) || 700, om = new Map((os || []).map(o => [o.id, o]));
+  const todas = lr.map(l => ({ l, o: om.get(l.operacion_id) })).filter(x => x.o && x.o.grupo === 'CONFECCION').map(({ l, o }, i) => {
+    const v = Number(l.veces) || 1, m = o.tipo === 'puntadas' ? (l.puntadas != null ? Number(l.puntadas) / ppm * v : null) : ((l.minutos ?? o.minutos) == null ? null : Number(l.minutos ?? o.minutos) * v);
+    return { id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: m, seq: i };
+  });
+  const foto = p.foto_path || rr?.foto_path || null; if (foto) await urlsFotos([foto]);
+  BAL = { modo: 'planta', ref, w: p.w, nombre: rr?.nombre || nomPed(p), cat: rr?.categoria || p.categoria || '', foto, ops: todas.filter(x => x.min != null && x.min > 0), sinTiempo: todas.filter(x => x.min == null), modulo: centro || '', personas: [], asig: {} };
+  $('ibalmodbox').style.display = '';
+  $('ibalmod').innerHTML = '<option value="">Elige el módulo…</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  $('ibalmod').value = BAL.modulo;
+  const [hi, mi] = JORNADA.ini.split(':').map(Number), [hf, mf] = JORNADA.fin.split(':').map(Number); const jm = (hf * 60 + mf) - (hi * 60 + mi) - 30; $('ibalmin').value = jm > 0 ? jm : 480;
+  await personasBal(BAL.modulo);
+  $('ibaltit').textContent = `Balanceo · ${p.w || ''} · Ref. ${ref}${BAL.nombre ? ' · ' + BAL.nombre : ''}`;
+  $('ibalv').style.display = ''; pintarBalanceo();
+  abrirVentana($('ibalv'), () => { $('ibalv').style.display = 'none'; }, '1200px');
+}
+$('ibalmod').onchange = async () => { BAL.modulo = $('ibalmod').value; await personasBal(BAL.modulo); pintarBalanceo(); };
 async function copiarDe(de) {
   const { data } = await sb.from('ing_ref_ops').select('*').eq('referencia', de);
   let n = 0;
@@ -3952,6 +4016,7 @@ async function verIngenieros() {
   if (!$('iafecha').value) $('iafecha').value = hoy();
   if (ITAB === 'aus') { pintarHistorialAus().catch(() => { }); return pintarAusentismo(); }
   if (ITAB === 'corte') return pintarCortes();
+  if (ITAB === 'bal') return pintarBalPlanta();
   if (ITAB === 'pers') return pintarPersonas();
   if (ITAB === 'fplan') return pintarFueraPlan();
   if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario general.'); pintarHorarioCentros(); pintarHorarioDias(); }
