@@ -225,7 +225,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samtop{display:flex;gap:12px}
 .fotosam{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#EEF1F5;flex:none}
 .samest{font-size:17px;font-weight:800;color:#12295A}
-.samops{margin-top:6px;border:1px solid #9DBDE6;background:#F1F7FE;color:#12295A;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}.samops:hover{background:#12295A;color:#fff;border-color:#12295A}
+.samops{margin-top:6px;border:1px solid #9DBDE6;background:#F1F7FE;color:#12295A;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}.samops.pend{border-color:#E08A00;background:#FDF1DE;color:#8A5300}.samops:hover{background:#12295A;color:#fff;border-color:#12295A}
 .samws{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
 .samws .chip{font-size:11.5px;padding:2px 7px}
 .samins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
@@ -1015,8 +1015,8 @@ body.con-ventana{overflow:hidden}
         <div id="iprev"></div>
       </details>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn" id="iguardar">Guardar referencia</button>
-        <button class="btn bronce" id="ipasar">Guardar y pasar SAM a la pestaña SAM</button>
+        <button class="btn" id="ipasar">Guardar y pasar SAM a la pestaña SAM</button>
+        <button class="btn claro" id="iguardar">Guardar sin pasar a SAM</button>
       </div>
       <div id="imsg"></div>
     </div>
@@ -1715,7 +1715,7 @@ async function verSAM() {
         <div class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}${e.clientes.size > 2 ? ` y ${e.clientes.size - 2} más` : ''}</div>
         <div class="samws">${e.ws.slice(0, 4).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 4 ? `<span class="pequeno">+${e.ws.length - 4}</span>` : ''}</div>
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
-        ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; return `<button class="samops" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)` : 'Armar operaciones'}</button>`; })() : ''}
+        ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
       <div class="samins">${grupos.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"><span class="estsam"></span></label>`).join('')}</div>
     </div>`;
@@ -2978,7 +2978,7 @@ async function guardarRef() {
   if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
   await cargarIng(); return true;
 }
-$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { msg('imsg', 'ok', `Referencia ${esc(ING.sel)} guardada con ${ING.lin.size} operaciones.`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
+$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { msg('imsg', 'aviso', `Referencia ${esc(ING.sel)} guardada con ${ING.lin.size} operaciones. Todavía no está en la pestaña SAM: para que la usen sus W, aprieta «Guardar y pasar SAM a la pestaña SAM».`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
 $('ipasar').onclick = async () => {
   $('ipasar').disabled = true;
   try {
