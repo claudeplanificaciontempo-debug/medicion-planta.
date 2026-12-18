@@ -458,7 +458,7 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .enproc .pcab{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.enproc .pinfo{flex:1;min-width:220px}.enproc .ew{font-size:20px;color:#12295A}
 .pdatos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pdatos>div{background:#F1F7FE;border-radius:10px;padding:6px 12px;min-width:120px}.pdatos small{display:block;font-size:12px;color:#5C6B80}.pdatos b{font-size:22px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
 .enproc .botonera{margin-top:6px}
-.asis label.nopuede{opacity:.55;cursor:default}.asis label.otra{cursor:pointer}.asis label small{font-weight:500;color:#6B7A90}
+.asis label.nopuede{opacity:.55;cursor:default}.asis label.otra{cursor:pointer}.mtcab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#EEF2F7;border-radius:12px;padding:12px 16px;margin:14px 0 8px;cursor:pointer;font-size:17px;color:#12295A}.mtcab:hover{background:#E3E9F2}.asis label small{font-weight:500;color:#6B7A90}
 .confirmar{border:2px solid #3F8A16;background:#F2FAD9;border-radius:12px;padding:12px;margin-top:10px}
 .tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
 .tallas .t{border:1px solid #E3E7ED;border-radius:12px;padding:8px;text-align:center}
@@ -3698,6 +3698,8 @@ function pintarAvisos() {
 // ---------- Mi trabajo: lo que está en proceso ----------
 const DUPLICADO = (e) => e && (e.code === '23505' || /duplicate key|unique/i.test(e.message || ''));
 const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero', 'operativo'].includes(ROL);
+let MTPLEG; try { MTPLEG = new Set(JSON.parse(localStorage.getItem('mtpleg') || '[]')); } catch (e) { MTPLEG = new Set(); }
+const guardarPleg = () => { try { localStorage.setItem('mtpleg', JSON.stringify([...MTPLEG])); } catch (e) { } };
 async function pintarEnProceso() {
   const caja = $('mtproc');
   if (TJ.relojMT) { clearInterval(TJ.relojMT); TJ.relojMT = null; }
@@ -3731,6 +3733,9 @@ async function pintarEnProceso() {
   const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
   const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
+  const gruposMT = [...new Set(lista.map(a => a.centro))].sort((x, y) => ordenCentro(x) - ordenCentro(y)).map(c => [c, lista.filter(a => a.centro === c)]);
+  const cabMod = (c, ls) => { const pz2 = ls.map(a => pausasDe(a).find(x => !x.fin)), vi = ls.filter(a => a.fecha < hoy()).length, pa = ls.filter((a, i) => pz2[i] && a.fecha >= hoy()).length, tr = ls.length - vi - pa, u = ls.filter(a => a.fecha >= hoy()).reduce((t, a) => t + (Number(a.unidades) || 0), 0);
+    return `<div class="mtcab" data-mgc="${esc(c)}"><span>${MTPLEG.has(c) ? '▸' : '▾'} <b>${esc(nombreCentro(c))}</b> · ${ls.length} W</span><span class="pequeno">${[tr ? `<span class="bueno">${tr} trabajando</span>` : '', pa ? `<span class="medio">${pa} en pausa</span>` : '', vi ? `<span class="malo">${vi} sin cerrar de otro día</span>` : '', fmt(u) + ' u hoy'].filter(Boolean).join(' · ')}</span></div>`; };
   if (ROL === 'jefa') {
     caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0 0 4px">En proceso</h3>${lista.map(a => {
       const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
@@ -3739,15 +3744,17 @@ async function pintarEnProceso() {
         ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Pida a un supervisor o a ingeniería que lo cierre con la hora real. Después puede iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
     }).join('')}</div>`;
   } else
-  caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
+  caja.innerHTML = `<div class="tarjeta"><div class="tcab"><h3 style="margin:0">En proceso</h3><button class="btn claro chico" data-mgtodo>${MTPLEG.size ? 'Abrir todos' : 'Plegar todos'}</button></div><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${gruposMT.map(([c, ls]) => cabMod(c, ls) + `<div class="mtgrupo" data-mg="${esc(c)}" style="${MTPLEG.has(c) ? 'display:none' : ''}">` + ls.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy();
     return `<div class="enproc${viejo ? ' viejo' : ''}" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
       <div class="pdatos"><div><small>${viejo ? 'Trabajado ese día' : 'Tiempo trabajando'}</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>${viejo ? 'Unidades de ese día' : 'Unidades de hoy'}</small><b>${fmt(a.unidades || 0)} u</b>${(() => { const t = totalW(a); return t > (a.unidades || 0) ? `<small>${fmt(t)} u en total de la W</small>` : ''; })()}</div>${ROL === 'jefa' ? '' : '<div><small>Eficiencia</small><b data-efi>—</b></div>'}${(() => { const f = faltanDe(a); return f ? `<div><small>Faltan del pedido</small><b>${fmt(f.falta)} u</b><small>de ${fmt(f.ped)}</small></div>` : ''; })()}</div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
       ${viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span><div class="pequeno" style="margin-top:6px">Ciérralo con las unidades de ese día (hora de fin ${jornadaDe(a.centro, a.fecha).fin}) y vuelve a iniciar la W hoy en Registrar. Un tiempo es de un solo día.</div>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`}</div></div>
       ${botonesDe(a, pa, viejo)}</div>`;
-  }).join('')}</div>`;
+  }).join('') + '</div>').join('')}</div>`;
   const tic = () => { let vivo = false, alguno = false; caja.querySelectorAll('.enproc').forEach(d => { const a = lista.find(x => String(x.id) === d.dataset.r), el = d.querySelector('[data-reloj]'); if (!a || !el) return; alguno = true; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); pintarEfi(d.querySelector('[data-efi]'), eficienciaViva(a, pausasDe(a))); if (sg.vivo) vivo = true; }); return alguno && vivo; };
   if (tic()) TJ.relojMT = setInterval(() => { if (!tic()) { clearInterval(TJ.relojMT); TJ.relojMT = null; } }, 1000);
+  caja.querySelectorAll('[data-mgc]').forEach(cb => cb.onclick = () => { const c = cb.dataset.mgc; MTPLEG.has(c) ? MTPLEG.delete(c) : MTPLEG.add(c); guardarPleg(); const g = caja.querySelector(`[data-mg="${CSS.escape(c)}"]`); if (g) g.style.display = MTPLEG.has(c) ? 'none' : ''; cb.firstChild.innerHTML = cb.firstChild.innerHTML.replace(/^[▸▾]/, MTPLEG.has(c) ? '▸' : '▾'); const bt = caja.querySelector('[data-mgtodo]'); if (bt) bt.textContent = MTPLEG.size ? 'Abrir todos' : 'Plegar todos'; });
+  const btT = caja.querySelector('[data-mgtodo]'); if (btT) btT.onclick = () => { if (MTPLEG.size) MTPLEG.clear(); else lista.forEach(a => MTPLEG.add(a.centro)); guardarPleg(); pintarEnProceso(); };
   caja.querySelectorAll('.enproc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
     const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]'), sm = d.querySelector('[data-motivo]');
