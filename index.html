@@ -3187,12 +3187,26 @@ $('ibalimp').onclick = () => {
   const b = pintarBalanceo(); if (!b) return;
   const f = fotoEst(ING.sel), fu = f && FOTOS[f] ? FOTOS[f] : '';
   const w = window.open('', '_blank'); if (!w) return aviso('El navegador bloqueó la ventana para imprimir. Permite ventanas emergentes para esta página.', true);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Balanceo ${esc(ING.sel)}</title><style>body{font-family:Arial,sans-serif;color:#12295A;margin:24px}h1{margin:0;font-size:22px}table{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}th,td{border:1px solid #C9D1DC;padding:6px 8px;text-align:left;vertical-align:top}th{background:#EEF2F9}.n{text-align:right}.k{display:flex;gap:10px;margin-top:12px}.k div{border:1px solid #C9D1DC;border-radius:8px;padding:6px 12px}.k b{display:block;font-size:20px}.cb{background:#FDF1DE}.cab{display:flex;gap:16px;align-items:center}img{width:110px;height:110px;object-fit:cover;border-radius:8px}small{color:#5C6B80}</style></head><body>
-    <div class="cab">${fu ? `<img src="${fu}">` : ''}<div><h1>Balanceo de módulo · Referencia ${esc(ING.sel)}</h1><div>${esc($('inombre').value || '')} · ${esc($('icategoria').value || '')}</div><small>${b.N} operarios · jornada ${fmt(b.J)} min · eficiencia ${fmt(b.E * 100)} % · ${new Date().toLocaleDateString('es-EC')}</small></div></div>
-    <div class="k"><div><small>SAM Confección</small><b>${fmt(b.sam, 3)} min</b></div><div><small>Meta del día</small><b>${fmt(b.uMeta)} u</b></div><div><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))} u</b></div><div><small>Con este reparto</small><b>${fmt(b.uBal)} u/día</b></div></div>
-    <table><tr><th>Puesto</th><th>Operario</th><th>Máquina</th><th>Operaciones</th><th class="n">Min por prenda</th><th class="n">Prendas por hora</th></tr>
-    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td><b>P${p.n}</b></td><td style="min-width:120px"></td><td>${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` (compartida ${o.parte})` : '')).join('<br>')}</td><td class="n">${fmt(p.min, 3)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td></tr>`).join('')}</table>
-    <p><small>El puesto resaltado es el cuello de botella. Prendas por hora de cada puesto a la eficiencia esperada.</small></p><scr` + `ipt>setTimeout(()=>print(),400)</scr` + `ipt></body></html>`);
+  const maqs = {}; b.r.puestos.forEach(p => { maqs[p.maq] = (maqs[p.maq] || 0) + 1; });
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Balanceo ${esc(ING.sel)}</title><style>
+    @page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#12295A;margin:0;font-size:11.5px}
+    .cab{display:flex;gap:12px;align-items:center;border-bottom:3px solid #12295A;padding-bottom:6px}.cab img{width:70px;height:70px;object-fit:cover;border-radius:6px}
+    h1{margin:0;font-size:19px}.sub{font-size:12px;color:#4A5F8D}
+    .k{display:flex;gap:8px;margin:8px 0}.k div{flex:1;border:1.5px solid #12295A;border-radius:6px;padding:4px 8px;text-align:center}.k b{display:block;font-size:20px}.k small{font-size:10px;color:#4A5F8D;text-transform:uppercase}
+    .k .meta{background:#12295A;color:#fff}.k .meta small{color:#C9DDF2}
+    table{width:100%;border-collapse:collapse}th{background:#12295A;color:#fff;font-size:10.5px;text-transform:uppercase;padding:4px 6px;text-align:left}td{border-bottom:1px solid #C9D1DC;padding:4px 6px;vertical-align:middle}
+    td.p{font-size:16px;font-weight:800;text-align:center;width:44px}td.n{text-align:right;font-weight:700;white-space:nowrap}td.op{width:22%}.cb td{background:#FDEBD0}.cb td.p{color:#A65A00}
+    .barra{height:7px;background:#EEF2F9;border-radius:4px;overflow:hidden;width:70px;display:inline-block;vertical-align:middle;margin-left:4px}.barra i{display:block;height:100%;background:#12295A}.cb .barra i{background:#E08A00}
+    .pie{display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:#4A5F8D}.firma{margin-top:14px;display:flex;gap:40px;font-size:11px}.firma div{flex:1;border-top:1px solid #12295A;padding-top:3px}
+  </style></head><body>
+    <div class="cab">${fu ? `<img src="${fu}">` : ''}<div style="flex:1"><h1>Balanceo de módulo · Ref. ${esc(ING.sel)}</h1><div class="sub">${esc($('inombre').value || '')}${$('icategoria').value ? ' · ' + esc($('icategoria').value) : ''}</div></div>
+      <div class="sub" style="text-align:right">Módulo: ________<br>Fecha: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('-')}</div></div>
+    <div class="k"><div class="meta"><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))}</b></div><div class="meta"><small>Meta del día</small><b>${fmt(b.uMeta)}</b></div><div><small>Operarios</small><b>${b.N}</b></div><div><small>SAM confección</small><b>${fmt(b.sam, 2)}</b></div><div><small>Eficiencia</small><b>${fmt(b.E * 100)} %</b></div><div><small>Balance</small><b>${fmt(b.efBal * 100, 0)} %</b></div></div>
+    <table><tr><th>Puesto</th><th>Operario</th><th>Máquina</th><th>Operaciones</th><th style="text-align:right">Min / prenda</th><th style="text-align:right">Prendas / hora</th><th>Carga</th></tr>
+    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op"></td><td>${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
+    <div class="pie"><span>Máquinas: ${Object.entries(maqs).map(([m, c]) => `${esc(m)} ${c}`).join(' · ')}</span><span>Resaltado = cuello de botella (el que marca el ritmo del módulo). Jornada ${fmt(b.J)} min.</span></div>
+    <div class="firma"><div>Ingeniería</div><div>Jefa del módulo</div></div>
+    <scr` + `ipt>setTimeout(()=>print(),400)</scr` + `ipt></body></html>`);
   w.document.close();
 };
 async function copiarDe(de) {
