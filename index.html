@@ -428,6 +428,7 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .ihoja tr.ihg td{cursor:pointer;padding:9px 10px !important;background:#EEF2F9 !important;border-top:8px solid #fff}.ihoja tr.ihg:hover td{background:#E3EAF5 !important}.ihgx{display:flex;align-items:center;gap:12px}.ihgx>span{flex:none}.ihgx small{flex:1;font-weight:600;text-transform:none;letter-spacing:0;color:#5C6B80;font-size:12.5px}.ihgx b{font-size:14px;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}.ihoja td.itl{font-weight:700;color:#12295A}
 .imigas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}.imigas button{border:0;background:none;color:#4A5F8D;font-weight:700;font-size:14px;cursor:pointer;padding:4px 6px;border-radius:6px;font-family:inherit}.imigas button:hover{background:#EEF2FA}.imigas button.act{color:#12295A;background:#E3F0FD}.imigas span{color:#9DBDE6}
 .ilin{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid #DCE3EC;border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:inherit;transition:transform .12s,box-shadow .12s,border-color .12s}.ilin:hover{border-color:#12295A;box-shadow:0 6px 18px rgba(18,41,90,.13);transform:translateY(-2px)}.ilin .ilf{display:flex;flex:none}.ilin .ilf .fotog{width:44px;height:44px;border-radius:8px;border:2px solid #fff;margin-left:-14px;box-shadow:0 1px 3px rgba(0,0,0,.15)}.ilin .ilf .fotog:first-child{margin-left:0}.ilin .if{width:44px;height:44px;border-radius:8px;background:#EEF2FA;display:flex;align-items:center;justify-content:center;color:#12295A;font-weight:800}.ilin .ix{flex:1;min-width:0}.ilin .ir{font-size:16px;font-weight:800;color:#12295A}.ilin .im{font-size:12.5px;color:#5C6B80;display:flex;gap:4px;flex-wrap:wrap}.ilin .im b{color:#12295A}.ilfl{font-size:22px;color:#9DBDE6}
+.ifotobox{width:120px;height:120px;border:2px dashed #9DBDE6;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;color:#185FA5;font-weight:700;background:#F7FAFE;position:relative;overflow:hidden;flex:none}.ifotobox:hover{border-color:#12295A}.ifotobox small{font-weight:600;color:#A65A00}.ifotobox.con{border:0;background:none}.ifotobox .fotog{width:120px;height:120px}.ifotobox em{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:rgba(18,41,90,.85);color:#fff;font-style:normal;font-size:11.5px;padding:2px 8px;border-radius:6px;opacity:0;transition:opacity .15s}.ifotobox:hover em{opacity:1}
 .ichips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ichips button{border:1px solid #C9D1DC;background:#fff;color:#12295A;border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.ichips button.sel{background:#12295A;color:#fff}
 .icab{display:flex;gap:12px;align-items:flex-start}.icab img{width:84px;height:84px;object-fit:cover;border-radius:10px}
 .igrupo{border:1px solid #E3E7ED;border-radius:10px;margin-top:10px;overflow:hidden}
@@ -992,6 +993,12 @@ body.con-ventana{overflow:hidden}
       <div class="ibus"><input id="ibuscar" placeholder="Busca una referencia, nombre o categoría · escribe un código nuevo y presiona Enter para crearla" autocomplete="off"></div>
       <div id="ireflista" class="irefs"></div>
     </div>
+    <div class="tarjeta" id="icopiarv" style="display:none">
+      <h3 style="margin:0 0 4px">Copiar operaciones de una referencia parecida</h3>
+      <p class="pequeno" style="margin:0 0 10px">Elige la prenda que más se parece; se copian sus operaciones y tiempos y luego ajustas lo que cambie. Primero salen las de la misma categoría.</p>
+      <div class="ibus" style="margin-top:0"><input id="icopbus" placeholder="Busca por referencia, nombre o categoría" autocomplete="off"></div>
+      <div id="icoplista" class="irefs"></div>
+    </div>
     <div class="tarjeta" id="iarmar" style="display:none">
       <div class="icab"><div id="ifoto"></div><div style="flex:1;min-width:0">
         <h3 style="margin:0" id="ititulo"></h3>
@@ -999,12 +1006,12 @@ body.con-ventana{overflow:hidden}
       </div></div>
       <div class="itot" id="itotales"></div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><b style="color:#12295A">Hoja de operaciones</b><span class="pequeno" id="ihojacuenta"></span>
-        <select id="icopiar" style="width:auto;margin-left:auto;min-width:220px"><option value="">Copiar de una parecida…</option></select></div>
+        <button class="btn claro" id="icopiar" style="margin-left:auto">Copiar de una parecida…</button></div>
       <div class="tabla" style="max-height:none;margin-top:6px"><table id="ihoja" class="ihoja"></table></div>
       <div class="iadd">
         <div class="iaop"><label>Agregar operación</label><input id="iaNom" placeholder="Escribe para buscar en la base o crear una nueva" autocomplete="off"><div id="iaSug" class="iasug"></div></div>
-        <div><label>Subproceso</label><input id="iaSub" placeholder="Ej.: Ensamble"></div>
-        <div><label>Máquina</label><input id="iaMaq" placeholder="Ej.: Recta"></div>
+        <div><label>Subproceso</label><select id="iaSubSel"></select><input id="iaSub" placeholder="Nombre del subproceso nuevo" style="display:none;margin-top:4px"></div>
+        <div><label>Máquina</label><select id="iaMaqSel"></select><input id="iaMaq" placeholder="Nombre de la máquina nueva" style="display:none;margin-top:4px"></div>
         <div style="max-width:110px"><label>Minutos</label><input id="iaMin" type="number" min="0" step="0.001"></div>
         <div style="max-width:190px"><label>Centro</label><select id="iaCen"></select></div>
         <div style="align-self:end;flex:none"><button class="btn claro" id="iaAgregar">Agregar</button></div>
@@ -1024,7 +1031,7 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="tarjeta" id="ibasecard">
       <div class="ihead"><div><h3 style="margin:0">Base de operaciones</h3><p class="pequeno" style="margin:4px 0 0">Cada operación está una sola vez; cada referencia la usa con su propio tiempo. Toca una operación para corregirla o unirla con una repetida.</p></div>
-        <button class="btn" id="inueva">+ Nueva operación</button></div>
+        <button class="btn" id="inueva" style="display:none">+ Nueva operación</button></div>
       <input type="hidden" id="ibgrupo">
       <datalist id="isubs"></datalist><datalist id="imaqs"></datalist>
       <div id="inuevabox" class="iedit" style="display:none">
@@ -2560,7 +2567,7 @@ async function crearCentro() {
 
 // ---------- Ingeniería: base de operaciones y SAM por referencia ----------
 const ING = { ops: [], refs: [], ppm: 700, sel: null, lin: new Map() };
-document.body.appendChild($('iarmar')); // la hoja de una referencia se abre como ventana desde Ingeniería o desde SAM
+document.body.appendChild($('iarmar')); document.body.appendChild($('icopiarv')); // la hoja de una referencia se abre como ventana desde Ingeniería o desde SAM
 const num = (v) => { if (v == null || v === '') return null; const x = Number(String(v).replace(',', '.')); return isNaN(x) ? null : x; };
 function gruposIng() {
   const g = gruposSAM(); for (const o of ING.ops) if (!g.includes(o.grupo)) g.push(o.grupo); return g;
@@ -2591,7 +2598,7 @@ function statsIng() {
   ING.st = { s, uso };
 }
 const sinMinIng = (o) => o.activo && o.tipo !== 'puntadas' && o.minutos == null;
-const fotoEst = (e) => (PEDIDOS.find(p => p.estilo === e && p.foto_path) || {}).foto_path;
+const fotoEst = (e) => (PEDIDOS.find(p => p.estilo === e && p.foto_path) || {}).foto_path || (ING.refs.find(r => r.referencia === e) || {}).foto_path || null;
 const nomPed = (p) => p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '';
 async function verIngenieria() {
   await cargarIng(); statsIng();
@@ -2851,6 +2858,19 @@ async function cargarPegado() {
   aviso(alRef ? `${datos.length} operaciones cargadas; ${enRef} quedaron en la referencia ${esc(ING.sel)}` : `${datos.length} operaciones cargadas`);
 }
 
+function pintarFotoRef(fr) {
+  $('ifoto').innerHTML = `<label class="ifotobox ${fr ? 'con' : ''}" title="${fr ? 'Cambiar la foto' : 'Subir la foto de la prenda'}">${fr && FOTOS[fr] ? imgFoto(fr, 'fotog') : '<span>📷<br>Subir foto<br><small>obligatoria</small></span>'}${fr ? '<em>Cambiar</em>' : ''}<input type="file" id="ifotoin" accept="image/*" style="display:none"></label>`;
+  $('ifotoin').onchange = async (ev) => {
+    const f = ev.target.files[0]; if (!f || !ING.sel) return;
+    try {
+      const b64 = await new Promise((ok, mal) => { const rd = new FileReader(); rd.onload = () => ok(rd.result); rd.onerror = mal; rd.readAsDataURL(f); });
+      const blob = await achicar(b64, 600), path = 'ing/' + String(ING.sel).replace(/[^\w-]/g, '_') + '-' + Date.now() + '.jpg';
+      const { error } = await sb.storage.from('fotos').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+      if (error) throw error;
+      ING.fotoNueva = path; await urlsFotos([path]); pintarFotoRef(path); aviso('Foto lista. Se guarda con la referencia.');
+    } catch (e) { aviso('No se subió la foto: ' + esc(e.message || e), true); }
+  };
+}
 async function abrirRef(ref) {
   ref = String(ref || '').trim().toUpperCase(); if (!ref) return aviso('Escribe la referencia', true);
   ING.sel = ref; ING.lin = new Map();
@@ -2868,12 +2888,10 @@ async function abrirRef(ref) {
   // Si el pedido trae puntadas, propónlas en bordado
   const bord = ING.ops.find(o => o.tipo === 'puntadas' && o.activo);
   if (!r && p && Number(p.puntadas) > 0 && bord && !ING.lin.has(bord.id)) ING.lin.set(bord.id, { veces: 1, puntadas: Number(p.puntadas), minutos: null, orden: null });
-  { const cat = normT($('icategoria').value), otras = ING.refs.filter(x => x.referencia !== ref).sort((a, b) => (normT(b.categoria) === cat) - (normT(a.categoria) === cat) || String(a.referencia).localeCompare(b.referencia));
-    $('icopiar').innerHTML = '<option value="">Copiar de una parecida…</option>' + otras.map(x => `<option value="${esc(x.referencia)}">${esc(x.referencia)}${x.nombre ? ' · ' + esc(x.nombre) : ''}${x.categoria ? ' (' + esc(x.categoria) + ')' : ''}</option>`).join(''); }
   limpiarAdd();
   $('iarmar').style.display = '';
-  const fr = fotoEst(ref); if (fr) await urlsFotos([fr]);
-  $('ifoto').innerHTML = fr ? imgFoto(fr, 'fotog') : '';
+  ING.fotoNueva = null; const fr = fotoEst(ref); if (fr) await urlsFotos([fr]);
+  pintarFotoRef(fr);
   $('ititulo').textContent = 'Referencia ' + ref + (r ? '' : ' (nueva)');
   $('imsg').innerHTML = '';
   $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.toggle('sel', b.dataset.ref === ref));
@@ -2928,17 +2946,28 @@ function parecidas(txt) {
   return ING.ops.map(o => { const k = sinS(o.nombre); let sc = 9; if (k === n) sc = 0; else if (k.startsWith(n) || n.startsWith(k)) sc = 1; else if (k.includes(n) || n.includes(k)) sc = 2; else if (n.length > 4 && levD(k, n) <= 2) sc = 3; return { o, sc }; })
     .filter(x => x.sc < 9).sort((a, b) => a.sc - b.sc || a.o.nombre.length - b.o.nombre.length).slice(0, 8);
 }
+function llenarSelAdd() {
+  const op = (k) => [...new Set(ING.ops.map(o => o[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('iaSubSel').innerHTML = '<option value="">Elige el subproceso…</option>' + op('subproceso').map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + '<option value="__nuevo">+ Crear nuevo…</option>';
+  $('iaMaqSel').innerHTML = '<option value="">Elige la máquina…</option>' + op('maquina').map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('') + '<option value="__nuevo">+ Crear nueva…</option>';
+}
+const valSel = (sel, inp) => $(sel).value === '__nuevo' ? $(inp).value.trim() : $(sel).value;
+function ponSel(sel, inp, v) { const s = $(sel); if (v && ![...s.options].some(o => o.value === v)) s.insertBefore(new Option(v, v), s.lastElementChild); s.value = v || ''; $(inp).style.display = 'none'; $(inp).value = ''; }
+function bloquearSel(b) { ['iaSubSel', 'iaMaqSel', 'iaSub', 'iaMaq'].forEach(k => { $(k).disabled = b; }); }
+$('iaSubSel').onchange = () => { const n = $('iaSubSel').value === '__nuevo'; $('iaSub').style.display = n ? '' : 'none'; if (n) $('iaSub').focus(); else if (!ADD.cenMano && !ADD.id && $('iaSubSel').value) $('iaCen').value = grupoDeSub($('iaSubSel').value); };
+$('iaMaqSel').onchange = () => { const n = $('iaMaqSel').value === '__nuevo'; $('iaMaq').style.display = n ? '' : 'none'; if (n) $('iaMaq').focus(); };
 function limpiarAdd() {
   ADD.id = null; ADD.nueva = false; ADD.act = -1; ADD.cenMano = false;
   ['iaNom', 'iaSub', 'iaMaq', 'iaMin'].forEach(k => { $(k).value = ''; $(k).disabled = false; });
+  llenarSelAdd(); ponSel('iaSubSel', 'iaSub', ''); ponSel('iaMaqSel', 'iaMaq', ''); bloquearSel(false);
   $('iaCen').disabled = false; $('iaCen').innerHTML = gruposIng().map(g => `<option value="${esc(g)}">${esc(nombreGrupo(g))}</option>`).join('');
   $('iaCen').value = gruposIng().includes('CONFECCION') ? 'CONFECCION' : gruposIng()[0];
   $('iaMin').placeholder = ''; $('iaSug').style.display = 'none'; $('iaMsg').innerHTML = '';
 }
 function elegirAdd(o) {
   ADD.id = o.id; ADD.nueva = false;
-  $('iaNom').value = o.nombre; $('iaSub').value = o.subproceso || ''; $('iaMaq').value = o.maquina || '';
-  $('iaSub').disabled = true; $('iaMaq').disabled = true; $('iaCen').value = o.grupo; $('iaCen').disabled = true;
+  $('iaNom').value = o.nombre; ponSel('iaSubSel', 'iaSub', o.subproceso || ''); ponSel('iaMaqSel', 'iaMaq', o.maquina || '');
+  bloquearSel(true); $('iaCen').value = o.grupo; $('iaCen').disabled = true;
   $('iaMin').placeholder = o.minutos == null ? 'falta' : fmt(o.minutos, 3); $('iaMin').value = '';
   $('iaSug').style.display = 'none';
   $('iaMsg').innerHTML = ING.lin.has(o.id) ? '<div class="pequeno ifalta">Esta operación ya está en la hoja.</div>' : '<div class="pequeno">Se usa la de la base. Si en esta referencia tarda distinto, pon los minutos.</div>';
@@ -2946,14 +2975,14 @@ function elegirAdd(o) {
 }
 function sugerir() {
   const txt = $('iaNom').value; ADD.id = null; ADD.nueva = false; ADD.act = -1;
-  $('iaSub').disabled = false; $('iaMaq').disabled = false; $('iaCen').disabled = false; $('iaMin').placeholder = ''; $('iaMsg').innerHTML = '';
+  bloquearSel(false); $('iaCen').disabled = false; $('iaMin').placeholder = ''; $('iaMsg').innerHTML = '';
   const l = parecidas(txt);
   if (!txt.trim()) { $('iaSug').style.display = 'none'; return; }
   $('iaSug').innerHTML = l.map((x, i) => `<button type="button" data-i="${i}"><span>${esc(x.o.nombre)}${ING.lin.has(x.o.id) ? ' <small>(ya en la hoja)</small>' : ''}</span><small>${esc(nombreGrupo(x.o.grupo))} · ${x.o.minutos == null ? 'sin tiempo' : fmt(x.o.minutos, 3) + ' min'}</small></button>`).join('') +
     (l.some(x => x.sc === 0) ? '' : `<button type="button" class="ianueva" data-nueva="1"><span>+ Crear nueva: "${esc(txt.trim())}"</span></button>`);
   $('iaSug').style.display = '';
   $('iaSug').querySelectorAll('[data-i]').forEach(b => b.onmousedown = (e) => { e.preventDefault(); elegirAdd(l[b.dataset.i].o); });
-  const bn = $('iaSug').querySelector('[data-nueva]'); if (bn) bn.onmousedown = (e) => { e.preventDefault(); ADD.nueva = true; $('iaSug').style.display = 'none'; $('iaSub').focus(); };
+  const bn = $('iaSug').querySelector('[data-nueva]'); if (bn) bn.onmousedown = (e) => { e.preventDefault(); ADD.nueva = true; $('iaSug').style.display = 'none'; $('iaSubSel').focus(); };
 }
 $('iaNom').oninput = sugerir;
 $('iaNom').onfocus = () => { if ($('iaNom').value.trim() && !ADD.id) sugerir(); };
@@ -2982,8 +3011,11 @@ async function agregarAHoja() {
   }
   const par = parecidas(nombre).filter(x => x.sc <= 3);
   if (par.length && !ADD.nueva) { sugerir(); return msg('iaMsg', 'error', 'Hay operaciones parecidas en la base. Elige una de la lista o toca "+ Crear nueva".'); }
+  const subN = valSel('iaSubSel', 'iaSub'), maqN = valSel('iaMaqSel', 'iaMaq');
+  if (!subN) return msg('iaMsg', 'error', 'Elige el subproceso (o «+ Crear nuevo…» y escríbelo).');
+  if (!maqN) return msg('iaMsg', 'error', 'Elige la máquina (o «+ Crear nueva…» y escríbela).');
   const g = $('iaCen').value, ordenBase = Math.max(0, ...ING.ops.filter(o => o.grupo === g).map(o => o.orden || 0)) + 1;
-  const { data, error } = await sb.from('ing_operaciones').insert({ grupo: g, subproceso: $('iaSub').value.trim() || null, nombre, minutos: min, maquina: $('iaMaq').value.trim() || null, orden: ordenBase }).select().single();
+  const { data, error } = await sb.from('ing_operaciones').insert({ grupo: g, subproceso: subN, nombre, minutos: min, maquina: maqN, orden: ordenBase }).select().single();
   if (error) return msg('iaMsg', 'error', /duplicate|unique/i.test(error.message) ? 'Esa operación ya existe en ' + esc(nombreGrupo(g)) + '.' : 'No se creó: ' + esc(error.message));
   ING.ops.push(data); ING.lin.set(data.id, { veces: 1, puntadas: null, minutos: null, orden: sig });
   limpiarAdd(); pintarRef(); aviso('Operación nueva creada en la base y agregada'); $('iaNom').focus();
@@ -3004,16 +3036,33 @@ async function unirOps(a, b) {
   if (ING.lin.has(a)) { const la = ING.lin.get(a); ING.lin.delete(a); if (!ING.lin.has(b)) ING.lin.set(b, la); }
   ING.abierta = null; await verIngenieria(); aviso(`Unidas. ${mover.length + borrar.length} referencias actualizadas.`);
 }
-$('icopiar').onchange = async () => {
-  const de = $('icopiar').value; if (!de) return;
+async function copiarDe(de) {
   const { data } = await sb.from('ing_ref_ops').select('*').eq('referencia', de);
   let n = 0;
   for (const l of data || []) { if (ING.lin.has(l.operacion_id)) continue; ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos), orden: l.orden }); n++; }
-  $('icopiar').value = ''; pintarRef(); aviso(`Copiadas ${fmt(n)} operaciones de ${esc(de)}. Cambia los tiempos, quita o agrega, y guarda.`);
+  pintarRef(); aviso(`Copiadas ${fmt(n)} operaciones de ${esc(de)}. Cambia los tiempos, quita o agrega, y guarda.`);
+}
+function pintarCopiar() {
+  const q = normT($('icopbus').value), M = mapasCat(), mia = $('icategoria').value, st = ING.st?.s || {};
+  const l = ING.refs.filter(r => r.referencia !== ING.sel).map(r => ({ r, c: catRef(r, M) }))
+    .filter(({ r, c }) => !q || normT([r.referencia, r.nombre, c.hija, c.linea].join(' ')).includes(q))
+    .sort((a, b) => (b.c.hija === mia) - (a.c.hija === mia) || String(a.r.referencia).localeCompare(b.r.referencia));
+  $('icoplista').innerHTML = l.length ? l.map(({ r, c }) => { const f = fotoEst(r.referencia), x = st[r.referencia] || { n: 0, min: 0 };
+    return `<button class="iref" data-cop="${esc(r.referencia)}">${f && FOTOS[f] ? imgFoto(f, 'fotog') : `<div class="if">${esc(String(r.referencia).slice(0, 2))}</div>`}<div class="ix"><div class="ir">${esc(r.referencia)}</div><div class="in">${esc(r.nombre || 'Sin nombre')}</div><div class="im"><span>${fmt(x.n)} operaciones</span><b>${fmt(x.min, 2)} min</b><span class="ibadge cat">${esc(c.hija)}</span>${c.hija === mia ? '<span class="ibadge" style="background:#EAF3DE;color:#3B6D11">misma categoría</span>' : ''}</div></div></button>`; }).join('')
+    : `<div class="ivacio">${q ? 'Nada coincide con «' + esc($('icopbus').value) + '».' : 'Todavía no hay otras referencias armadas.'}</div>`;
+  $('icoplista').querySelectorAll('[data-cop]').forEach(b => b.onclick = async () => { cerrarVentana($('icopiarv')); await copiarDe(b.dataset.cop); });
+}
+$('icopiar').onclick = async () => {
+  await urlsFotos(ING.refs.map(r => fotoEst(r.referencia)).filter(Boolean));
+  $('icopbus').value = ''; $('icopiarv').style.display = ''; pintarCopiar();
+  abrirVentana($('icopiarv'), () => { $('icopiarv').style.display = 'none'; }, '1100px'); $('icopbus').focus();
 };
+$('icopbus').oninput = pintarCopiar;
 async function guardarRef() {
   const ref = ING.sel; if (!ref) return false;
-  let r = await sb.from('ing_referencias').upsert({ referencia: ref, nombre: $('inombre').value.trim() || null, categoria: $('icategoria').value.trim() || null, actualizado: new Date().toISOString() });
+  if (!$('inombre').value.trim()) { msg('imsg', 'error', 'Pon el nombre de la referencia antes de guardar.'); $('inombre').focus(); return false; }
+  if (!ING.fotoNueva && !fotoEst(ref)) { msg('imsg', 'error', 'Falta la foto de la prenda: súbela arriba, junto al nombre.'); return false; }
+  let r = await sb.from('ing_referencias').upsert({ referencia: ref, nombre: $('inombre').value.trim() || null, categoria: $('icategoria').value.trim() || null, ...(ING.fotoNueva ? { foto_path: ING.fotoNueva } : {}), actualizado: new Date().toISOString() });
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
   r = await sb.from('ing_ref_ops').delete().eq('referencia', ref);
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
