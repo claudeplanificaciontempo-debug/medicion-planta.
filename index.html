@@ -769,6 +769,7 @@ body.con-ventana{overflow:hidden}
         <label><input type="checkbox" id="smsolo" checked> Solo donde falta</label>
         <button class="btn chico" id="smaplicar">Aplicar</button>
       </div>
+      <div class="itot" id="sresumen"></div>
       <p class="pequeno" id="scuenta" style="margin-top:8px"></p>
     </div>
     <div class="samgrid" id="sgrid"></div>
@@ -1698,6 +1699,17 @@ async function verSAM() {
   if (lin) lista = lista.filter(e => e.lineas.has(lin));
   if (cat) lista = lista.filter(e => e.cats.has(cat));
   const clave = ['CORTE', 'CONFECCION', 'EMPAQUE'].filter(g => grupos.includes(g));
+  { // Resumen de lo que hay en el filtro (antes de quitar los completos)
+    const tiene = (e, g) => !!SAM[e.estilo + '|' + g];
+    const comp = lista.filter(e => clave.every(g => tiene(e, g))), nada = lista.filter(e => !grupos.some(g => tiene(e, g))), parc = lista.length - comp.length - nada.length;
+    const wsDe = (l) => l.reduce((a, e) => a + e.n, 0), uDe = (l) => l.reduce((a, e) => a + e.u, 0);
+    const faltan = lista.filter(e => !clave.every(g => tiene(e, g)));
+    const porG = grupos.map(g => [g, lista.filter(e => tiene(e, g)).length]).filter(([g, n]) => n > 0 || clave.includes(g));
+    $('sresumen').innerHTML = `<div class="itsum"><small>Estilos ${f === 'todos' ? '' : 'abiertos '}en el filtro</small><b>${fmt(lista.length)}</b><small>${fmt(wsDe(lista))} pedidos · ${fmt(uDe(lista))} u</small></div>`
+      + `<div><small>SAM completo</small><b style="color:#3B6D11">${fmt(comp.length)}</b><small>${fmt(wsDe(comp))} pedidos · ${fmt(uDe(comp))} u</small></div>`
+      + `<div><small>Les falta algo</small><b style="color:#A65A00">${fmt(faltan.length)}</b><small>${fmt(parc)} a medias · ${fmt(nada.length)} sin ninguno</small></div>`
+      + porG.map(([g, n]) => `<div title="Estilos con SAM de ${esc(nombreGrupo(g))}"><small>${esc(nombreGrupo(g))}</small><b>${fmt(n)}<span style="font-size:12px;color:#8A96A8;font-weight:600"> / ${fmt(lista.length)}</span></b><small>faltan ${fmt(lista.length - n)}</small></div>`).join('');
+  }
   if (f === 'falta') lista = lista.filter(e => clave.some(g => !SAM[e.estilo + '|' + g]));
   lista.sort((a, b) => b.u - a.u);
   LISTA_SAM = lista;
