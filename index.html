@@ -1680,10 +1680,10 @@ async function detallePedido(id) {
   <div class="tabla" style="max-height:260px"><table><tr><th>Centro</th><th>Estado</th><th>Inicio</th><th>Fin</th><th class="n">Duración (min)</th><th class="n">Empleados</th><th class="n">Producción</th></tr>
   ${(ots || []).map(o => `<tr><td>${esc(o.centro)}</td><td>${esc(o.estado || (o.fecha_fin ? 'Terminado' : ''))}</td><td>${o.fecha_inicio ? new Date(o.fecha_inicio).toLocaleString('es-EC') : ''}</td><td>${o.fecha_fin ? new Date(o.fecha_fin).toLocaleString('es-EC') : ''}</td><td class="n">${fmt(o.duracion_real, 1)}</td><td class="n">${fmt(o.empleados)}</td><td class="n">${fmt(o.produccion_total)}</td></tr>`).join('')}</table></div>`;
   abrirVentana(d, () => { d.style.display = 'none'; d.innerHTML = ''; }, '900px');
-  d.querySelectorAll('[data-ruta]').forEach(b => b.onclick = async () => { await sb.from('rutas').update({ anulado: b.dataset.anulado !== 'true' }).eq('id', b.dataset.ruta); detallePedido(id); });
+  d.querySelectorAll('[data-ruta]').forEach(b => b.onclick = async () => { RUTASAM = null; await sb.from('rutas').update({ anulado: b.dataset.anulado !== 'true' }).eq('id', b.dataset.ruta); detallePedido(id); });
   if ($('pagregar')) $('pagregar').onclick = async () => {
     const c = $('pnuevocentro').value; const orden = (CENTROS.find(x => x.nombre === c) || {}).orden || 100;
-    const { error } = await sb.from('rutas').upsert({ task_id: id, centro: c, orden, origen: 'manual', anulado: false }, { onConflict: 'task_id,centro' });
+    RUTASAM = null; const { error } = await sb.from('rutas').upsert({ task_id: id, centro: c, orden, origen: 'manual', anulado: false }, { onConflict: 'task_id,centro' });
     if (error) alert(error.message); detallePedido(id);
   };
 }
@@ -1751,12 +1751,10 @@ async function verSAM() {
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
         ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
-      ${e.sinRuta ? '<div class="pequeno" style="color:#A65A00;margin:4px 0">Sin ruta de Odoo: se piden Corte, Confección y Empaque.</div>' : ''}
+      ${e.sinRuta ? '<div class="pequeno" style="color:#A65A00;margin:4px 0">Sin ruta de Odoo: se piden Corte, Confección y Empaque. La ruta se corrige en Pedidos.</div>' : ''}
       <div class="samins">${e.ver.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"><span class="estsam"></span></label>`).join('')}</div>
-      ${otros.length ? `<select class="samadd" data-add="${esc(e.estilo)}" title="Si su ruta de Odoo no trae un proceso que sí lleva, agrégalo aquí y pon su SAM"><option value="">+ Agregar proceso que falta en la ruta…</option>${otros.map(g => `<option value="${esc(g)}">${esc(nombreGrupo(g))}</option>`).join('')}</select>` : ''}
     </div>`;
   }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
-  $('sgrid').querySelectorAll('[data-add]').forEach(sl => sl.onchange = () => { if (!sl.value) return; (SAMEXTRA[sl.dataset.add] = SAMEXTRA[sl.dataset.add] || new Set()).add(sl.value); const g = sl.value, e = sl.dataset.add; verSAM().then(() => { const i = $('sgrid').querySelector(`input.sam[data-e="${CSS.escape(e)}"][data-g="${CSS.escape(g)}"]`); if (i) i.focus(); }); });
   $('sgrid').querySelectorAll('[data-ops]').forEach(b => b.onclick = () => abrirRef(b.dataset.ops));
   $('sgrid').querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? SELSAM.add(c.dataset.sel) : SELSAM.delete(c.dataset.sel); c.closest('.samcard').classList.toggle('elegida', c.checked); textoSel(); });
   $('sgrid').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
