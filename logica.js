@@ -297,7 +297,7 @@
     const pal = t.split(/\s+/); let ajuste = '';
     if (pal.length > 1 && pal[pal.length - 1] in AJUSTES) ajuste = AJUSTES[pal.pop()];
     t = pal.join(' ');
-    m = t.match(/(\d{2}X\d{2}|XXXLARGE|XXLARGE|XLARGE|XXSMALL|XSMALL|SMALL|MEDIUM|LARGE|ÚNICA|UNICA)$/) || t.match(/(?:^|[\s\-])(XXXL|XXL|XXS|3XL|2XL|XL|XS|S|M|L|\d{1,2})$/);
+    m = t.match(/(\d{2}X\d{2}|XXXLARGE|XXLARGE|XLARGE|XXSMALL|XSMALL|SMALL|MEDIUM|LARGE|ÚNICA|UNICA)$/) || t.match(/(?:^|[\s\-])(XXXL|XXL|XXS|3XL|2XL|XL|XS|S|M|L|\d{1,2}R|\d{1,2})$/);
     if (!m) {
       // talla en medio: "NAVY XSMALL CROP TOP", "CHOCOLATE SMALL WIDE LEG"
       const largas = pal.filter(p => /^(XXXLARGE|XXLARGE|XLARGE|XXSMALL|XSMALL|SMALL|MEDIUM|LARGE)$/.test(p));
