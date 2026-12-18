@@ -223,14 +223,30 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samcard{background:#fff;border:1px solid #E3E7ED;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .samcard.falta{border-left:4px solid #D8A94A}
 .samtop{display:flex;gap:12px}
-.fotosam{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#EEF1F5;flex:none}
+.fotosam{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#EEF1F5;flex:none}
 .samest{font-size:17px;font-weight:800;color:#12295A}
 .samops{margin-top:6px;border:1px solid #9DBDE6;background:#F1F7FE;color:#12295A;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}.samops.pend{border-color:#E08A00;background:#FDF1DE;color:#8A5300}.samadd{margin-top:8px;font-size:12.5px;height:32px;min-height:0;color:#4A5F8D;border-style:dashed}
 .samcambio{display:block;font-size:11px;color:#8A5300;font-weight:600;cursor:help;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
 .samops:hover{background:#12295A;color:#fff;border-color:#12295A}
 .samws{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
 .samws .chip{font-size:11.5px;padding:2px 7px}
-.samins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.samins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+.samfil{display:flex;align-items:center;gap:6px;border:1px solid #E3E7ED;border-radius:9px;padding:4px 5px 4px 9px;background:#FAFBFC;min-height:42px}
+.samfil .izq{flex:1;min-width:0;line-height:1.15}
+.samfil .nom{display:block;font-size:12px;color:#5C6B80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.samfil .val{font-weight:800;color:#12295A;font-size:15px;white-space:nowrap}
+.samfil .val small{font-weight:600;color:#8A96A8;font-size:11px}
+.samfil.vacio{background:#FFFBF0;border-color:#E2C27A}.samfil.vacio .val{color:#A65A00;font-size:12px;font-weight:700}
+.samorig{display:block;font-size:10.5px;font-weight:600;color:#8A96A8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.samorig.ing{color:#3B6D11}.samorig.mano{color:#8A5300;cursor:help}
+.samfil button{border:0;width:28px;height:28px;min-height:0;padding:0;border-radius:7px;cursor:pointer;font-size:14px;flex:none;font-family:inherit;line-height:1}
+.samfil .lapiz{background:#E3F2E6;color:#2E7D32}.samfil .lapiz:hover{background:#2E7D32;color:#fff}
+.samfil .visto{background:#2E7D32;color:#fff;font-weight:800}.samfil .visto:hover{background:#1F5E24}
+.samfil .quita{background:#EEF1F5;color:#5C6B80}
+.samfil.edit{border-color:#2E7D32;background:#F3FAF4;box-shadow:0 0 0 2px #CFE8D3}
+.samfil.edit input{width:72px;height:30px;min-height:0;padding:2px 6px;font-size:14px;font-weight:700}
+.samcli{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
+.samws{flex-wrap:nowrap!important;overflow:hidden}
 .samins label{font-size:12px;color:#5C6B80;display:flex;flex-direction:column;gap:3px}
 .samins label.vacio{color:#9A6B10}
 .samins label.vacio input{border-color:#E2C27A;background:#FFFBF0}
@@ -1145,7 +1161,7 @@ async function registrarCambio(tipo, clave, antes, despues, motivo) {
   const { error } = await sb.from('cambios').insert({ tipo, clave, antes: antes == null ? null : String(antes), despues: despues == null ? null : String(despues), motivo, por: YO.id, por_nombre: MI_NOMBRE || nombreCuenta(YO.email) });
   if (error) aviso('Se guardó, pero no quedó el registro del cambio: ' + esc(error.message), true);
 }
-let PEDIDOS = [], CENTROS = [], SAM = {}, FOTOS = {};
+let PEDIDOS = [], CENTROS = [], SAM = {}, SAMNOTA = {}, FOTOS = {};
 let ELEGIDO = null;
 
 const PANTALLAS = {
@@ -1275,8 +1291,8 @@ async function cargarBase() {
     traerTodo('pedidos', 'task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,puntadas,tecnica,departamento,cantidad,foto_path'),
     traerTodo('centros', '*', q => q.order('orden'))
   ]);
-  const sams = await traerTodo('sam', 'estilo,centro,sam');
-  SAM = {}; for (const s of sams) SAM[s.estilo + '|' + s.centro] = Number(s.sam);
+  const sams = await traerTodo('sam', 'estilo,centro,sam,nota');
+  SAM = {}; SAMNOTA = {}; for (const s of sams) { SAM[s.estilo + '|' + s.centro] = Number(s.sam); SAMNOTA[s.estilo + '|' + s.centro] = s.nota || ''; }
 }
 const grupoDe = (centro) => (CENTROS.find(c => c.nombre === centro) || {}).grupo_sam || centro;
 const abierto = (p) => p.w && p.estado !== 'done' && p.estado !== 'cancel';
@@ -1402,9 +1418,12 @@ function pintarElegido(enCentro) {
   </div></div>`;
   if (!sam) $('rsamguardar').onclick = async () => {
     const v = parseFloat($('rsamnuevo').value); if (!(v > 0)) return;
-    const { error } = await sb.from('sam').upsert({ estilo: p.estilo, centro: g, sam: v, actualizado: new Date().toISOString(), por: YO.id });
+    let motivo = null;
+    if (pideMotivo()) { motivo = await pedirMotivo('¿Por qué pones este SAM aquí?', `Estilo <b>${esc(p.estilo)}</b> · ${esc(nombreGrupo(g))}: <b>${fmt(v, 3)}</b> min.<br>El SAM sale de las operaciones de Ingeniería. Si lo pones aquí, queda guardado quién lo puso y por qué.`); if (!motivo) return msg('rmsg', 'error', 'No se guardó el SAM: falta el motivo.'); }
+    const { error } = await sb.from('sam').upsert({ estilo: p.estilo, centro: g, sam: v, actualizado: new Date().toISOString(), por: YO.id, nota: motivo || 'A mano' });
     if (error) return msg('rmsg', 'error', esc(error.message));
-    SAM[p.estilo + '|' + g] = v; pintarElegido(enCentro); calcular();
+    await registrarCambio('sam', p.estilo + '|' + g, null, v, motivo);
+    SAM[p.estilo + '|' + g] = v; SAMNOTA[p.estilo + '|' + g] = motivo || 'A mano'; pintarElegido(enCentro); calcular();
   };
 }
 $('rcentro').onchange = async () => { await listarPlanDia(); if (ELEGIDO) elegir(ELEGIDO.task_id); listarRegistrosDia(); };
@@ -1783,33 +1802,73 @@ async function verSAM() {
       <div class="samtop">${imgFoto(e.foto, 'fotosam')}<div style="flex:1;min-width:0">
         <div class="samest">Estilo ${esc(e.estilo)}</div>
         <div class="pequeno">${esc([...e.lineas].join(', '))}${e.cats.size ? ' · ' + esc([...e.cats].join(', ')) : ''}</div>
-        <div class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}${e.clientes.size > 2 ? ` y ${e.clientes.size - 2} más` : ''}</div>
-        <div class="samws">${e.ws.slice(0, 4).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 4 ? `<span class="pequeno">+${e.ws.length - 4}</span>` : ''}</div>
+        <div class="pequeno samcli" title="${esc([...e.clientes].join('\n'))}">${esc(clienteCorto([...e.clientes][0] || ''))}${e.clientes.size > 1 ? ` <b>+${e.clientes.size - 1}</b>` : ''}</div>
+        <div class="samws" title="${esc(e.ws.map(w => 'W ' + w).join(', '))}">${e.ws.slice(0, 3).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 3 ? `<span class="pequeno">+${e.ws.length - 3}</span>` : ''}</div>
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
         ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
       ${e.sinRuta ? '<div class="pequeno" style="color:#A65A00;margin:4px 0">Sin ruta de Odoo: se piden Corte, Confección y Empaque. La ruta se corrige en Pedidos.</div>' : ''}
-      <div class="samins">${e.ver.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min">${(() => { const c = CAMBIOS_SAM.get(e.estilo + '|' + g); return c ? `<span class="samcambio" title="Cambiado por ${esc(c.por_nombre || '')} el ${esc(String(c.en).slice(8, 10) + '-' + String(c.en).slice(5, 7))}: «${esc(c.motivo || '')}». Antes ${esc(c.antes || '')} min.">✎ cambiado por ${esc(c.por_nombre || '')}</span>` : ''; })()}<span class="estsam"></span></label>`).join('')}</div>
+      <div class="samins">${e.ver.map(g => filaSAM(e.estilo, g, e.req.includes(g))).join('')}</div>
     </div>`;
   }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
   $('sgrid').querySelectorAll('[data-ops]').forEach(b => b.onclick = () => abrirRef(b.dataset.ops));
   $('sgrid').querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? SELSAM.add(c.dataset.sel) : SELSAM.delete(c.dataset.sel); c.closest('.samcard').classList.toggle('elegida', c.checked); textoSel(); });
-  $('sgrid').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
-    const v = parseFloat(i.value); const k = i.dataset.e + '|' + i.dataset.g; const est = i.nextElementSibling;
-    if (!(v > 0)) { i.value = SAM[k] ?? ''; est.className = 'estsam err'; est.textContent = 'Pon un número mayor que 0'; return; }
-    const antes = SAM[k]; let motivo = null;
-    if (antes != null && antes !== v && pideMotivo()) {
-      motivo = await pedirMotivo('¿Por qué cambias este SAM?', `Estilo <b>${esc(i.dataset.e)}</b> · ${esc(nombreGrupo(i.dataset.g))}: de <b>${fmt(antes, 3)}</b> a <b>${fmt(v, 3)}</b> min.`);
-      if (!motivo) { i.value = antes; est.textContent = 'No se cambió'; return; }
-    }
-    est.className = 'estsam'; est.textContent = 'Guardando…';
-    const { error } = await sb.from('sam').upsert({ estilo: i.dataset.e, centro: i.dataset.g, sam: v, actualizado: new Date().toISOString(), por: YO.id, ...(motivo ? { nota: motivo } : {}) });
-    if (error) { est.className = 'estsam err'; est.textContent = 'No se guardó'; aviso('No se guardó el SAM: ' + esc(error.message), true); return; }
-    if (motivo) await registrarCambio('sam', k, antes, v, motivo);
-    SAM[k] = v; i.parentElement.classList.remove('vacio'); est.textContent = '✓ Guardado ' + horaCorta();
-    aviso(`✓ SAM guardado: estilo ${esc(i.dataset.e)}, ${esc(nombreGrupo(i.dataset.g))} ${fmt(v, 2)} min`);
-  });
 }
+// Una fila de SAM: bloqueada, con lápiz para editar y visto para guardar. El SAM normal sale de Ingeniería; si lo cambian aquí, queda quién y por qué.
+const clienteCorto = (c) => String(c || '').replace(/^COMERCIALIZADORA DE ROPA\s+/i, '').replace(/[,\s]+(CIA\.?\s*LTDA\.?|C\.?\s*LTDA\.?|S\.?\s*A\.?\s*S\.?|S\.?\s*A\.?|LTDA\.?)\s*$/i, '').trim();
+function origenSAM(k) {
+  if (SAM[k] == null) return '';
+  if (SAMNOTA[k] === 'Desde Ingeniería') return '<span class="samorig ing">de Ingeniería</span>';
+  const c = CAMBIOS_SAM.get(k);
+  if (c) { const f = String(c.en || ''); return `<span class="samorig mano" title="Cambiado aquí por ${esc(c.por_nombre || '')} el ${esc(f.slice(8, 10) + '-' + f.slice(5, 7))}${c.motivo ? `: «${esc(c.motivo)}»` : ''}.${c.antes ? ` Antes ${esc(c.antes)} min.` : ' Antes no tenía.'}">✎ ${esc(c.por_nombre || 'a mano')}</span>`; }
+  return '<span class="samorig mano" title="Puesto a mano (edición masiva o archivo), no desde Ingeniería">a mano</span>';
+}
+function filaSAM(estilo, g, req) {
+  const k = estilo + '|' + g, v = SAM[k];
+  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k)}</div><span class="val">${v == null ? 'falta' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span><button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button></div>`;
+}
+function editarFilaSAM(f) {
+  const v = SAM[f.dataset.e + '|' + f.dataset.g];
+  f.classList.add('edit');
+  f.querySelector('.val').innerHTML = `<input type="number" step="0.001" min="0" value="${v ?? ''}" placeholder="min">`;
+  f.querySelector('.lapiz').outerHTML = `<button class="visto" data-visto title="Guardar">✓</button><button class="quita" data-quita title="Cancelar">✕</button>`;
+  const i = f.querySelector('input'); i.focus(); if (i.select) i.select();
+}
+function repintarFilaSAM(f) {
+  const card = f.closest('.samcard');
+  f.outerHTML = filaSAM(f.dataset.e, f.dataset.g, f.dataset.req === '1');
+  if (card) card.classList.toggle('falta', !!card.querySelector('.samfil.vacio[data-req="1"]'));
+}
+async function guardarFilaSAM(f) {
+  const e = f.dataset.e, g = f.dataset.g, k = e + '|' + g, i = f.querySelector('input');
+  const v = Math.round(parseFloat(String(i.value).replace(',', '.')) * 1000) / 1000;
+  if (!(v > 0)) { aviso('Pon el SAM en minutos, un número mayor que 0.', true); i.focus(); return; }
+  const antes = SAM[k];
+  if (antes === v) return repintarFilaSAM(f);
+  let motivo = null;
+  if (pideMotivo()) {
+    motivo = await pedirMotivo('¿Por qué cambias este SAM aquí?', `Estilo <b>${esc(e)}</b> · ${esc(nombreGrupo(g))}: ${antes != null ? `de <b>${fmt(antes, 3)}</b> a <b>${fmt(v, 3)}</b>` : `nuevo, <b>${fmt(v, 3)}</b>`} min.<br>El SAM sale de las operaciones de Ingeniería. Si lo cambias aquí, queda guardado quién lo cambió y por qué.`);
+    if (!motivo) { aviso('No se guardó: falta el motivo.', true); return; }
+  }
+  f.querySelectorAll('button').forEach(b => b.disabled = true);
+  const { error } = await sb.from('sam').upsert({ estilo: e, centro: g, sam: v, actualizado: new Date().toISOString(), por: YO.id, nota: motivo || 'A mano' }, { onConflict: 'estilo,centro' });
+  if (error) { f.querySelectorAll('button').forEach(b => b.disabled = false); aviso('No se guardó el SAM: ' + esc(error.message), true); return; }
+  await registrarCambio('sam', k, antes, v, motivo);
+  SAM[k] = v; SAMNOTA[k] = motivo || 'A mano';
+  CAMBIOS_SAM.set(k, { clave: k, antes: antes == null ? null : String(antes), despues: String(v), motivo, por_nombre: MI_NOMBRE || nombreCuenta(YO.email), en: new Date().toISOString() });
+  repintarFilaSAM(f);
+  aviso(`✓ SAM guardado: estilo ${esc(e)}, ${esc(nombreGrupo(g))} ${fmt(v, 3)} min`);
+}
+$('sgrid').addEventListener('click', ev => {
+  const f = ev.target.closest && ev.target.closest('.samfil'); if (!f) return;
+  if (ev.target.closest('[data-lapiz]')) editarFilaSAM(f);
+  else if (ev.target.closest('[data-visto]')) guardarFilaSAM(f);
+  else if (ev.target.closest('[data-quita]')) repintarFilaSAM(f);
+});
+$('sgrid').addEventListener('keydown', ev => {
+  const f = ev.target.closest && ev.target.closest('.samfil.edit'); if (!f) return;
+  if (ev.key === 'Enter') { ev.preventDefault(); guardarFilaSAM(f); } else if (ev.key === 'Escape') repintarFilaSAM(f);
+});
 function textoSel() { $('ssel').textContent = SELSAM.size ? `${fmt(SELSAM.size)} estilos elegidos.` : 'Marca los estilos en sus tarjetas, o elige todos los del filtro.'; }
 $('slimpiar').onclick = () => { SAMVER = null; $('sbuscar').value = ''; $('sfiltro').value = 'falta'; $('slinea').value = ''; $('scat').value = ''; verSAM(); aviso('Filtros borrados'); };
 $('sbuscar').oninput = verSAM; $('sfiltro').onchange = verSAM; $('slinea').onchange = verSAM; $('scat').onchange = verSAM;
@@ -1824,14 +1883,15 @@ $('smaplicar').onclick = async () => {
   if (!est.length) return aviso('Todos los estilos elegidos ya tienen ese SAM. Quita «Solo donde falta» si quieres reemplazarlos.', true);
   if (!confirm(`¿Poner ${v} min como SAM de ${nombreGrupo(g)} a ${est.length} estilos?`)) return;
   const reemplaza = est.filter(e => SAM[e + '|' + g] != null && SAM[e + '|' + g] !== v); let motivo = null;
-  if (reemplaza.length && pideMotivo()) { motivo = await pedirMotivo('¿Por qué cambias estos SAM?', `Vas a reemplazar el SAM de ${esc(nombreGrupo(g))} en <b>${fmt(reemplaza.length)}</b> estilos que ya lo tenían.`); if (!motivo) return; }
-  const antesM = Object.fromEntries(reemplaza.map(e => [e, SAM[e + '|' + g]]));
+  if (pideMotivo()) { motivo = await pedirMotivo('¿Por qué pones estos SAM aquí?', `SAM de ${esc(nombreGrupo(g))} en <b>${fmt(est.length)}</b> estilos${reemplaza.length ? `; <b>${fmt(reemplaza.length)}</b> ya tenían otro valor` : ''}. El SAM sale de Ingeniería: queda guardado quién lo puso y por qué.`); if (!motivo) return; }
+  const antesM = Object.fromEntries(est.map(e => [e, SAM[e + '|' + g]]));
   const ahora = new Date().toISOString();
   try {
-    await enLotes(est.map(e => ({ estilo: e, centro: g, sam: v, actualizado: ahora, por: YO.id })), 500, async lote => { const { error } = await sb.from('sam').upsert(lote); if (error) throw error; });
+    await enLotes(est.map(e => ({ estilo: e, centro: g, sam: v, actualizado: ahora, por: YO.id, nota: motivo || 'A mano' })), 500, async lote => { const { error } = await sb.from('sam').upsert(lote); if (error) throw error; });
   } catch (e) { return aviso('No se guardó: ' + esc(e.message), true); }
-  if (motivo) for (const e of reemplaza) await registrarCambio('sam', e + '|' + g, antesM[e], v, motivo);
-  est.forEach(e => SAM[e + '|' + g] = v); SELSAM.clear(); $('smvalor').value = '';
+  { const nom = MI_NOMBRE || nombreCuenta(YO.email); const filasC = est.map(e => ({ tipo: 'sam', clave: e + '|' + g, antes: antesM[e] == null ? null : String(antesM[e]), despues: String(v), motivo, por: YO.id, por_nombre: nom }));
+    try { await enLotes(filasC, 500, async lote => { const { error } = await sb.from('cambios').insert(lote); if (error) throw error; }); } catch (e) { aviso('Se guardó, pero no quedó el registro del cambio: ' + esc(e.message), true); } }
+  est.forEach(e => { SAM[e + '|' + g] = v; SAMNOTA[e + '|' + g] = motivo || 'A mano'; }); SELSAM.clear(); $('smvalor').value = '';
   aviso(`✓ Guardado: SAM de ${esc(nombreGrupo(g))} en ${fmt(est.length)} estilos`); verSAM();
 };
 
@@ -4171,7 +4231,7 @@ async function abrirCorte(task, quieto) {
       const antesIc = SAM[p.estilo + '|CONFECCION']; let motIc = null;
       if (sv > 0 && antesIc != null && antesIc !== sv && pideMotivo()) { motIc = await pedirMotivo('¿Por qué cambias este SAM?', `Estilo <b>${esc(p.estilo)}</b> · Confección: de <b>${fmt(antesIc, 3)}</b> a <b>${fmt(sv, 3)}</b> min.`); if (!motIc) return msg('icmsg', 'error', 'No se cambió el SAM: falta el motivo.'); }
       if (motIc) await registrarCambio('sam', p.estilo + '|CONFECCION', antesIc, sv, motIc);
-      if (sv > 0) { const { error: e2 } = await sb.from('sam').upsert({ estilo: p.estilo, centro: 'CONFECCION', sam: sv, actualizado: new Date().toISOString(), por: YO.id }); if (!e2) SAM[p.estilo + '|CONFECCION'] = sv; }
+      if (sv > 0) { const { error: e2 } = await sb.from('sam').upsert({ estilo: p.estilo, centro: 'CONFECCION', sam: sv, actualizado: new Date().toISOString(), por: YO.id, nota: motIc || 'A mano' }); if (!e2) { SAM[p.estilo + '|CONFECCION'] = sv; SAMNOTA[p.estilo + '|CONFECCION'] = motIc || 'A mano'; } }
       aviso(validar ? 'Corte validado.' : 'Guardado.'); if (validar) cerrarVentana($('iceditor')); pintarCortes(); refrescarAvisos();
     };
     $('icvalidar').onclick = () => guardar(true); $('icguardar').onclick = () => guardar(false);
