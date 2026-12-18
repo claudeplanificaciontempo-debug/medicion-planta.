@@ -3072,8 +3072,8 @@ async function iniciarTiempo(task, extra) {
   const wDe = (rid) => { const r = TJ.abiertos.find(x => x.id === rid); return r ? ((PEDIDOS.find(y => y.task_id === r.task_id) || {}).w || 'otra W') : 'otra W'; };
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0">¿Quiénes van a trabajar en la W ${esc(p.w || task)}?</h3>
-    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Las que ya están en otra W o fuera del módulo no se pueden escoger.</p>
-    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = !!oc || fu; return `<label class="${dis ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : 'checked'}>${esc(x.nombre)}${oc ? ` <small>· en ${esc(wDe(oc))}</small>` : fu ? ' <small>· fuera del módulo</small>' : ''}</label>`; }).join('')}</div>
+    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Si escoge a alguien que está en otra W, pasa a esta. Las que están fuera del módulo no se pueden escoger.</p>
+    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = fu; return `<label class="${dis || oc ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : oc ? '' : 'checked'}>${esc(x.nombre)}${oc ? ` <small>· en ${esc(wDe(oc))}, pasa a esta</small>` : fu ? ' <small>· fuera del módulo</small>' : ''}</label>`; }).join('')}</div>
     <div style="margin-top:8px"><select id="epOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
     <div class="botonera"><button class="btn azul grande" id="epOk">Iniciar</button><button class="btn claro" id="epTodos">Quitar a todas</button><button class="btn claro" id="epNo">Cancelar</button></div><div id="epMsg"></div>`;
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '760px');
@@ -3112,9 +3112,24 @@ async function iniciarTiempo(task, extra) {
     const ids = ins().filter(i => i.checked).map(i => +i.dataset.p);
     if (!ids.length) return msg('epMsg', 'error', 'Escoge al menos una persona.');
     $('epOk').disabled = true;
+    const bloqueo = await wQueSeVacian(ids);
+    if (bloqueo) { $('epOk').disabled = false; return msg('epMsg', 'error', bloqueo); }
     const ok = await crearInicio(task, extra, ids);
     if (ok) cerrarVentana(v); else { const b = $('epOk'); if (b) b.disabled = false; }
   };
+}
+// si las personas escogidas dejan sin nadie a otra W abierta que ya tiene unidades, primero hay que cerrar esa W
+async function wQueSeVacian(ids) {
+  const { data: rp } = await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', TJ.abiertos.map(a => a.id));
+  const quedan = new Map();
+  for (const x of rp || []) { if (!quedan.has(x.registro_id)) quedan.set(x.registro_id, 0); if (!ids.includes(x.persona_id)) quedan.set(x.registro_id, quedan.get(x.registro_id) + 1); }
+  const vacias = [...quedan].filter(([, n]) => n === 0).map(([rid]) => rid);
+  if (!vacias.length) return null;
+  const { data: rt } = await sb.from('registro_tallas').select('registro_id,unidades').in('registro_id', vacias);
+  const conU = vacias.filter(rid => (rt || []).some(t => t.registro_id === rid && t.unidades > 0) || ((TJ.abiertos.find(a => a.id === rid) || {}).unidades > 0));
+  if (!conU.length) return null;
+  const ws = conU.map(rid => { const a = TJ.abiertos.find(x => x.id === rid) || {}; return (PEDIDOS.find(y => y.task_id === a.task_id) || {}).w || 'otra W'; });
+  return `La W ${ws.join(' y ')} se queda sin personas y ya tiene unidades. Ciérrela primero con Marcar como hecho en Mi trabajo, o deje a alguien en ella.`;
 }
 async function crearInicio(task, extra, ids) {
   const { data: ya } = await sb.from('registros').select('id').eq('task_id', task).eq('centro', TJ.mod).is('hora_fin', null).eq('anulado', false);
