@@ -225,7 +225,8 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samtop{display:flex;gap:12px}
 .fotosam{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#EEF1F5;flex:none}
 .samest{font-size:17px;font-weight:800;color:#12295A}
-.samops{margin-top:6px;border:1px solid #9DBDE6;background:#F1F7FE;color:#12295A;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}.samops.pend{border-color:#E08A00;background:#FDF1DE;color:#8A5300}.samops:hover{background:#12295A;color:#fff;border-color:#12295A}
+.samops{margin-top:6px;border:1px solid #9DBDE6;background:#F1F7FE;color:#12295A;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}.samops.pend{border-color:#E08A00;background:#FDF1DE;color:#8A5300}.samadd{margin-top:8px;font-size:12.5px;height:32px;min-height:0;color:#4A5F8D;border-style:dashed}
+.samops:hover{background:#12295A;color:#fff;border-color:#12295A}
 .samws{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
 .samws .chip{font-size:11.5px;padding:2px 7px}
 .samins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
@@ -1691,13 +1692,17 @@ async function detallePedido(id) {
 function gruposSAM() { return [...new Set(CENTROS.filter(c => c.medir && c.activo).map(c => c.grupo_sam || c.nombre))]; }
 const SELSAM = new Set(); let LISTA_SAM = [];
 let SAMVER = null; // filtro tocado en el resumen de SAM
+let RUTASAM = null, RUTASAM_EN = 0; const SAMEXTRA = {}; // ruta de Odoo por pedido (para saber qué SAM necesita cada estilo) y centros agregados a mano en la tarjeta
+async function rutasSAM() { if (!RUTASAM || Date.now() - RUTASAM_EN > 300000) { const l = await traerTodo('rutas', 'task_id,centro,anulado'); RUTASAM = new Map(); for (const r of l) { if (r.anulado) continue; if (!RUTASAM.has(r.task_id)) RUTASAM.set(r.task_id, new Set()); RUTASAM.get(r.task_id).add(grupoDe(r.centro)); } RUTASAM_EN = Date.now(); } return RUTASAM; }
 async function verSAM() {
+  let RUTAS_SAM_V = null; try { RUTAS_SAM_V = await rutasSAM(); } catch (e) { /* sin rutas */ }
   const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value; let cat = $('scat').value;
   const base = f === 'todos' ? PEDIDOS : PEDIDOS.filter(abierto);
   const estilos = {};
   for (const p of base) {
     if (!p.estilo) continue;
-    const e = estilos[p.estilo] || (estilos[p.estilo] = { estilo: p.estilo, clientes: new Set(), ws: [], lineas: new Set(), cats: new Set(), foto: null, u: 0, n: 0 });
+    const e = estilos[p.estilo] || (estilos[p.estilo] = { estilo: p.estilo, clientes: new Set(), ws: [], lineas: new Set(), cats: new Set(), foto: null, u: 0, n: 0, ruta: new Set() });
+    const rt = RUTAS_SAM_V && RUTAS_SAM_V.get(p.task_id); if (rt) rt.forEach(g => e.ruta.add(g));
     e.clientes.add(p.cliente); if (p.w) e.ws.push(p.w.replace('WH/MO/', '')); if (p.categoria_padre) e.lineas.add(p.categoria_padre); if (p.categoria) e.cats.add(p.categoria);
     if (!e.foto && p.foto_path) e.foto = p.foto_path; e.u += Number(p.cantidad) || 0; e.n++;
   }
@@ -1708,23 +1713,26 @@ async function verSAM() {
   if (lin) lista = lista.filter(e => e.lineas.has(lin));
   if (cat) lista = lista.filter(e => e.cats.has(cat));
   const clave = ['CORTE', 'CONFECCION', 'EMPAQUE'].filter(g => grupos.includes(g));
+  // Lo que necesita cada estilo: los centros de su ruta de Odoo (o Corte, Confección y Empaque si no tiene ruta)
+  for (const e of lista) { const r = grupos.filter(g => e.ruta.has(g)); e.req = r.length ? r : clave; e.sinRuta = !r.length; e.ver = grupos.filter(g => e.req.includes(g) || SAM[e.estilo + '|' + g] || (SAMEXTRA[e.estilo] && SAMEXTRA[e.estilo].has(g))); }
+  const faltaE = (e) => e.req.some(g => !SAM[e.estilo + '|' + g]);
   { // Resumen de lo que hay en el filtro (antes de quitar los completos)
     const tiene = (e, g) => !!SAM[e.estilo + '|' + g];
-    const comp = lista.filter(e => clave.every(g => tiene(e, g))), nada = lista.filter(e => !grupos.some(g => tiene(e, g))), parc = lista.length - comp.length - nada.length;
+    const comp = lista.filter(e => !faltaE(e)), nada = lista.filter(e => !grupos.some(g => tiene(e, g))), parc = lista.length - comp.length - nada.length;
     const wsDe = (l) => l.reduce((a, e) => a + e.n, 0), uDe = (l) => l.reduce((a, e) => a + e.u, 0);
-    const faltan = lista.filter(e => !clave.every(g => tiene(e, g)));
-    const porG = grupos.map(g => [g, lista.filter(e => tiene(e, g)).length]).filter(([g, n]) => n > 0 || clave.includes(g));
+    const faltan = lista.filter(faltaE);
+    const porG = grupos.map(g => { const nec = lista.filter(e => e.req.includes(g)); return [g, nec.filter(e => tiene(e, g)).length, nec.length]; }).filter(([g, n, t]) => t > 0);
     const act = (k) => SAMVER === k ? ' act' : '';
     $('sresumen').innerHTML = `<div class="itsum itclic${SAMVER ? '' : ' act'}" data-sv="" title="Ver todos"><small>Estilos ${f === 'todos' ? '' : 'abiertos '}en el filtro</small><b>${fmt(lista.length)}</b><small>${fmt(wsDe(lista))} pedidos · ${fmt(uDe(lista))} u</small></div>`
       + `<div class="itclic${act('completo')}" data-sv="completo" title="Ver solo los que tienen SAM completo"><small>SAM completo</small><b style="color:#3B6D11">${fmt(comp.length)}</b><small>${fmt(wsDe(comp))} pedidos · ${fmt(uDe(comp))} u</small></div>`
       + `<div class="itclic${act('falta')}" data-sv="falta" title="Ver los que les falta algo"><small>Les falta algo</small><b style="color:#A65A00">${fmt(faltan.length)}</b><small>${fmt(parc)} a medias · ${fmt(nada.length)} sin ninguno</small></div>`
-      + porG.map(([g, n]) => `<div class="itclic${act('g:' + g)}" data-sv="g:${esc(g)}" title="Ver los estilos sin SAM de ${esc(nombreGrupo(g))}"><small>${esc(nombreGrupo(g))}</small><b>${fmt(n)}<span style="font-size:12px;color:#8A96A8;font-weight:600"> / ${fmt(lista.length)}</span></b><small>faltan ${fmt(lista.length - n)}</small></div>`).join('');
+      + porG.map(([g, n, tt]) => `<div class="itclic${act('g:' + g)}" data-sv="g:${esc(g)}" title="${fmt(tt)} estilos pasan por ${esc(nombreGrupo(g))} según su ruta de Odoo. Toca para ver los que no tienen SAM."><small>${esc(nombreGrupo(g))}</small><b>${fmt(n)}<span style="font-size:12px;color:#8A96A8;font-weight:600"> / ${fmt(tt)}</span></b><small>faltan ${fmt(tt - n)}</small></div>`).join('');
   }
   $('sresumen').querySelectorAll('[data-sv]').forEach(d => d.onclick = () => { const v = d.dataset.sv || null; SAMVER = SAMVER === v ? null : v; if (SAMVER && $('sfiltro').value === 'falta') $('sfiltro').value = 'abiertos'; verSAM(); });
-  if (SAMVER === 'completo') lista = lista.filter(e => clave.every(g => SAM[e.estilo + '|' + g]));
-  else if (SAMVER === 'falta') lista = lista.filter(e => clave.some(g => !SAM[e.estilo + '|' + g]));
-  else if (SAMVER && SAMVER.startsWith('g:')) { const g = SAMVER.slice(2); lista = lista.filter(e => !SAM[e.estilo + '|' + g]); }
-  else if (f === 'falta') lista = lista.filter(e => clave.some(g => !SAM[e.estilo + '|' + g]));
+  if (SAMVER === 'completo') lista = lista.filter(e => !faltaE(e));
+  else if (SAMVER === 'falta') lista = lista.filter(faltaE);
+  else if (SAMVER && SAMVER.startsWith('g:')) { const g = SAMVER.slice(2); lista = lista.filter(e => e.req.includes(g) && !SAM[e.estilo + '|' + g]); }
+  else if (f === 'falta') lista = lista.filter(faltaE);
   lista.sort((a, b) => b.u - a.u);
   LISTA_SAM = lista;
   if (ROL === 'admin' && !ING.st) { try { await cargarIng(); statsIng(); } catch (e) { /* sin Ingeniería */ } }
@@ -1733,7 +1741,7 @@ async function verSAM() {
   $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador. La edición masiva sí toma todos los del filtro' : ''}.`;
   textoSel();
   $('sgrid').innerHTML = vista.map(e => {
-    const falta = clave.filter(g => !SAM[e.estilo + '|' + g]).length;
+    const falta = e.req.filter(g => !SAM[e.estilo + '|' + g]).length, otros = grupos.filter(g => !e.ver.includes(g));
     return `<div class="samcard ${falta ? 'falta' : ''} ${SELSAM.has(e.estilo) ? 'elegida' : ''}">
       <div class="samtop">${imgFoto(e.foto, 'fotosam')}<div style="flex:1;min-width:0">
         <div class="samest">Estilo ${esc(e.estilo)}</div>
@@ -1743,9 +1751,12 @@ async function verSAM() {
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
         ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
-      <div class="samins">${grupos.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"><span class="estsam"></span></label>`).join('')}</div>
+      ${e.sinRuta ? '<div class="pequeno" style="color:#A65A00;margin:4px 0">Sin ruta de Odoo: se piden Corte, Confección y Empaque.</div>' : ''}
+      <div class="samins">${e.ver.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"><span class="estsam"></span></label>`).join('')}</div>
+      ${otros.length ? `<select class="samadd" data-add="${esc(e.estilo)}" title="Si su ruta de Odoo no trae un proceso que sí lleva, agrégalo aquí y pon su SAM"><option value="">+ Agregar proceso que falta en la ruta…</option>${otros.map(g => `<option value="${esc(g)}">${esc(nombreGrupo(g))}</option>`).join('')}</select>` : ''}
     </div>`;
   }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
+  $('sgrid').querySelectorAll('[data-add]').forEach(sl => sl.onchange = () => { if (!sl.value) return; (SAMEXTRA[sl.dataset.add] = SAMEXTRA[sl.dataset.add] || new Set()).add(sl.value); const g = sl.value, e = sl.dataset.add; verSAM().then(() => { const i = $('sgrid').querySelector(`input.sam[data-e="${CSS.escape(e)}"][data-g="${CSS.escape(g)}"]`); if (i) i.focus(); }); });
   $('sgrid').querySelectorAll('[data-ops]').forEach(b => b.onclick = () => abrirRef(b.dataset.ops));
   $('sgrid').querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? SELSAM.add(c.dataset.sel) : SELSAM.delete(c.dataset.sel); c.closest('.samcard').classList.toggle('elegida', c.checked); textoSel(); });
   $('sgrid').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
@@ -1767,7 +1778,8 @@ $('smaplicar').onclick = async () => {
   const g = $('smgrupo').value, v = parseFloat($('smvalor').value);
   if (!SELSAM.size) return aviso('Primero elige los estilos: márcalos en sus tarjetas o usa Elegir todos los del filtro.', true);
   if (!(v > 0)) return aviso('Pon el SAM en minutos.', true);
-  let est = [...SELSAM]; if ($('smsolo').checked) est = est.filter(e => !SAM[e + '|' + g]);
+  const reqDe = new Map(LISTA_SAM.map(x => [x.estilo, x.req]));
+  let est = [...SELSAM]; if ($('smsolo').checked) est = est.filter(e => !SAM[e + '|' + g] && (!reqDe.has(e) || reqDe.get(e).includes(g)));
   if (!est.length) return aviso('Todos los estilos elegidos ya tienen ese SAM. Quita «Solo donde falta» si quieres reemplazarlos.', true);
   if (!confirm(`¿Poner ${v} min como SAM de ${nombreGrupo(g)} a ${est.length} estilos?`)) return;
   const ahora = new Date().toISOString();
