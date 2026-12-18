@@ -452,7 +452,7 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .corbotones{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid #E3E7ED}.corbotones select{max-width:240px;height:42px}
 .btn.naranja{background:#F28C1B;color:#fff}.btn.azul{background:#1F5FD1;color:#fff}.btn.verde{background:#3F8A16;color:#fff}.corbotones #tcerrar{margin-left:auto}
 @media (max-width:800px){.cor2{grid-template-columns:1fr}.corbotones #tcerrar{margin-left:0}}
-.corchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.corchip{border:1px solid #E3E7ED;border-left:5px solid #3F8A16;background:#F6FAF3;border-radius:10px;padding:8px 12px;font-size:14px;color:#12295A;cursor:pointer;font-family:inherit}.corchip.pausa{border-left-color:#F28C1B;background:#FFF6EA}.corchip:hover{box-shadow:0 2px 6px rgba(16,24,40,.12)}
+.corchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.corchip{border:1px solid #E3E7ED;border-left:5px solid #3F8A16;background:#F6FAF3;border-radius:10px;padding:8px 12px;font-size:14px;color:#12295A;cursor:pointer;font-family:inherit}.corchip.viejo{background:#FBE0DC;color:#8A2416;border-color:#E9A79D}.corchip.pausa{border-left-color:#F28C1B;background:#FFF6EA}.corchip:hover{box-shadow:0 2px 6px rgba(16,24,40,.12)}
 .enproc{border:1px solid #E3E7ED;border-left:5px solid #1F5FD1;border-radius:12px;padding:12px 14px;margin-top:10px;background:#fff}
 .enproc .pcab{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.enproc .pinfo{flex:1;min-width:220px}.enproc .ew{font-size:20px;color:#12295A}
 .pdatos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pdatos>div{background:#F1F7FE;border-radius:10px;padding:6px 12px;min-width:120px}.pdatos small{display:block;font-size:12px;color:#5C6B80}.pdatos b{font-size:22px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
@@ -2751,14 +2751,18 @@ function pintarAlerta() {
 // lista corta de lo que corre en el módulo (en Registrar); lo grande se abre en una ventana
 async function pintarCorriendoLista() {
   const c = $('tcorre'), l = TJ.abiertos;
+  if (TJ.relojReg) { clearInterval(TJ.relojReg); TJ.relojReg = null; }
   if (!l.length) { c.style.display = 'none'; c.innerHTML = ''; return; }
-  const { data: pz } = await sb.from('pausas').select('registro_id,motivo').in('registro_id', l.map(a => a.id)).is('fin', null);
+  const { data: pz } = await sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', l.map(a => a.id));
+  const pausasDe = (a) => (pz || []).filter(x => x.registro_id === a.id);
   c.style.display = '';
   c.innerHTML = `<div class="tcab"><h3 style="margin:0">Corriendo ahora en el módulo (${l.length})</h3><button class="btn verde chico" id="tirmt">Ir a Mi trabajo</button></div>
-    <div class="corchips">${l.map(a => { const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = (pz || []).find(x => x.registro_id === a.id); return `<button class="corchip ${pa ? 'pausa' : 'corre'}" data-irmt><b>${esc(p.w || '')}</b> · ${pa ? 'en pausa' : 'trabajando'} · desde las ${a.hora_inicio.slice(0, 5)}</button>`; }).join('')}</div>
+    <div class="corchips">${l.map(a => { const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(); return `<button class="corchip ${viejo ? 'viejo' : pa ? 'pausa' : 'corre'}" data-irmt data-r="${a.id}"><b>${esc(p.w || '')}</b> · ${viejo ? 'sin cerrar del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : (pa ? 'en pausa' : 'trabajando') + ' · <b data-rel>' + hms(segundosTiempo(a, pausasDe(a)).trab) + '</b>'}</button>`; }).join('')}</div>
     <p class="pequeno" style="margin:6px 0 0">Las pausas, las tallas y el cierre se hacen en Mi trabajo.</p>`;
   c.querySelectorAll('[data-irmt]').forEach(b => b.onclick = () => ir('mitrabajo'));
   $('tirmt').onclick = () => ir('mitrabajo');
+  const tic = () => { let vivo = false; c.querySelectorAll('[data-rel]').forEach(el => { const a = l.find(x => String(x.id) === el.closest('[data-r]').dataset.r); if (!a) return; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); if (sg.vivo) vivo = true; }); return vivo && document.body.contains(c); };
+  if (tic()) TJ.relojReg = setInterval(() => { if (!tic()) { clearInterval(TJ.relojReg); TJ.relojReg = null; } }, 1000);
 }
 const hms = (seg) => { seg = Math.max(0, Math.floor(seg)); return `${Math.floor(seg / 3600)}:${String(Math.floor(seg / 60) % 60).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; };
 // segundos trabajando y en pausa de un tiempo abierto; un tiempo de otro día se corta al fin de su jornada
