@@ -245,6 +245,10 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samfil .quita{background:#EEF1F5;color:#5C6B80}
 .samfil.edit{border-color:#2E7D32;background:#F3FAF4;box-shadow:0 0 0 2px #CFE8D3}
 .samfil.edit input{width:72px;height:30px;min-height:0;padding:2px 6px;font-size:14px;font-weight:700}
+.dresumen{background:#F6F8FB;border:1px solid #E3E7ED;border-radius:10px;padding:10px 12px;font-size:13.5px;max-height:50vh;overflow:auto}.dresumen ul{margin:4px 0 0;padding-left:18px}.dresumen .mas{color:#3B6D11}.dresumen .menos{color:#A32D2D}
+body.sololee #iarmar .iadd,body.sololee #iaMsg,body.sololee #ipegdet,body.sololee #iguardar,body.sololee #ipasar,body.sololee #icopiar,body.sololee #inueva,body.sololee #inuevabox,body.sololee #ippmbox,body.sololee #ibase .oed,body.sololee #ifotoin{display:none!important}
+.rvsol{display:flex;gap:10px;align-items:flex-start;border:1px solid #E3E7ED;border-left:6px solid #C46A63;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.rvsol>div{flex:1}.rvsol.hecha{border-left-color:#B8C2D0;opacity:.75}
+.rvcam{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;padding:7px 4px;border-bottom:1px solid #EEF1F5;font-size:13px}.rvcam.nuevo{background:#FFFBF0}.rvcam .q{color:#5C6B80;font-size:12px}
 .samcli{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
 .samws{flex-wrap:nowrap!important;overflow:hidden}
 .samins label{font-size:12px;color:#5C6B80;display:flex;flex-direction:column;gap:3px}
@@ -696,6 +700,7 @@ body.con-ventana{overflow:hidden}
         <div><button class="btn claro chico" id="mtactualizar">Actualizar</button> <button class="btn claro chico" id="mtnotif" style="display:none">Avisarme también en este equipo</button></div></div>
     </div>
     <div id="mtproc" style="display:none"></div>
+    <div id="mting" style="display:none"></div>
     <div id="mtlista"></div>
   </section>
 
@@ -1142,7 +1147,7 @@ function selectorGrupos(id, opciones, sel, cambio) {
   c._pinta = pinta; pinta();
 }
 
-let YO = null, ROL = 'ninguno', MI_NOMBRE = '';
+let YO = null, ROL = 'ninguno', MI_NOMBRE = '', MI_REVISA = false;
 // Motivo obligatorio al cambiar un SAM guardado o borrar una operación (menos la administradora, que hace pruebas)
 const pideMotivo = () => ROL !== 'admin';
 function pedirMotivo(titulo, detalle) {
@@ -1156,6 +1161,38 @@ function pedirMotivo(titulo, detalle) {
     d.querySelector('[data-m="ok"]').onclick = () => { const v = ta.value.trim(); if (v.length < 4) { d.querySelector('.mmsg').innerHTML = '<div class="error">Escribe el motivo.</div>'; return; } fin(v); };
     d.querySelector('[data-m="no"]').onclick = () => fin(null);
   });
+}
+// Ingeniería abierta al equipo (18-dic): los que no son la administradora guardan con doble confirmación,
+// todo lo que hacen queda en «cambios» y les llega a la administradora y a los revisores (perfiles.revisa_ing) en Mi trabajo.
+// Borrar o unir operaciones no lo hacen ellos: lo piden en «solicitudes» y lo aprueba la administradora.
+const ES_EQUIPO_ING = () => ['supervisor', 'ingeniero'].includes(ROL);
+const SOLO_LEE_ING = () => ROL === 'gerencia';
+function confirmarDoble(titulo, resumen, conMotivo) {
+  if (ROL === 'admin') return Promise.resolve({ motivo: null });
+  return new Promise(ok => {
+    const d = document.createElement('div'); d.className = 'tarjeta';
+    document.body.appendChild(d); let listo = false;
+    const fin = (v) => { if (listo) return; listo = true; cerrarVentana(d); d.remove(); ok(v); };
+    const paso1 = () => {
+      d.innerHTML = `<div class="pequeno" style="font-weight:700;color:#8A5300">Paso 1 de 2 · Revisa</div><h3 style="margin:2px 0 8px">${esc(titulo)}</h3><div class="dresumen">${resumen}</div><div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-m="si">Sí, está correcto</button><button class="btn claro" data-m="no">No, volver a corregir</button></div>`;
+      d.querySelector('[data-m="si"]').onclick = paso2; d.querySelector('[data-m="no"]').onclick = () => fin(null);
+    };
+    const paso2 = () => {
+      d.innerHTML = `<div class="pequeno" style="font-weight:700;color:#A32D2D">Paso 2 de 2 · Confirma</div><h3 style="margin:2px 0 6px">¿Seguro que quieres guardarlo?</h3><p class="pequeno" style="margin:0 0 8px">Queda guardado con tu nombre y le llega a Planificación para revisión. Si te equivocas, después no se deshace solo.</p>${conMotivo ? '<label>¿Por qué lo cambias?</label><textarea rows="3" placeholder="Ej.: se cronometró de nuevo, cambió la máquina…"></textarea>' : ''}<div class="mmsg"></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-m="ok">Sí, guardar</button><button class="btn claro" data-m="atras">Atrás</button><button class="btn claro" data-m="no">Cancelar</button></div>`;
+      const ta = d.querySelector('textarea'); if (ta && ta.focus) ta.focus();
+      d.querySelector('[data-m="ok"]').onclick = () => { const m = ta ? ta.value.trim() : null; if (ta && m.length < 4) { d.querySelector('.mmsg').innerHTML = '<div class="error">Escribe el motivo.</div>'; return; } fin({ motivo: m || null }); };
+      d.querySelector('[data-m="atras"]').onclick = paso1; d.querySelector('[data-m="no"]').onclick = () => fin(null);
+    };
+    paso1();
+    abrirVentana(d, () => { if (!listo) { listo = true; d.remove(); ok(null); } }, '560px');
+  });
+}
+async function registrarIng(tipo, clave, antes, despues, motivo) { if (ROL !== 'admin') await registrarCambio(tipo, clave, antes, despues, motivo); }
+async function pedirSolicitud(tipo, clave, detalle, titulo, texto) {
+  const motivo = await pedirMotivo(titulo, texto + '<br><b>No se borra todavía:</b> le llega a Planificación y ella lo aprueba.'); if (!motivo) return false;
+  const { error } = await sb.from('solicitudes').insert({ tipo, clave, detalle, motivo, por: YO.id, por_nombre: MI_NOMBRE || nombreCuenta(YO.email) });
+  if (error) { aviso('No se envió la solicitud: ' + esc(error.message), true); return false; }
+  aviso('Solicitud enviada a Planificación. Sigue igual hasta que la aprueben.'); return true;
 }
 async function registrarCambio(tipo, clave, antes, despues, motivo) {
   const { error } = await sb.from('cambios').insert({ tipo, clave, antes: antes == null ? null : String(antes), despues: despues == null ? null : String(despues), motivo, por: YO.id, por_nombre: MI_NOMBRE || nombreCuenta(YO.email) });
@@ -1177,7 +1214,7 @@ const PANTALLAS = {
   centros: { nombre: 'Centros', roles: ['admin', 'supervisor'] },
   reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
-  ingenieria: { nombre: 'Ingeniería', roles: ['admin'] },
+  ingenieria: { nombre: 'Ingeniería', roles: ['admin', 'gerencia', 'supervisor', 'ingeniero'] },
   usuarios: { nombre: 'Usuarios', roles: ['admin'] }
 };
 
@@ -1203,7 +1240,7 @@ async function iniciar() {
   ROL = r.data || 'ninguno';
   document.body.classList.toggle('rol-jefa', ROL === 'jefa');
   let miNombre = '';
-  try { const pf = await sb.from('perfiles').select('nombre,modulo').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
+  try { const pf = await sb.from('perfiles').select('nombre,modulo,revisa_ing').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_REVISA = !!(pf.data && pf.data.revisa_ing); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
   $('quien').innerHTML = `<span class="minombre" title="${esc(nombreCuenta(YO.email))}">${esc(miNombre || nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
@@ -1791,7 +1828,7 @@ async function verSAM() {
   else if (f === 'falta') lista = lista.filter(faltaE);
   lista.sort((a, b) => b.u - a.u);
   LISTA_SAM = lista;
-  if (ROL === 'admin' && !ING.st) { try { await cargarIng(); statsIng(); } catch (e) { /* sin Ingeniería */ } }
+  if (PANTALLAS.ingenieria.roles.includes(ROL) && !ING.st) { try { await cargarIng(); statsIng(); } catch (e) { /* sin Ingeniería */ } }
   const vista = lista.slice(0, 120);
   await urlsFotos(vista.map(e => e.foto));
   $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador. La edición masiva sí toma todos los del filtro' : ''}.`;
@@ -1805,7 +1842,7 @@ async function verSAM() {
         <div class="pequeno samcli" title="${esc([...e.clientes].join('\n'))}">${esc(clienteCorto([...e.clientes][0] || ''))}${e.clientes.size > 1 ? ` <b>+${e.clientes.size - 1}</b>` : ''}</div>
         <div class="samws" title="${esc(e.ws.map(w => 'W ' + w).join(', '))}">${e.ws.slice(0, 3).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 3 ? `<span class="pequeno">+${e.ws.length - 3}</span>` : ''}</div>
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
-        ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
+        ${PANTALLAS.ingenieria.roles.includes(ROL) ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
       ${e.sinRuta ? '<div class="pequeno" style="color:#A65A00;margin:4px 0">Sin ruta de Odoo: se piden Corte, Confección y Empaque. La ruta se corrige en Pedidos.</div>' : ''}
       <div class="samins">${e.ver.map(g => filaSAM(e.estilo, g, e.req.includes(g))).join('')}</div>
@@ -2722,6 +2759,7 @@ const sinMinIng = (o) => o.activo && o.tipo !== 'puntadas' && o.minutos == null;
 const fotoEst = (e) => (PEDIDOS.find(p => p.estilo === e && p.foto_path) || {}).foto_path || (ING.refs.find(r => r.referencia === e) || {}).foto_path || null;
 const nomPed = (p) => p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '';
 async function verIngenieria() {
+  document.body.classList.toggle('sololee', SOLO_LEE_ING());
   await cargarIng(); statsIng();
   const sm = ING.ops.filter(sinMinIng).length;
   $('iresumen').innerHTML = `<div title="Referencias que ya tienen su hoja de operaciones"><b>${fmt(ING.refs.length)}</b><small>referencias armadas</small></div><div title="Operaciones distintas guardadas, de todos los centros"><b>${fmt(ING.ops.length)}</b><small>operaciones en la base</small></div>` + (sm ? `<div class="av" id="isinmin" style="cursor:pointer" title="Operaciones de la base sin tiempo estándar. Toca para verlas."><b>${fmt(sm)}</b><small>sin minutos · ver</small></div>` : '');
@@ -2729,7 +2767,7 @@ async function verIngenieria() {
   await urlsFotos(ING.refs.map(r => fotoEst(r.referencia)).filter(Boolean));
   pintarRefs();
   const gs = gruposIng(); if (ING.tab && !gs.includes(ING.tab)) ING.tab = null;
-  $('ibgrupo').value = ING.tab || ''; $('ippm').value = ING.ppm;
+  $('ibgrupo').value = ING.tab || ''; $('ippm').value = ING.ppm; $('ippm').disabled = ROL !== 'admin'; $('ippm').title = ROL === 'admin' ? '' : 'Solo Planificación cambia este valor';
   const uniq = (k) => [...new Set(ING.ops.map(o => o[k]).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('');
   $('isubs').innerHTML = uniq('subproceso'); $('imaqs').innerHTML = uniq('maquina');
   pintarBaseIng();
@@ -2805,6 +2843,7 @@ $('ibuscar').onkeydown = (e) => {
   if (e.key !== 'Enter') return;
   const Q = $('ibuscar').value.trim().toUpperCase(); if (!Q) return;
   if (ING.refs.some(r => r.referencia === Q) || PEDIDOS.some(p => p.estilo === Q)) return abrirRef(Q);
+  if (SOLO_LEE_ING()) return;
   const tarj = [...$('ireflista').querySelectorAll('.iref:not(.nueva)')];
   if (tarj.length === 1) return abrirRef(tarj[0].dataset.ref);
   if (!/\s/.test(Q)) abrirRef(Q);
@@ -2839,8 +2878,8 @@ function formOpIng(o) {
     <div style="max-width:200px"><label>Centro</label><select data-f="grupo">${gruposIng().map(g => `<option value="${esc(g)}" ${g === o.grupo ? 'selected' : ''}>${esc(nombreGrupo(g))}</option>`).join('')}</select></div>
     <div class="acc"><label class="itog"><input type="checkbox" data-f="activo" ${o.activo ? 'checked' : ''}> Activa</label>
       <button class="btn" data-a="guardar">Guardar</button><button class="btn claro" data-a="cerrar">Cancelar</button>
-      ${(() => { const rs = [...new Set((ING.todas || []).filter(l => l.operacion_id === o.id).map(l => l.referencia))].sort(); return rs.length ? `<span class="pequeno">Está en ${rs.length === 1 ? 'la referencia' : 'las referencias'} ${rs.map(r => `<button class="ichipref" data-abre="${esc(r)}" title="Abrir la referencia ${esc(r)} para quitarla de su hoja">${esc(r)}</button>`).join(' ')}. Quítala de ${rs.length === 1 ? 'su hoja' : 'sus hojas'} para poder borrarla.</span>` : '<button class="btn claro" data-a="borrar" style="color:#A32D2D;border-color:#E8B4B4">Borrar</button>'; })()}
-      ${otras.length ? `<span class="der"><span class="pequeno">¿Está repetida?</span><select data-a="unircon"><option value="">Unir con…</option>${otras.map(x => `<option value="${x.id}">${esc(x.nombre)}${x.minutos != null ? ' · ' + fmt(x.minutos, 3) + ' min' : ''}</option>`).join('')}</select><button class="btn claro" data-a="unir">Unir</button></span>` : ''}</div></div>`;
+      ${(() => { const rs = [...new Set((ING.todas || []).filter(l => l.operacion_id === o.id).map(l => l.referencia))].sort(); return rs.length ? `<span class="pequeno">Está en ${rs.length === 1 ? 'la referencia' : 'las referencias'} ${rs.map(r => `<button class="ichipref" data-abre="${esc(r)}" title="Abrir la referencia ${esc(r)} para quitarla de su hoja">${esc(r)}</button>`).join(' ')}. Quítala de ${rs.length === 1 ? 'su hoja' : 'sus hojas'} para poder borrarla.</span>` : `<button class="btn claro" data-a="borrar" style="color:#A32D2D;border-color:#E8B4B4">${ROL === 'admin' ? 'Borrar' : 'Pedir que se borre'}</button>`; })()}
+      ${otras.length ? `<span class="der"><span class="pequeno">¿Está repetida?</span><select data-a="unircon"><option value="">Unir con…</option>${otras.map(x => `<option value="${x.id}">${esc(x.nombre)}${x.minutos != null ? ' · ' + fmt(x.minutos, 3) + ' min' : ''}</option>`).join('')}</select><button class="btn claro" data-a="unir">${ROL === 'admin' ? 'Unir' : 'Pedir unir'}</button></span>` : ''}</div></div>`;
 }
 async function guardarOpIng(id) {
   const box = $('ibase').querySelector(`[data-ed="${id}"]`), o = ING.ops.find(x => x.id === id); if (!box || !o) return;
@@ -2848,8 +2887,19 @@ async function guardarOpIng(id) {
   const cambio = { nombre: v('nombre').value.trim(), subproceso: v('subproceso').value.trim() || null, maquina: v('maquina').value.trim() || null, grupo: v('grupo').value, activo: v('activo').checked };
   if (v('minutos')) cambio.minutos = num(v('minutos').value);
   if (!cambio.nombre) return aviso('La operación necesita nombre', true);
+  const etq = { nombre: 'Nombre', subproceso: 'Subproceso', maquina: 'Máquina', grupo: 'Centro', activo: 'Activa', minutos: 'Minutos' };
+  const muestra = (k, x) => k === 'grupo' ? nombreGrupo(x) : k === 'activo' ? (x ? 'sí' : 'no') : x == null || x === '' ? '—' : k === 'minutos' ? fmt(x, 3) : x;
+  const difs = Object.keys(cambio).filter(k => (cambio[k] ?? null) !== (o[k] ?? null));
+  if (!difs.length) { ING.abierta = null; pintarBaseIng(); return aviso('No cambiaste nada'); }
+  let motOp = null;
+  if (ROL !== 'admin') {
+    const nRef = new Set((ING.todas || []).filter(l => l.operacion_id === id).map(l => l.referencia)).size;
+    const r = await confirmarDoble('Cambiar una operación de la base', `<b>${esc(o.nombre)}</b> · ${esc(nombreGrupo(o.grupo))}<ul>${difs.map(k => `<li>${etq[k]}: <span class="menos">${esc(String(muestra(k, o[k])))}</span> → <span class="mas">${esc(String(muestra(k, cambio[k])))}</span></li>`).join('')}</ul>${nRef ? `<p class="pequeno" style="margin:6px 0 0">Cambia en las <b>${fmt(nRef)}</b> referencias que la usan.</p>` : ''}`, true);
+    if (!r) return; motOp = r.motivo;
+  }
   const { error } = await sb.from('ing_operaciones').update({ ...cambio, actualizado: new Date().toISOString() }).eq('id', id);
   if (error) return aviso(/duplicate|unique/i.test(error.message) ? 'Ya hay una operación con ese nombre en ' + esc(nombreGrupo(cambio.grupo)) + '. Usa «Unir con…».' : 'No se guardó: ' + esc(error.message), true);
+  await registrarIng('ing_op', o.grupo + '|' + o.nombre, difs.map(k => etq[k] + ' ' + muestra(k, o[k])).join(' · '), difs.map(k => etq[k] + ' ' + muestra(k, cambio[k])).join(' · '), motOp);
   Object.assign(o, cambio); ING.abierta = null; statsIng(); aviso('Guardado');
   const sm = ING.ops.filter(sinMinIng).length; const av = $('iresumen').querySelector('.av b'); if (av) av.textContent = fmt(sm);
   pintarBaseIng(); pintarRefs(); if (ING.sel) pintarRef();
@@ -2862,6 +2912,7 @@ $('ibase').onclick = async (e) => {
     if (a.dataset.a === 'cerrar') { ING.abierta = null; return pintarBaseIng(); }
     if (a.dataset.a === 'borrar') {
       const o = ING.ops.find(x => x.id === id); if (!o) return;
+      if (ROL !== 'admin') return pedirSolicitud('borrar_operacion', String(id), `${o.nombre} (${nombreGrupo(o.grupo)})`, '¿Por qué quieres borrar esta operación?', `<b>${esc(o.nombre)}</b> (${esc(nombreGrupo(o.grupo))}) se borraría de la base de operaciones.`);
       let motivo = null;
       if (pideMotivo()) { motivo = await pedirMotivo('¿Por qué borras esta operación?', `<b>${esc(o.nombre)}</b> (${esc(nombreGrupo(o.grupo))}) se borra de la base de operaciones. No se puede deshacer.`); if (!motivo) return; }
       else if (!confirm(`¿Borrar "${o.nombre}" de la base de operaciones? No se puede deshacer.`)) return;
@@ -2870,12 +2921,14 @@ $('ibase').onclick = async (e) => {
       if (motivo) await registrarCambio('borrar_operacion', o.grupo + '|' + o.nombre, o.minutos, null, motivo);
       ING.ops = ING.ops.filter(x => x.id !== id); ING.abierta = null; statsIng(); pintarBaseIng(); return aviso(`"${esc(o.nombre)}" borrada de la base`);
     }
-    if (a.dataset.a === 'unir') { const b = Number(a.closest('[data-ed]').querySelector('[data-a="unircon"]').value); if (!b) return aviso('Elige con cuál unirla', true); return unirOps(id, b); }
+    if (a.dataset.a === 'unir') { const b = Number(a.closest('[data-ed]').querySelector('[data-a="unircon"]').value); if (!b) return aviso('Elige con cuál unirla', true);
+      if (ROL !== 'admin') { const oa = ING.ops.find(x => x.id === id), ob = ING.ops.find(x => x.id === b); return pedirSolicitud('unir_operacion', id + '>' + b, `${oa.nombre} → ${ob.nombre} (${nombreGrupo(oa.grupo)})`, '¿Por qué quieres unir estas operaciones?', `<b>${esc(oa.nombre)}</b> pasaría a ser <b>${esc(ob.nombre)}</b> en todas las referencias, y «${esc(oa.nombre)}» se borraría de la base.`); }
+      return unirOps(id, b); }
     return;
   }
   const ab = e.target.closest('[data-abre]'); if (ab) return abrirRef(ab.dataset.abre);
   if (e.target.closest('.iedit')) return;
-  const r = e.target.closest('.iop'); if (!r) return;
+  const r = e.target.closest('.iop'); if (!r || SOLO_LEE_ING()) return;
   const id = Number(r.dataset.op); ING.abierta = ING.abierta === id ? null : id; ING.foco = true; pintarBaseIng();
 };
 $('ibase').onkeydown = (e) => {
@@ -2906,9 +2959,11 @@ $('ippm').onchange = async () => {
 $('inAgregar').onclick = async () => {
   const g = $('inCen').value || ING.tab, nombre = $('inNom').value.trim();
   if (!nombre) return aviso('Pon el nombre de la operación', true);
+  if (ROL !== 'admin' && !await confirmarDoble('Nueva operación en la base', `<b>${esc(nombre)}</b> · ${esc(nombreGrupo(g))}<br>Subproceso: ${esc($('inSub').value.trim() || '—')} · Máquina: ${esc($('inMaq').value.trim() || '—')} · Minutos: ${esc($('inMin').value || 'falta')}`, false)) return;
   const orden = Math.max(0, ...ING.ops.filter(o => o.grupo === g).map(o => o.orden || 0)) + 1;
   const { error } = await sb.from('ing_operaciones').insert({ grupo: g, subproceso: $('inSub').value.trim() || null, nombre, minutos: num($('inMin').value), maquina: $('inMaq').value.trim() || null, orden });
   if (error) return aviso(/duplicate|unique/i.test(error.message) ? 'Esa operación ya existe en ' + esc(g) : 'No se agregó: ' + esc(error.message), true);
+  await registrarIng('ing_op_nueva', g + '|' + nombre, null, `${nombre} · ${$('inMaq').value.trim() || 'sin máquina'} · ${$('inMin').value || 'sin'} min`, null);
   $('inNom').value = ''; $('inMin').value = ''; $('inMaq').value = ''; $('inSub').value = ''; $('inMsg').textContent = ''; $('inuevabox').style.display = 'none';
   ING.tab = g; $('ibfiltro').value = ''; await verIngenieria(); aviso('Operación agregada en ' + esc(nombreGrupo(g)));
 };
@@ -2972,6 +3027,14 @@ async function cargarPegado() {
   const unico = new Map();
   for (const r of PEGADO) { const k = r.grupo + '|' + normT(r.nombre); if (unico.has(k)) unico.get(k).veces += r.veces; else unico.set(k, { ...r }); }
   const filas = [...unico.values()];
+  let motPeg = null, cambianPeg = [];
+  { const ex = (r) => ING.ops.find(o => o.grupo === r.grupo && normT(o.nombre) === normT(r.nombre));
+    const nuevas = filas.filter(r => !ex(r)); cambianPeg = alRef ? [] : filas.filter(r => { const e = ex(r); return e && r.min != null && e.minutos != null && Math.abs(r.min - e.minutos) > 1e-9; });
+    if (ROL !== 'admin') {
+      const rr = await confirmarDoble(alRef ? `Cargar operaciones en la referencia ${ING.sel}` : 'Cargar operaciones a la base', `<b>${fmt(filas.length)}</b> operaciones: ${fmt(nuevas.length)} nuevas en la base y ${fmt(filas.length - nuevas.length)} que ya existían.${alRef ? ` Se guarda también la hoja de <b>${esc(ING.sel)}</b>.` : ''}${cambianPeg.length ? `<br><b>Cambia el tiempo de ${fmt(cambianPeg.length)} operaciones de la base:</b><ul>${cambianPeg.slice(0, 12).map(r => `<li>${esc(r.nombre)}: <span class="menos">${fmt(ex(r).minutos, 3)}</span> → <span class="mas">${fmt(r.min, 3)}</span></li>`).join('')}${cambianPeg.length > 12 ? `<li>y ${cambianPeg.length - 12} más</li>` : ''}</ul>` : ''}`, cambianPeg.length > 0);
+      if (!rr) { b.disabled = false; return; } motPeg = rr.motivo;
+    }
+  }
   const datos = filas.map(r => {
     const e = ING.ops.find(o => o.grupo === r.grupo && normT(o.nombre) === normT(r.nombre));
     return { grupo: r.grupo, nombre: e ? e.nombre : r.nombre, subproceso: r.sub || e?.subproceso || null, maquina: r.maq || e?.maquina || null,
@@ -2985,8 +3048,9 @@ async function cargarPegado() {
       const r = filas.find(x => x.grupo === d.grupo && normT(x.nombre) === normT(d.nombre)); if (!r) continue;
       ING.lin.set(d.id, { veces: r.veces || 1, puntadas: null, minutos: r.min, orden: r.orden ?? (900 + r.i) }); enRef++;
     }
-    if (!(await guardarRef())) { b.disabled = false; return; }
+    if (!(await guardarRef({ confirmado: true }))) { b.disabled = false; return; }
   }
+  await registrarIng('ing_pegado', alRef ? ING.sel : 'base', null, `${datos.length} operaciones cargadas${alRef ? ' en ' + ING.sel : ''}${cambianPeg.length ? '; cambió el tiempo de ' + cambianPeg.map(r => r.nombre + ' a ' + r.min).join(', ') : ''}`, motPeg);
   PEGADO = []; $('ipegar').value = ''; $('iprev').innerHTML = '';
   await verIngenieria();
   aviso(alRef ? `${datos.length} operaciones cargadas; ${enRef} quedaron en la referencia ${esc(ING.sel)}` : `${datos.length} operaciones cargadas`);
@@ -3152,13 +3216,15 @@ async function agregarAHoja() {
   const { data, error } = await sb.from('ing_operaciones').insert({ grupo: g, subproceso: subN, nombre, minutos: min, maquina: maqN, orden: ordenBase }).select().single();
   if (error) return msg('iaMsg', 'error', /duplicate|unique/i.test(error.message) ? 'Esa operación ya existe en ' + esc(nombreGrupo(g)) + '.' : 'No se creó: ' + esc(error.message));
   ING.ops.push(data); ING.lin.set(data.id, { veces: 1, puntadas: null, minutos: null, orden: sig });
+  await registrarIng('ing_op_nueva', g + '|' + nombre, null, `${nombre} · ${maqN} · ${min ?? 'sin'} min (desde la hoja de ${ING.sel})`, null);
   limpiarAdd(); pintarRef(); aviso('Operación nueva creada en la base y agregada'); $('iaNom').focus();
 }
 // ---- Unir operaciones repetidas
-async function unirOps(a, b) {
+async function unirOps(a, b, yaAprobado) {
   if (!a || !b) return aviso('Elige las dos operaciones', true); if (a === b) return aviso('Elige dos operaciones distintas', true);
   const oa = ING.ops.find(o => o.id === a), ob = ING.ops.find(o => o.id === b);
-  if (!confirm(`¿Unir "${oa.nombre}" con "${ob.nombre}"? Las referencias que usan "${oa.nombre}" pasan a "${ob.nombre}" y "${oa.nombre}" se borra de la base.`)) return;
+  if (!oa || !ob) { aviso('Una de las dos operaciones ya no existe en la base.', true); return false; }
+  if (!yaAprobado && !confirm(`¿Unir "${oa.nombre}" con "${ob.nombre}"? Las referencias que usan "${oa.nombre}" pasan a "${ob.nombre}" y "${oa.nombre}" se borra de la base.`)) return;
   const { data, error } = await sb.from('ing_ref_ops').select('id,referencia,operacion_id').in('operacion_id', [a, b]);
   if (error) return aviso('No se pudo unir: ' + esc(error.message), true);
   const conB = new Set(data.filter(x => x.operacion_id === b).map(x => x.referencia));
@@ -3168,7 +3234,7 @@ async function unirOps(a, b) {
   if (mover.length) { r = await sb.from('ing_ref_ops').update({ operacion_id: b }).in('id', mover); if (r.error) return aviso('No se pudo unir: ' + esc(r.error.message), true); }
   r = await sb.from('ing_operaciones').delete().eq('id', a); if (r.error) return aviso('Se pasaron las referencias, pero no se borró la repetida: ' + esc(r.error.message), true);
   if (ING.lin.has(a)) { const la = ING.lin.get(a); ING.lin.delete(a); if (!ING.lin.has(b)) ING.lin.set(b, la); }
-  ING.abierta = null; await verIngenieria(); aviso(`Unidas. ${mover.length + borrar.length} referencias actualizadas.`);
+  ING.abierta = null; await verIngenieria(); aviso(`Unidas. ${mover.length + borrar.length} referencias actualizadas.`); return true;
 }
 // Balanceo de módulo: ops = [{id, nombre, maq, min, seq}] en secuencia; N operarios
 function balancear(ops, N) {
@@ -3357,29 +3423,46 @@ $('icopiar').onclick = async () => {
   abrirVentana($('icopiarv'), () => { $('icopiarv').style.display = 'none'; }, '1100px'); $('icopbus').focus();
 };
 $('icopbus').oninput = pintarCopiar;
-async function guardarRef() {
+async function guardarRef(op = {}) {
   const ref = ING.sel; if (!ref) return false;
   if (!$('inombre').value.trim()) { msg('imsg', 'error', 'Pon el nombre de la referencia antes de guardar.'); $('inombre').focus(); return false; }
   if (!ING.fotoNueva && !fotoEst(ref)) { msg('imsg', 'error', 'Falta la foto de la prenda: súbela arriba, junto al nombre.'); return false; }
+  // Lo que cambia frente a lo guardado (para la doble confirmación y el registro)
+  const existia = ING.refs.some(r => r.referencia === ref);
+  const antesIds = new Set((ING.todas || []).filter(l => l.referencia === ref).map(l => l.operacion_id));
+  const hoja = filasHoja(), ahoraIds = new Set(hoja.map(x => x.o.id)), nomOp = (id) => (ING.ops.find(o => o.id === id) || {}).nombre || ('#' + id);
+  const quita = [...antesIds].filter(id => !ahoraIds.has(id)).map(nomOp), pone = [...ahoraIds].filter(id => !antesIds.has(id)).map(nomOp);
+  const { t: totR, falta: faltaR } = totalesRef(), stA = ING.st?.s?.[ref];
+  const minTxt = Object.entries(totR).sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0])).map(([g, m]) => `${nombreGrupo(g)} ${fmt(m, 3)}`).join(' · ') || 'sin minutos';
+  let motRef = null;
+  if (ROL !== 'admin' && !op.confirmado) {
+    const lista = (l, cl) => l.length ? `<ul>${l.slice(0, 10).map(x => `<li class="${cl}">${esc(x)}</li>`).join('')}${l.length > 10 ? `<li>y ${l.length - 10} más</li>` : ''}</ul>` : '';
+    const r = await confirmarDoble(`${op.pasar ? 'Guardar operaciones y pasar a SAM' : 'Guardar operaciones'} · ${ref}`,
+      `<b>${esc(ref)}</b> · ${esc($('inombre').value.trim())} · ${esc($('icategoria').value || 'sin categoría')}<br><b>${fmt(hoja.length)}</b> operaciones · minutos por prenda: ${esc(minTxt)}${Object.keys(faltaR).length ? `<br><span class="menos">Sin tiempo en: ${esc(Object.keys(faltaR).map(nombreGrupo).join(', '))}</span>` : ''}${existia ? `<br>Antes tenía ${fmt(stA?.n || antesIds.size)} operaciones.` : '<br>Referencia nueva.'}${quita.length ? '<br><b>Quitas:</b>' + lista(quita, 'menos') : ''}${pone.length && existia ? '<br><b>Agregas:</b>' + lista(pone, 'mas') : ''}${op.pasar ? '<br><b>El SAM de esta referencia cambia en la pestaña SAM para todas sus W.</b>' : ''}`,
+      existia);
+    if (!r) return false; motRef = r.motivo;
+  }
   let r = await sb.from('ing_referencias').upsert({ referencia: ref, nombre: $('inombre').value.trim() || null, categoria: $('icategoria').value.trim() || null, ...(ING.fotoNueva ? { foto_path: ING.fotoNueva } : {}), actualizado: new Date().toISOString() });
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
   r = await sb.from('ing_ref_ops').delete().eq('referencia', ref);
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
   const filas = filasHoja().map(({ o, l }, i) => ({ referencia: ref, operacion_id: o.id, veces: l.veces || 1, puntadas: l.puntadas, minutos: l.minutos, orden: i + 1 }));
   if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
+  await registrarIng('ing_ref', ref, existia ? `${fmt(stA?.n || antesIds.size)} operaciones · ${fmt(stA?.min || 0, 3)} min` : 'nueva', `${hoja.length} operaciones · ${minTxt}${quita.length ? ' · quitó: ' + quita.join(', ') : ''}${pone.length && existia ? ' · agregó: ' + pone.join(', ') : ''}`, motRef);
   await cargarIng(); return true;
 }
 $('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { const refOk = ING.sel, nOk = ING.lin.size; cerrarVentana($('iarmar')); aviso(`Referencia ${esc(refOk)} guardada como borrador (${nOk} operaciones). Su SAM no cambió en la pestaña SAM.`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
 $('ipasar').onclick = async () => {
   $('ipasar').disabled = true;
   try {
-    if (!await guardarRef()) return;
+    if (!await guardarRef({ pasar: true })) return;
     const { t, falta } = totalesRef();
     const filas = Object.entries(t).filter(([g, m]) => m > 0 && !falta[g]).map(([g, m]) => ({ estilo: ING.sel, centro: g, sam: Math.round(m * 1000) / 1000, nota: 'Desde Ingeniería', actualizado: new Date().toISOString() }));
     const omitidos = Object.keys(falta);
     if (!filas.length) return msg('imsg', 'error', 'No hay centros completos para pasar. ' + (omitidos.length ? 'Faltan tiempos en: ' + esc(omitidos.join(', ')) : 'Marca operaciones con tiempo.'));
     const { error } = await sb.from('sam').upsert(filas, { onConflict: 'estilo,centro' });
     if (error) return msg('imsg', 'error', 'Se guardó la referencia, pero no el SAM: ' + esc(error.message));
+    await registrarIng('ing_sam', ING.sel, null, filas.map(f => nombreGrupo(f.centro) + ' ' + fmt(f.sam, 3)).join(' · '), null);
     await cargarBase();
     const nW = new Set(PEDIDOS.filter(p => p.estilo === ING.sel && p.w).map(p => p.w)).size;
     const refOk = ING.sel; cerrarVentana($('iarmar'));
@@ -3391,7 +3474,7 @@ $('ipasar').onclick = async () => {
 async function verUsuarios() {
   $('omod').innerHTML = '<option value="">—</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th title="Le llegan a Mi trabajo los cambios y pedidos de borrado de Ingeniería">Revisa Ingeniería</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="revisa_ing" ${u.revisa_ing ? 'checked' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
     const op = (b.dataset.correo || '').endsWith(DOMINIO_OPERARIO);
     const c = prompt(op ? 'Nuevo PIN de 6 números para ' + nombreCuenta(b.dataset.correo) + ':' : 'Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
@@ -4436,6 +4519,9 @@ async function calcularAvisos() {
 async function refrescarAvisos() {
   if (!PANTALLAS.mitrabajo.roles.includes(ROL)) return;
   try { AVISOS = await calcularAvisos(); } catch (e) { return; }
+  if (REVISA_ING()) { try { await leerRevisionIng(); const p = REVING.sol.filter(x => x.estado === 'pendiente').length, nv = REVING.cam.filter(c => c.en > visteIng()).length;
+    if (p) AVISOS.unshift({ n: ROL === 'admin' ? 'bad' : 'warn', t: `Ingeniería: ${p} ${p === 1 ? 'pedido' : 'pedidos'} para borrar o unir operaciones`, d: ROL === 'admin' ? 'Apruébalos o recházalos más abajo, en «Ingeniería: por revisar».' : 'Los aprueba Planificación. Los ves más abajo.' });
+    if (nv) AVISOS.unshift({ n: 'warn', t: `Ingeniería: ${nv} ${nv === 1 ? 'cambio nuevo' : 'cambios nuevos'} del equipo`, d: 'Revísalos más abajo, en «Ingeniería: por revisar».' }); } catch (e) { } }
   const n = AVISOS.filter(a => a.n !== 'info').length, bad = AVISOS.filter(a => a.n === 'bad').length;
   const b = document.querySelector('#menu button[data-p="mitrabajo"]');
   if (b) b.innerHTML = 'Mi trabajo' + (n ? `<span class="cuenta">${n}</span>` : '');
@@ -4455,6 +4541,57 @@ function pintarAvisos() {
     if (a.ir === 'ingenieros' && a.tab) { ITAB = a.tab; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x.dataset.t === a.tab)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + a.tab ? '' : 'none'); }
     ir(a.ir);
   });
+}
+// ---------- Mi trabajo: cambios y pedidos de borrado de Ingeniería ----------
+const TIPOS_ING = ['ing_op', 'ing_op_nueva', 'ing_ref', 'ing_pegado', 'ing_sam', 'sam', 'borrar_operacion'];
+const NOM_TIPO = { ing_op: 'Cambió una operación', ing_op_nueva: 'Creó una operación', ing_ref: 'Guardó la hoja de una referencia', ing_pegado: 'Cargó operaciones pegadas', ing_sam: 'Pasó SAM desde Ingeniería', sam: 'Cambió un SAM a mano', borrar_operacion: 'Borró una operación', borrar_operacion_s: 'Pide borrar una operación', unir_operacion: 'Pide unir dos operaciones' };
+const REVISA_ING = () => ROL === 'admin' || MI_REVISA;
+const visteIng = () => { try { return localStorage.getItem('medicion_ingvisto_' + (YO && YO.id)) || ''; } catch (e) { return ''; } };
+let REVING = { sol: [], cam: [] };
+async function leerRevisionIng() {
+  if (!REVISA_ING() && !ES_EQUIPO_ING()) return REVING = { sol: [], cam: [] };
+  const desde = new Date(Date.now() - 14 * 864e5).toISOString();
+  const qs = sb.from('solicitudes').select('*').or(`estado.eq.pendiente,en.gte.${desde}`).order('en', { ascending: false }).limit(100);
+  const [s, c] = await Promise.all([REVISA_ING() ? qs : qs.eq('por', YO.id), REVISA_ING() ? sb.from('cambios').select('*').in('tipo', TIPOS_ING).neq('por', YO.id).gte('en', desde).order('en', { ascending: false }).limit(80) : { data: [] }]);
+  REVING = { sol: s.data || [], cam: c.data || [] }; return REVING;
+}
+async function pintarRevisionIng() {
+  const caja = $('mting');
+  if (!REVISA_ING() && !ES_EQUIPO_ING()) { caja.style.display = 'none'; caja.innerHTML = ''; return; }
+  await leerRevisionIng(); caja.style.display = '';
+  const f = (t) => { const d = new Date(t); return d.toLocaleDateString('es-EC', { day: '2-digit', month: 'short' }) + ' ' + d.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }); };
+  const pend = REVING.sol.filter(x => x.estado === 'pendiente'), hechas = REVING.sol.filter(x => x.estado !== 'pendiente').slice(0, 8);
+  const visto = visteIng(), nuevos = REVING.cam.filter(c => c.en > visto).length;
+  const solHtml = (x) => `<div class="rvsol ${x.estado !== 'pendiente' ? 'hecha' : ''}"><div><b>${esc(NOM_TIPO[x.tipo === 'borrar_operacion' ? 'borrar_operacion_s' : x.tipo] || x.tipo)}:</b> ${esc(x.detalle || '')}<br><span class="pequeno">${esc(x.por_nombre || '')} · ${f(x.en)} · motivo: «${esc(x.motivo)}»${x.estado !== 'pendiente' ? ` · <b>${x.estado === 'aprobada' ? 'Aprobada' : 'Rechazada'}</b> por ${esc(x.resuelto_nombre || '')}` : ''}</span></div>${x.estado === 'pendiente' && ROL === 'admin' ? `<button class="btn chico" data-sol="${x.id}" data-r="ok">Aprobar</button><button class="btn claro chico" data-sol="${x.id}" data-r="no">Rechazar</button>` : x.estado === 'pendiente' ? '<span class="pequeno">Espera a Planificación</span>' : ''}</div>`;
+  caja.innerHTML = `<div class="tarjeta"><div class="tcab"><div><h3 style="margin:0">Ingeniería: ${REVISA_ING() ? 'por revisar' : 'tus pedidos'}</h3><span class="pequeno">${REVISA_ING() ? 'Lo que el equipo cambió en los últimos 14 días y lo que pide borrar.' : 'Lo que pediste borrar o unir y si ya lo aprobaron.'}</span></div>${REVISA_ING() && nuevos ? `<button class="btn claro chico" id="mtingvisto">Marcar ${fmt(nuevos)} como visto</button>` : ''}</div>
+    ${pend.length ? `<h4 style="margin:8px 0 6px">Pedidos para borrar o unir (${fmt(pend.length)})</h4>` + pend.map(solHtml).join('') : `<p class="pequeno">${REVISA_ING() ? 'No hay pedidos de borrado pendientes.' : 'No tienes pedidos pendientes.'}</p>`}
+    ${hechas.length ? '<details><summary class="pequeno" style="cursor:pointer">Pedidos ya resueltos</summary>' + hechas.map(solHtml).join('') + '</details>' : ''}
+    ${REVISA_ING() ? `<h4 style="margin:12px 0 4px">Cambios del equipo${nuevos ? ` · <span style="color:#A65A00">${fmt(nuevos)} ${nuevos === 1 ? 'nuevo' : 'nuevos'}</span>` : ''}</h4>` + (REVING.cam.length ? REVING.cam.map(c => `<div class="rvcam ${c.en > visto ? 'nuevo' : ''}"><div class="q">${f(c.en)}<br><b>${esc(c.por_nombre || '')}</b></div><div><b>${esc(NOM_TIPO[c.tipo] || c.tipo)}</b> · ${esc((() => { const [k1, k2] = String(c.clave || '').split('|'); return c.tipo === 'sam' ? `estilo ${k1} · ${nombreGrupo(k2 || '')}` : k2 != null ? `${nombreGrupo(k1)} · ${k2}` : `referencia ${k1}`; })())}<br>${c.antes ? `<span class="menos" style="color:#A32D2D">Antes: ${esc(c.antes)}</span><br>` : ''}${c.despues ? `<span style="color:#3B6D11">Ahora: ${esc(c.despues)}</span>` : ''}${c.motivo ? `<br><span class="q">Motivo: «${esc(c.motivo)}»</span>` : ''}</div></div>`).join('') : '<p class="pequeno">Nadie del equipo ha cambiado nada en los últimos 14 días.</p>') : ''}</div>`;
+  if ($('mtingvisto')) $('mtingvisto').onclick = () => { try { localStorage.setItem('medicion_ingvisto_' + YO.id, new Date().toISOString()); } catch (e) { } pintarRevisionIng(); refrescarAvisos(); };
+  caja.querySelectorAll('[data-sol]').forEach(b => b.onclick = () => resolverSolicitud(Number(b.dataset.sol), b.dataset.r === 'ok'));
+}
+async function resolverSolicitud(id, aprobar) {
+  const x = REVING.sol.find(s => s.id === id); if (!x || ROL !== 'admin') return;
+  if (aprobar) {
+    await cargarIng();
+    if (x.tipo === 'borrar_operacion') {
+      const opId = Number(x.clave), o = ING.ops.find(z => z.id === opId);
+      if (o) {
+        const usan = [...new Set((ING.todas || []).filter(l => l.operacion_id === opId).map(l => l.referencia))];
+        if (usan.length) return aviso(`No se puede borrar todavía: «${esc(o.nombre)}» está en ${usan.length === 1 ? 'la referencia' : 'las referencias'} ${esc(usan.join(', '))}. Quítala de esas hojas o únela con otra, y vuelve a aprobar.`, true);
+        if (!confirm(`¿Borrar "${o.nombre}" de la base de operaciones? No se puede deshacer.`)) return;
+        const { error } = await sb.from('ing_operaciones').delete().eq('id', opId);
+        if (error) return aviso('No se borró: ' + esc(error.message), true);
+        await registrarCambio('borrar_operacion', o.grupo + '|' + o.nombre, o.minutos, null, `Aprobado: pedido de ${x.por_nombre || ''}: ${x.motivo}`);
+      }
+    } else if (x.tipo === 'unir_operacion') {
+      const [a, b] = String(x.clave).split('>').map(Number);
+      const ok = await unirOps(a, b); if (!ok) return;
+    }
+  }
+  const { error } = await sb.from('solicitudes').update({ estado: aprobar ? 'aprobada' : 'rechazada', resuelto_por: YO.id, resuelto_nombre: MI_NOMBRE || nombreCuenta(YO.email), resuelto_en: new Date().toISOString() }).eq('id', id);
+  if (error) return aviso('Se hizo, pero no se marcó el pedido: ' + esc(error.message), true);
+  aviso(aprobar ? 'Pedido aprobado' : 'Pedido rechazado'); pintarRevisionIng(); refrescarAvisos();
 }
 // ---------- Mi trabajo: lo que está en proceso ----------
 const DUPLICADO = (e) => e && (e.code === '23505' || /duplicate key|unique/i.test(e.message || ''));
@@ -4535,7 +4672,7 @@ async function pintarEnProceso() {
     if (bH) bH.onclick = () => abrirCorriendo(a, 'cierre');
   });
 }
-async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await Promise.all([pintarEnProceso().catch(e => { $('mtproc').innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso.</div>'; }), refrescarAvisos()]); pintarAvisos(); }
+async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await Promise.all([pintarRevisionIng().catch(e => { $('mting').innerHTML = '<div class="tarjeta error">No pude leer los cambios de Ingeniería.</div>'; }), pintarEnProceso().catch(e => { $('mtproc').innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso.</div>'; }), refrescarAvisos()]); pintarAvisos(); }
 $('mtactualizar').onclick = verMiTrabajo;
 $('mtnotif').onclick = async () => { try { await Notification.requestPermission(); } catch (e) { } pintarAvisos(); };
 
