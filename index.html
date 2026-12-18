@@ -572,7 +572,7 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="tarjeta itab" id="i-aus">
       <h3>Ausentismo de hoy</h3>
-      <p class="pequeno">Marca cuando alguien sale del módulo y cuando vuelve. Esos minutos se restan como ausentismo en los tiempos de ese módulo.</p>
+      <p class="pequeno">Marca <b>Ausente</b> cuando alguien sale del módulo y <b>Presente</b> cuando regresa. Esos minutos se restan como ausentismo en los tiempos de ese módulo.</p>
       <div class="fila"><div style="max-width:240px"><label>Módulo</label><select id="iamod"></select></div><div style="max-width:200px"><label>Fecha</label><input id="iafecha" type="date"></div></div>
       <div id="iapers"></div>
       <h3 style="margin-top:16px">Todas las salidas del día</h3>
@@ -2842,7 +2842,7 @@ function pintarAsistencia() {
   }
   if (tomada && (!TJ.editarAsis || ROL === 'jefa')) {
     const pres = presentesHoy(), fuera = fueraAhora();
-    const chips = TJ.personas.map(p => { const cl = !pres.has(p.id) ? 'no' : fuera.has(p.id) ? 'fuera' : 'si'; const a = TJ.ausencias.find(x => x.persona_id === p.id && !x.vuelve); return `<span class="pers-chip ${cl}" title="${cl === 'fuera' ? esc('Salió ' + a.sale.slice(0, 5) + ' · ' + a.motivo) : ''}">${esc(p.nombre)}${cl === 'fuera' ? ' · salió ' + a.sale.slice(0, 5) : ''}</span>`; }).join('');
+    const chips = TJ.personas.map(p => { const cl = !pres.has(p.id) ? 'no' : fuera.has(p.id) ? 'fuera' : 'si'; const a = TJ.ausencias.find(x => x.persona_id === p.id && !x.vuelve); return `<span class="pers-chip ${cl}" title="${cl === 'fuera' ? esc('Ausente desde ' + a.sale.slice(0, 5) + ' · ' + a.motivo) : ''}">${esc(p.nombre)}${cl === 'fuera' ? ' · salió ' + a.sale.slice(0, 5) : ''}</span>`; }).join('');
     c.innerHTML = `<div class="tcab"><h3 style="margin:0">Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</h3>${ROL === 'jefa' ? '<span class="pequeno">¿Necesita un cambio? Diríjase donde un supervisor.</span>' : '<button class="btn claro chico" id="tasiscambiar">Cambiar asistencia</button>'}</div><div style="margin-top:8px">${chips}</div>`;
     if ($('tasiscambiar')) $('tasiscambiar').onclick = () => { TJ.editarAsis = true; pintarAsistencia(); };
     return;
@@ -3400,9 +3400,9 @@ async function pintarAusentismo() {
   else caja.innerHTML = `${(asis || []).length ? '' : '<div class="aviso">La jefa todavía no marca la asistencia de este día. Igual puedes registrar salidas.</div>'}
     <div class="tabla"><table><tr><th>Persona</th><th>Estado</th><th>Hora</th><th>Motivo</th><th></th></tr>${pers.map(p => {
       const ab = (aus || []).find(a => a.persona_id === p.id && !a.vuelve);
-      const estado = (asis || []).length && !pres.has(p.id) ? '<span class="pers-chip no">No vino</span>' : ab ? `<span class="pers-chip fuera">Salió ${ab.sale.slice(0, 5)} · ${esc(ab.motivo)}</span>` : '<span class="pers-chip si">En el módulo</span>';
-      return `<tr><td><b>${esc(p.nombre)}</b></td><td>${estado}</td>${ab ? `<td><input type="time" id="iav${ab.id}" value="${horaCorta()}" style="max-width:130px"></td><td></td><td><button class="btn bronce chico" data-vuelve="${ab.id}">Retornó</button></td>`
-        : `<td><input type="time" id="ias${p.id}" value="${horaCorta()}" style="max-width:130px"></td><td><select id="iam${p.id}">${MOTIVOS_AUSENCIA.map(m => `<option>${esc(m)}</option>`).join('')}</select></td><td><button class="btn claro chico" data-sale="${p.id}">${(asis || []).length && !pres.has(p.id) ? 'Anotar motivo' : 'Se fue'}</button></td>`}</tr>`;
+      const estado = (asis || []).length && !pres.has(p.id) ? '<span class="pers-chip no">No vino</span>' : ab ? `<span class="pers-chip fuera">Ausente desde ${ab.sale.slice(0, 5)} · ${esc(ab.motivo)}</span>` : '<span class="pers-chip si">Presente</span>';
+      return `<tr><td><b>${esc(p.nombre)}</b></td><td>${estado}</td>${ab ? `<td><input type="time" id="iav${ab.id}" value="${horaCorta()}" style="max-width:130px"></td><td></td><td><button class="btn bronce chico" data-vuelve="${ab.id}">Presente</button></td>`
+        : `<td><input type="time" id="ias${p.id}" value="${horaCorta()}" style="max-width:130px"></td><td><select id="iam${p.id}">${MOTIVOS_AUSENCIA.map(m => `<option>${esc(m)}</option>`).join('')}</select></td><td><button class="btn claro chico" data-sale="${p.id}">${(asis || []).length && !pres.has(p.id) ? 'Anotar motivo' : 'Ausente'}</button></td>`}</tr>`;
     }).join('')}</table></div>`;
   caja.querySelectorAll('[data-sale]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.sale, faltó = (asis || []).length && !pres.has(id);
@@ -3410,18 +3410,18 @@ async function pintarAusentismo() {
     if (!fila.sale) return aviso('Pon la hora de salida.', true);
     const { error } = await sb.from('ausencias').insert(fila);
     if (error) return aviso('No se guardó: ' + esc(error.message), true);
-    aviso('Salida anotada.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
+    aviso('Ausencia anotada.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
   });
   caja.querySelectorAll('[data-vuelve]').forEach(b => b.onclick = async () => {
     const id = +b.dataset.vuelve, h = $('iav' + id).value; if (!h) return;
     const { error } = await sb.from('ausencias').update({ vuelve: h, vuelve_por: YO.id, vuelve_en: new Date().toISOString() }).eq('id', id);
     if (error) return aviso('No se guardó: ' + (/check/.test(error.message) ? 'la hora de retorno tiene que ser después de la salida.' : esc(error.message)), true);
-    aviso('Retorno anotado.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
+    aviso('Regreso anotado.'); pintarAusentismo(); pintarHistorialAus().catch(() => { }); refrescarAvisos();
   });
-  $('iatabla').innerHTML = '<tr><th>Módulo</th><th>Persona</th><th>Salió</th><th>Volvió</th><th>Motivo</th><th class="n">Minutos</th><th></th></tr>' + ((todas || []).length ? todas.map(a => {
+  $('iatabla').innerHTML = '<tr><th>Módulo</th><th>Persona</th><th>Ausente desde</th><th>Regresó</th><th>Motivo</th><th class="n">Minutos</th><th></th></tr>' + ((todas || []).length ? todas.map(a => {
     const jf = aMin(jornadaDe(a.centro, a.fecha).fin), fin = a.vuelve ? aMin(a.vuelve) : (f === hoy() ? Math.min(ahoraMin(), jf) : jf);
-    return `<tr><td>${esc(nombreCentro(a.centro))}</td><td>${esc(nom.get(a.persona_id) || '')}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : '<span class="malo">no ha vuelto</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${a.nota === 'No vino' ? '' : fmt(Math.max(0, fin - aMin(a.sale)))}</td><td><button class="btn claro chico" data-borra="${a.id}">Quitar</button></td></tr>`;
-  }).join('') : '<tr><td colspan="7">Nadie ha salido este día.</td></tr>');
+    return `<tr><td>${esc(nombreCentro(a.centro))}</td><td>${esc(nom.get(a.persona_id) || '')}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : '<span class="malo">sigue ausente</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${a.nota === 'No vino' ? '' : fmt(Math.max(0, fin - aMin(a.sale)))}</td><td><button class="btn claro chico" data-borra="${a.id}">Quitar</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7">Nadie estuvo ausente este día.</td></tr>');
   $('iatabla').querySelectorAll('[data-borra]').forEach(b => b.onclick = async () => {
     if (!confirm('¿Quitar esta salida?')) return;
     const { error } = await sb.from('ausencias').delete().eq('id', +b.dataset.borra);
@@ -3523,13 +3523,13 @@ async function pintarHistorialAus() {
   $('ihres').innerHTML = `<div class="aush"><div class="kpi"><small>Salidas</small><b>${fmt(sal.length)}</b></div><div class="kpi"><small>Faltas de día completo</small><b>${fmt(faltas.length)}</b></div><div class="kpi"><small>Personas</small><b>${fmt(new Set(HISTAUS.map(a => a.persona_id)).size)}</b></div><div class="kpi"><small>Tiempo ausente</small><b>${durTexto(min)}</b></div></div>
     ${Object.keys(porMot).length ? `<p class="pequeno"><b>Por motivo:</b> ${Object.entries(porMot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `${esc(m)} ${durTexto(v)}`).join(' · ')}</p>` : ''}
     ${sinVolver ? `<div class="aviso">${sinVolver} ${sinVolver === 1 ? 'salida quedó' : 'salidas quedaron'} sin hora de retorno en días pasados. Se cuentan hasta la hora de salida del módulo.</div>` : ''}`;
-  $('ihlista').innerHTML = '<tr><th>Día</th><th>Módulo</th><th>Persona</th><th>Salió</th><th>Volvió</th><th>Motivo</th><th class="n">Minutos</th><th>Anotado</th></tr>' + (HISTAUS.length ? HISTAUS.map(a => `<tr><td>${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</td><td>${esc(nombreCentro(a.centro))}</td><td>${esc(a.persona)}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : a.fecha < hoy() ? '<span class="malo">sin retorno</span>' : '<span class="malo">no ha vuelto</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${fmt(a.minutos)}</td><td class="pequeno">${a.en ? horaDe(a.en) : ''}${a.vuelve_en ? ' · retorno ' + horaDe(a.vuelve_en) : ''}</td></tr>`).join('') : '<tr><td colspan="8">No hay ausencias en esas fechas.</td></tr>');
+  $('ihlista').innerHTML = '<tr><th>Día</th><th>Módulo</th><th>Persona</th><th>Ausente desde</th><th>Regresó</th><th>Motivo</th><th class="n">Minutos</th><th>Anotado</th></tr>' + (HISTAUS.length ? HISTAUS.map(a => `<tr><td>${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</td><td>${esc(nombreCentro(a.centro))}</td><td>${esc(a.persona)}</td><td>${a.nota === 'No vino' ? 'No vino' : a.sale.slice(0, 5)}</td><td>${a.vuelve ? a.vuelve.slice(0, 5) : a.nota === 'No vino' ? '' : a.fecha < hoy() ? '<span class="malo">sin retorno</span>' : '<span class="malo">sigue ausente</span>'}</td><td>${esc(a.motivo)}</td><td class="n">${fmt(a.minutos)}</td><td class="pequeno">${a.en ? horaDe(a.en) : ''}${a.vuelve_en ? ' · retorno ' + horaDe(a.vuelve_en) : ''}</td></tr>`).join('') : '<tr><td colspan="8">No hay ausencias en esas fechas.</td></tr>');
 }
 $('ihver').onclick = pintarHistorialAus;
 ['ihdesde', 'ihhasta', 'ihmod', 'ihmot'].forEach(id => $(id).onchange = pintarHistorialAus);
 $('ihcsv').onclick = () => {
   if (!HISTAUS.length) return msg('ihres', 'aviso', 'No hay datos para descargar.');
-  const cols = [['fecha', 'Día'], ['centro', 'Módulo'], ['persona', 'Persona'], ['sale', 'Salió'], ['vuelve', 'Volvió'], ['motivo', 'Motivo'], ['nota', 'Nota'], ['minutos', 'Minutos']];
+  const cols = [['fecha', 'Día'], ['centro', 'Módulo'], ['persona', 'Persona'], ['sale', 'Ausente desde'], ['vuelve', 'Regresó'], ['motivo', 'Motivo'], ['nota', 'Nota'], ['minutos', 'Minutos']];
   const csv = '\ufeff' + cols.map(c => c[1]).join(';') + '\n' + HISTAUS.map(r => cols.map(([c]) => { let v = r[c] ?? ''; if (c === 'sale' && r.nota === 'No vino') v = ''; return typeof v === 'number' ? String(v) : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `ausentismo_${$('ihdesde').value}_${$('ihhasta').value}.csv`; a.click();
 };
