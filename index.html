@@ -986,6 +986,7 @@ body.con-ventana{overflow:hidden}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn" id="iguardar">Guardar referencia</button>
         <button class="btn bronce" id="ipasar">Guardar y pasar SAM a la pestaña SAM</button>
+        <button class="btn claro" id="ipegref">Pegar operaciones</button>
         <select id="icopiar" style="width:auto;flex:1;min-width:160px"><option value="">Copiar operaciones de otra referencia…</option></select>
       </div>
       <div id="imsg"></div>
@@ -1005,10 +1006,11 @@ body.con-ventana{overflow:hidden}
         <div><label>Máquina</label><input id="inMaq" placeholder="Opcional"></div>
         <div style="align-self:end"><button class="btn claro" id="inAgregar">Agregar operación</button></div>
       </div>
-      <details style="margin-top:10px"><summary class="pequeno" style="cursor:pointer">Pegar varias desde Excel</summary>
-        <p class="pequeno">Copia de Excel las columnas Centro, Subproceso, Operación, Minutos, Máquina (en ese orden) y pégalas aquí. Si una operación ya existe en ese centro, se actualiza su tiempo.</p>
-        <textarea id="ipegar" rows="6" placeholder="CONFECCION	Cuello	Pegar cuello	0,45	Recta"></textarea>
-        <button class="btn claro" id="ipegarbtn" style="margin-top:6px">Cargar operaciones</button>
+      <details id="ipegdet" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#12295A">Pegar operaciones (del sistema de operaciones o de Excel)</summary>
+        <p class="pequeno">Copia con Ctrl+C la tabla de operaciones de la referencia (operación, subproceso, máquina, tiempo estándar, orden) y pégala aquí con Ctrl+V. Cada operación se pone en su centro según el subproceso; antes de cargar puedes cambiar el centro de cualquiera.</p>
+        <textarea id="ipegar" rows="6" placeholder="operacion&#9;subproceso&#9;maquina&#9;testandar&#9;orden"></textarea>
+        <button class="btn claro" id="ipegarbtn" style="margin-top:6px">Revisar</button>
+        <div id="iprev"></div>
       </details>
     </div>
   </section>
@@ -1663,8 +1665,8 @@ async function verSAM() {
     e.clientes.add(p.cliente); if (p.w) e.ws.push(p.w.replace('WH/MO/', '')); if (p.categoria_padre) e.lineas.add(p.categoria_padre); if (p.categoria) e.cats.add(p.categoria);
     if (!e.foto && p.foto_path) e.foto = p.foto_path; e.u += Number(p.cantidad) || 0; e.n++;
   }
-  const sl = $('slinea'); if (sl.options.length <= 1) { const ls = [...new Set(PEDIDOS.map(p => p.categoria_padre).filter(Boolean))].sort(); sl.innerHTML = '<option value="">Todas</option>' + ls.map(l => `<option>${esc(l)}</option>`).join(''); sl.value = lin; }
-  const sc = $('scat'); { const cs = [...new Set(PEDIDOS.filter(p => !lin || p.categoria_padre === lin).map(p => p.categoria).filter(Boolean))].sort(); if (!cs.includes(cat)) cat = ''; sc.innerHTML = '<option value="">Todas</option>' + cs.map(l => `<option>${esc(l)}</option>`).join(''); sc.value = cat; }
+  const sl = $('slinea'); if (sl.options.length <= 1) { const ls = [...new Set(PEDIDOS.filter(p => p.estilo).map(p => p.categoria_padre).filter(Boolean))].sort(); sl.innerHTML = '<option value="">Todas</option>' + ls.map(l => `<option>${esc(l)}</option>`).join(''); sl.value = lin; }
+  const sc = $('scat'); { const cs = [...new Set(PEDIDOS.filter(p => p.estilo && (!lin || p.categoria_padre === lin)).map(p => p.categoria).filter(Boolean))].sort(); if (!cs.includes(cat)) cat = ''; sc.innerHTML = '<option value="">Todas</option>' + cs.map(l => `<option>${esc(l)}</option>`).join(''); sc.value = cat; }
   const sg = $('smgrupo'); if (!sg.options.length) sg.innerHTML = grupos.map(g => `<option value="${esc(g)}">SAM de ${esc(nombreGrupo(g))}</option>`).join('');
   let lista = Object.values(estilos).filter(e => !t || [e.estilo, ...e.ws, ...e.clientes, ...e.lineas, ...e.cats].some(x => x && String(x).toLowerCase().includes(t)));
   if (lin) lista = lista.filter(e => e.lineas.has(lin));
@@ -2571,14 +2573,82 @@ $('inAgregar').onclick = async () => {
   $('inNom').value = ''; $('inMin').value = ''; $('inMaq').value = '';
   await verIngenieria(); aviso('Operación agregada');
 };
-$('ipegarbtn').onclick = async () => {
-  const filas = $('ipegar').value.split(/\r?\n/).map(l => l.split('\t').map(x => x.trim())).filter(f => f.length >= 3 && f[2]);
-  if (!filas.length) return aviso('No encontré filas. Copia las columnas desde Excel y pégalas.', true);
-  const datos = filas.filter(f => !/^centro$/i.test(f[0])).map((f, i) => ({ grupo: (f[0] || $('ibgrupo').value).toUpperCase(), subproceso: f[1] || null, nombre: f[2], minutos: num(f[3]), maquina: f[4] || null, orden: 1000 + i }));
-  const { error } = await sb.from('ing_operaciones').upsert(datos, { onConflict: 'grupo,nombre' });
-  if (error) return aviso('No se cargaron: ' + esc(error.message), true);
-  $('ipegar').value = ''; await verIngenieria(); aviso(`${datos.length} operaciones cargadas`);
+const normT = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const REGLAS_SUB = [[/corte|tendido/, 'CORTE'], [/pulid/, 'PULIDO'], [/bordad/, 'BORDADO'], [/serigraf|estampad/, 'SERIGRAFIA'], [/sublimad/, 'SUBLIMADO'], [/empaque|embal|etiquetad/, 'EMPAQUE'], [/revision|calidad|inspecc/, 'EMPAQUE'], [/ojal|boton|servicio/, 'SERVICIOS Y TERMINADOS'], [/ensambl|preparacion|confeccion|costura|termin/, 'CONFECCION']];
+function grupoDeSub(sub) {
+  const gs = gruposIng(), n = normT(sub);
+  if (n) { const o = ING.ops.find(x => normT(x.subproceso) === n && gs.includes(x.grupo)); if (o) return o.grupo; }
+  for (const [re, g] of REGLAS_SUB) if (re.test(n) && gs.includes(g)) return g;
+  return gs.includes('CONFECCION') ? 'CONFECCION' : $('ibgrupo').value;
+}
+let PEGADO = [];
+function leerPegado(txt) {
+  const filas = txt.split(/\r?\n/).map(l => { const c = l.split('\t').map(x => x.trim()); while (c.length && c[0] === '') c.shift(); while (c.length && c[c.length - 1] === '') c.pop(); return c; }).filter(c => c.length);
+  if (!filas.length) return [];
+  const gs = gruposIng().map(g => g.toUpperCase());
+  let col, desde = 0;
+  const cab = filas[0].map(normT);
+  if (cab.some(x => /^operacion/.test(x))) {
+    const ix = (re) => cab.findIndex(x => re.test(x));
+    col = { op: ix(/^operacion/), sub: ix(/subproceso/), maq: ix(/maquina/), min: ix(/estandar|minuto|tiempo|sam/), ord: ix(/orden/), cen: ix(/^centro/) }; desde = 1;
+  } else if (gs.includes(String(filas[0][0]).toUpperCase())) col = { cen: 0, sub: 1, op: 2, min: 3, maq: 4, ord: -1 };
+  else col = { op: 0, sub: 1, maq: 2, min: 3, ord: 4, cen: -1 };
+  const v = (f, i) => i >= 0 ? (f[i] || '') : '';
+  const unico = new Map();
+  filas.slice(desde).forEach((f, i) => {
+    const nombre = v(f, col.op); if (!nombre) return;
+    const sub = v(f, col.sub), cen = v(f, col.cen).toUpperCase();
+    const grupo = cen && gruposIng().includes(cen) ? cen : grupoDeSub(sub);
+    const k = grupo + '|' + normT(nombre);
+    if (unico.has(k)) { unico.get(k).veces++; return; }
+    unico.set(k, { nombre, sub, maq: v(f, col.maq), min: num(v(f, col.min)), orden: parseInt(v(f, col.ord)) || null, grupo, veces: 1, i });
+  });
+  return [...unico.values()];
+}
+function pintarPegado() {
+  const gs = gruposIng();
+  const cuenta = {}; for (const r of PEGADO) cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1;
+  $('iprev').innerHTML = `<p class="pequeno" style="margin-top:10px"><b>${PEGADO.length} operaciones:</b> ${Object.entries(cuenta).map(([g, n]) => `${esc(g)} ${n}`).join(' · ')}. Revisa el centro de cada una.</p>
+    <div class="tabla"><table class="htab" style="max-width:none"><tr><th>Operación</th><th>Subproceso</th><th>Máquina</th><th class="n">Min</th><th>Centro</th></tr>
+    ${PEGADO.map((r, i) => `<tr><td><b style="white-space:normal">${esc(r.nombre)}</b>${r.veces > 1 ? ` <span class="pequeno">×${r.veces}</span>` : ''}</td><td>${esc(r.sub)}</td><td>${esc(r.maq)}</td><td class="n">${r.min == null ? '<span class="ifalta">falta</span>' : fmt(r.min, 3)}</td>
+      <td><select data-pi="${i}" style="min-width:150px">${gs.map(g => `<option ${g === r.grupo ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
+    ${ING.sel ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="iprefck" style="width:auto" checked> Ponerlas también en la referencia ${esc(ING.sel)} con estos tiempos</label>` : '<p class="pequeno" style="margin-top:8px">Si abres una referencia antes de cargar, también se ponen en ella con estos tiempos.</p>'}
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ipegcargar">Cargar ${PEGADO.length} operaciones</button><button class="btn claro" id="ipegcancel">Cancelar</button></div>`;
+  $('iprev').querySelectorAll('[data-pi]').forEach(sel => sel.onchange = () => { PEGADO[sel.dataset.pi].grupo = sel.value; });
+  $('ipegcancel').onclick = () => { PEGADO = []; $('iprev').innerHTML = ''; };
+  $('ipegcargar').onclick = cargarPegado;
+}
+$('ipegarbtn').onclick = () => {
+  PEGADO = leerPegado($('ipegar').value);
+  if (!PEGADO.length) { $('iprev').innerHTML = ''; return aviso('No encontré operaciones. Copia la tabla con Ctrl+C y pégala con Ctrl+V.', true); }
+  pintarPegado();
 };
+$('ipegref').onclick = () => { $('ipegdet').open = true; $('ipegdet').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('ipegar').focus(), 300); };
+async function cargarPegado() {
+  const b = $('ipegcargar'); b.disabled = true;
+  const alRef = !!(ING.sel && $('iprefck') && $('iprefck').checked), ahora = new Date().toISOString();
+  const unico = new Map();
+  for (const r of PEGADO) { const k = r.grupo + '|' + normT(r.nombre); if (unico.has(k)) unico.get(k).veces += r.veces; else unico.set(k, { ...r }); }
+  const filas = [...unico.values()];
+  const datos = filas.map(r => {
+    const e = ING.ops.find(o => o.grupo === r.grupo && normT(o.nombre) === normT(r.nombre));
+    return { grupo: r.grupo, nombre: e ? e.nombre : r.nombre, subproceso: r.sub || e?.subproceso || null, maquina: r.maq || e?.maquina || null,
+      minutos: alRef && e && e.minutos != null ? e.minutos : (r.min ?? e?.minutos ?? null), orden: e ? e.orden : (r.orden ?? 1000 + r.i), actualizado: ahora };
+  });
+  const { data, error } = await sb.from('ing_operaciones').upsert(datos, { onConflict: 'grupo,nombre' }).select('id,grupo,nombre');
+  if (error) { b.disabled = false; return aviso('No se cargaron: ' + esc(error.message), true); }
+  let enRef = 0;
+  if (alRef) {
+    for (const d of data || []) {
+      const r = filas.find(x => x.grupo === d.grupo && normT(x.nombre) === normT(d.nombre)); if (!r) continue;
+      ING.lin.set(d.id, { veces: r.veces || 1, puntadas: null, minutos: r.min }); enRef++;
+    }
+    if (!(await guardarRef())) { b.disabled = false; return; }
+  }
+  PEGADO = []; $('ipegar').value = ''; $('iprev').innerHTML = '';
+  await verIngenieria();
+  aviso(alRef ? `${datos.length} operaciones cargadas; ${enRef} quedaron en la referencia ${esc(ING.sel)}` : `${datos.length} operaciones cargadas`);
+}
 
 async function abrirRef(ref) {
   ref = String(ref || '').trim().toUpperCase(); if (!ref) return aviso('Escribe la referencia', true);
