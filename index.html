@@ -2615,7 +2615,8 @@ const nomPed = (p) => p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '';
 async function verIngenieria() {
   await cargarIng(); statsIng();
   const sm = ING.ops.filter(sinMinIng).length;
-  $('iresumen').innerHTML = `<div><b>${fmt(ING.refs.length)}</b><small>referencias armadas</small></div><div><b>${fmt(ING.ops.length)}</b><small>operaciones en la base</small></div>` + (sm ? `<div class="av"><b>${fmt(sm)}</b><small>sin minutos</small></div>` : '');
+  $('iresumen').innerHTML = `<div title="Referencias que ya tienen su hoja de operaciones"><b>${fmt(ING.refs.length)}</b><small>referencias armadas</small></div><div title="Operaciones distintas guardadas, de todos los centros"><b>${fmt(ING.ops.length)}</b><small>operaciones en la base</small></div>` + (sm ? `<div class="av" id="isinmin" style="cursor:pointer" title="Operaciones de la base sin tiempo estándar. Toca para verlas."><b>${fmt(sm)}</b><small>sin minutos · ver</small></div>` : '');
+  if ($('isinmin')) $('isinmin').onclick = () => { ING.tab = null; ING.ver = 'falta'; ING.abierta = null; $('ibfiltro').value = ''; pintarBaseIng(); $('ibasecard').scrollIntoView({ behavior: 'smooth' }); };
   await urlsFotos(ING.refs.map(r => fotoEst(r.referencia)).filter(Boolean));
   pintarRefs();
   const gs = gruposIng(); if (ING.tab && !gs.includes(ING.tab)) ING.tab = null;
@@ -2702,17 +2703,17 @@ $('ibuscar').onkeydown = (e) => {
 function pintarBaseIng() {
   const gs = gruposIng(), q = normT($('ibfiltro').value), uso = ING.st?.uso || {};
   $('itabsc').innerHTML = gs.map(g => { const l = ING.ops.filter(o => o.grupo === g); return `<button data-g="${esc(g)}" class="${g === ING.tab && !q ? 'act' : ''}">${esc(nombreGrupo(g))}<i>${l.length}</i>${l.some(sinMinIng) ? '<span class="pto" title="Hay operaciones sin minutos"></span>' : ''}</button>`; }).join('');
-  $('itabsc').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { ING.tab = ING.tab === b.dataset.g && !$('ibfiltro').value ? null : b.dataset.g; $('ibgrupo').value = ING.tab || ''; $('ibfiltro').value = ''; ING.abierta = null; pintarBaseIng(); });
-  const abierto = !!(ING.tab || q);
+  $('itabsc').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { ING.tab = ING.tab === b.dataset.g && !$('ibfiltro').value ? null : b.dataset.g; if (!ING.tab) ING.ver = 'todas'; $('ibgrupo').value = ING.tab || ''; $('ibfiltro').value = ''; ING.abierta = null; pintarBaseIng(); });
+  const abierto = !!(ING.tab || q || ING.ver === 'falta' || ING.ver === 'inact'), todos = q || !ING.tab;
   $('ibver').style.display = abierto ? '' : 'none';
   $('ibver').querySelectorAll('[data-v]').forEach(b => b.classList.toggle('act', b.dataset.v === (ING.ver || 'todas')));
   $('ippmbox').style.display = !q && ING.ops.some(o => o.grupo === ING.tab && o.tipo === 'puntadas') ? '' : 'none';
   if (!abierto) { $('ibase').innerHTML = '<div class="pequeno" style="padding:6px 2px">Toca un centro para ver sus operaciones, o busca una operación arriba en todos los centros.</div>'; return; }
-  let l = q ? ING.ops.filter(o => normT([o.nombre, o.subproceso, o.maquina, nombreGrupo(o.grupo)].join(' ')).includes(q)) : ING.ops.filter(o => o.grupo === ING.tab);
+  let l = todos ? ING.ops.filter(o => !q || normT([o.nombre, o.subproceso, o.maquina, nombreGrupo(o.grupo)].join(' ')).includes(q)) : ING.ops.filter(o => o.grupo === ING.tab);
   if (ING.ver === 'falta') l = l.filter(sinMinIng); else if (ING.ver === 'inact') l = l.filter(o => !o.activo);
-  l = [...l].sort((a, b) => (q ? String(a.grupo).localeCompare(b.grupo) : 0) || (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
+  l = [...l].sort((a, b) => (todos ? ordGrupoIng(a.grupo) - ordGrupoIng(b.grupo) || String(a.grupo).localeCompare(b.grupo) : 0) || (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
   const grupos = new Map();
-  for (const o of l) { const k = (q ? nombreGrupo(o.grupo) + ' · ' : '') + (o.subproceso || 'Sin subproceso'); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); }
+  for (const o of l) { const k = (todos ? nombreGrupo(o.grupo) + ' · ' : '') + (o.subproceso || 'Sin subproceso'); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(o); }
   const fila = (o) => `<div class="iop ${o.activo ? '' : 'inact'} ${ING.abierta === o.id ? 'abierta' : ''}" data-op="${o.id}"><span class="on">${esc(o.nombre)}${o.activo ? '' : '<small>Inactiva</small>'}</span>${o.maquina ? `<span class="omq">${esc(o.maquina)}</span>` : ''}<span class="ouso">${uso[o.id] ? 'en ' + fmt(uso[o.id]) + ' ref.' : 'sin usar'}</span>${o.tipo === 'puntadas' ? '<span class="omin"><small>por puntadas</small></span>' : o.minutos == null ? '<span class="omin falta"><span>sin minutos</span></span>' : `<span class="omin">${fmt(o.minutos, 3)} <small>min</small></span>`}<span class="oed">✎</span></div>${ING.abierta === o.id ? formOpIng(o) : ''}`;
   $('ibase').innerHTML = grupos.size ? [...grupos].map(([k, ops]) => `<div class="isg">${esc(k)}<span>${ops.length}</span></div>` + ops.map(fila).join('')).join('')
     : `<div class="ivacio">${q ? 'Nada coincide con «' + esc($('ibfiltro').value) + '». Puedes crearla con + Nueva operación.' : ING.ver === 'falta' ? 'Todas las operaciones de este centro tienen minutos.' : ING.ver === 'inact' ? 'No hay operaciones inactivas aquí.' : 'Este centro todavía no tiene operaciones. Agrégalas con + Nueva operación.'}</div>`;
