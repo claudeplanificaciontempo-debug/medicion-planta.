@@ -470,6 +470,15 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .proc .pcab{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .proc .pcab .pinfo{flex:1;min-width:200px}
 .btn.grande{min-height:52px;font-size:17px;padding:12px 22px}
+.jcard .jtop{display:flex;gap:12px;align-items:center}.jcard .jtop .fotog{width:76px;height:76px}
+.jdatos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 8px}.jdatos>div{background:#F1F7FE;border-radius:10px;padding:8px 10px}.jdatos small{display:block;font-size:13px;color:#5C6B80}.jdatos b{font-size:24px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
+.jcard .botonera select{flex:1 1 200px;max-width:none !important}.jcard .botonera .btn{flex:1 1 160px}
+.jplan{display:flex;flex-direction:column;gap:8px}.jw{display:flex;gap:12px;align-items:center;border:1px solid #E3E7ED;border-radius:12px;padding:10px 12px;background:#fff}.jw .jwi{flex:1;min-width:0}.jw .btn{flex:0 0 auto}
+body.rol-jefa #s-tiempos{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);padding:4px 0}
+body.rol-jefa #s-tiempos>.tarjeta{border:0;box-shadow:none;margin:0;border-radius:0;background:transparent}
+body.rol-jefa #s-tiempos>.tarjeta+.tarjeta{border-top:1px solid #EEF1F5}
+body.rol-jefa #tasis{padding-top:4px;padding-bottom:4px}
+@media (max-width:600px){.jdatos{grid-template-columns:1fr 1fr}.jw{flex-wrap:wrap}.jw .btn{width:100%}.jcard .jtop .fotog{width:64px;height:64px}}
 input.pasacorte{border-color:#C0392B !important;background:#FDECEA;color:#8E1B12}
 body.rol-jefa .btn{min-height:56px;font-size:18px;padding:14px 26px}
 body.rol-jefa .btn.chico{min-height:48px;font-size:16px;padding:10px 20px}
@@ -2739,6 +2748,11 @@ function pintarAsistencia() {
     c.innerHTML = `<h3>¿Quién está hoy?</h3><div class="aviso">Este módulo todavía no tiene personas cargadas. ${['admin', 'supervisor', 'ingeniero'].includes(ROL) ? 'Cárgalas en Control de planta, en Personas por módulo.' : 'Las carga Planificación, un supervisor o un ingeniero, en Control de planta.'}</div>`;
     return;
   }
+  if (ROL === 'jefa' && tomada) {
+    const pres = presentesHoy(), fuera = fueraAhora();
+    c.innerHTML = `<p style="margin:0"><b>Hoy están ${pres.size - [...fuera].filter(x => pres.has(x)).length} de ${TJ.personas.length}</b> <span class="pequeno">· ¿Necesita un cambio? Diríjase donde un supervisor.</span></p>`;
+    return;
+  }
   if (ROL === 'jefa' && !tomada) {
     c.innerHTML = `<h3 style="margin:0">¿Quién está hoy?</h3><p class="pequeno" style="margin:6px 0 0">Todavía no marcan la asistencia de hoy. ¿Necesita un cambio? Diríjase donde un supervisor. Puede iniciar igual.</p>`;
     return;
@@ -2782,7 +2796,7 @@ function pintarAlerta() {
 async function pintarCorriendoLista() {
   const c = $('tcorre'), l = TJ.abiertos;
   if (TJ.relojReg) { clearInterval(TJ.relojReg); TJ.relojReg = null; }
-  if (!l.length) { c.style.display = 'none'; c.innerHTML = ''; return; }
+  if (!l.length || ROL === 'jefa') { c.style.display = 'none'; c.innerHTML = ''; return; }
   const { data: pz } = await sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', l.map(a => a.id));
   const pausasDe = (a) => (pz || []).filter(x => x.registro_id === a.id);
   c.style.display = '';
@@ -2866,11 +2880,11 @@ function pintarCorriendo() {
       <div class="corinfo">
         <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
           <b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b><br><span class="pequeno">${esc(p.cliente || '')}</span><br>
-          <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
+          ${ROL === 'jefa' ? '' : `<span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>`}
           Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con <b>${fmt(a.personas, 0)}</b> personas
         </div></div>
         <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div>${ROL === 'jefa' ? '' : '<div><small>Eficiencia con lo que llevan</small><b id="trefi">—</b></div>'}</div>
-        ${CR.pausas.length ? `<p class="pequeno">Pausas: ${CR.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
+        ${ROL === 'jefa' ? '' : CR.pausas.length ? `<p class="pequeno">Pausas: ${CR.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
       </div>
       <div class="cortallas">
         <h3 style="margin-top:0">Unidades por talla</h3>
@@ -3109,6 +3123,14 @@ async function pintarPlanModulo() {
     sb.from('registros').select('task_id,unidades').in('task_id', ids).in('centro', modulosActivos().map(x => x.nombre)).eq('anulado', false)
   ]);
   await urlsFotos(ids.map(i => (PEDIDOS.find(p => p.task_id === i) || {}).foto_path));
+  if (ROL === 'jefa') {
+    $('tplan').innerHTML = `<div class="jplan">${filas.map(x => {
+      const p = PEDIDOS.find(y => y.task_id === x.task_id) || {};
+      const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0), ped = Number(p.cantidad) || 0;
+      const corriendo = TJ.abiertos.some(y => y.task_id === x.task_id);
+      return `<div class="jw" data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}">${imgFoto(p.foto_path)}<div class="jwi"><b class="ew">${esc(p.w || x.task_id)}</b><div>estilo <b>${esc(p.estilo || '')}</b> · <span class="pequeno">${esc(p.cliente || '')}</span></div><div class="pequeno">Avanzadas <b>${fmt(hecho)}</b>${ped ? ` · faltan <b>${fmt(Math.max(0, ped - hecho))}</b> de ${fmt(ped)}` : ''}</div></div>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul" data-ini="${esc(x.task_id)}">▶ Iniciar</button>`}</div>`;
+    }).join('')}</div>`;
+  } else
   $('tplan').innerHTML = `<div class="tabla"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th class="n">Plan</th><th class="n">Hecho</th><th>Corte</th><th></th></tr>${filas.map(x => {
     const p = PEDIDOS.find(y => y.task_id === x.task_id) || {}, t = (pt || []).filter(y => y.task_id === x.task_id);
     const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
@@ -3121,7 +3143,7 @@ async function pintarPlanModulo() {
 }
 function filtrarPlan() {
   const t = ($('tbuscar').value || '').trim().toLowerCase();
-  const trs = [...$('tplan').querySelectorAll('tr[data-b]')]; let n = 0;
+  const trs = [...$('tplan').querySelectorAll('[data-b]')]; let n = 0;
   trs.forEach(tr => { const ok = !t || tr.dataset.b.includes(t); tr.style.display = ok ? '' : 'none'; if (ok) n++; });
   return { total: trs.length, n };
 }
@@ -3589,6 +3611,16 @@ async function pintarEnProceso() {
     return { ped, falta: Math.max(0, ped - hechas) };
   };
   const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
+  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn verde" data-unid>${viejo ? 'Cerrar el tiempo de ese día' : 'Registrar unidades'}</button></div>`;
+  const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
+  if (ROL === 'jefa') {
+    caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0 0 4px">En proceso</h3>${lista.map(a => {
+      const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
+      return `<div class="enproc jcard${viejo ? ' viejo' : ''}" data-r="${a.id}"><div class="jtop">${imgFoto(p.foto_path, 'fotog')}<div><b class="ew">${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div></div></div>
+        <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div></div>
+        ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Ciérrelo con las unidades de ese día y vuelva a iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
+    }).join('')}</div>`;
+  } else
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy();
     return `<div class="enproc${viejo ? ' viejo' : ''}" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
