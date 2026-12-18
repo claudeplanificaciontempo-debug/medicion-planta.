@@ -990,7 +990,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta" id="iarmar" style="display:none">
       <div class="icab"><div id="ifoto"></div><div style="flex:1;min-width:0">
         <h3 style="margin:0" id="ititulo"></h3>
-        <div class="fila" style="margin-top:6px"><div><label>Nombre</label><input id="inombre"></div><div><label>Categoría</label><input id="icategoria" placeholder="Ej.: CAMISETAS"></div></div>
+        <div class="fila" style="margin-top:6px"><div><label>Nombre</label><input id="inombre"></div><div><label>Categoría</label><select id="icategoria"></select></div></div>
       </div></div>
       <div class="itot" id="itotales"></div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><b style="color:#12295A">Hoja de operaciones</b><span class="pequeno" id="ihojacuenta"></span>
@@ -2788,7 +2788,11 @@ async function abrirRef(ref) {
   for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos), orden: l.orden });
   const r = ING.refs.find(x => x.referencia === ref), p = PEDIDOS.find(x => x.estilo === ref);
   $('inombre').value = r?.nombre || (p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '');
-  $('icategoria').value = r?.categoria || p?.categoria_padre || '';
+  { const cv = String(r?.categoria || p?.categoria_padre || '').toUpperCase();
+    const cs = [...new Set([...PEDIDOS.filter(x => x.estilo).map(x => x.categoria_padre), ...ING.refs.map(x => x.categoria)].filter(Boolean).map(x => String(x).toUpperCase()))].sort();
+    if (cv && !cs.includes(cv)) cs.push(cv);
+    $('icategoria').innerHTML = '<option value="">Elige la categoría…</option>' + cs.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    $('icategoria').value = cv; }
   // Si el pedido trae puntadas, propónlas en bordado
   const bord = ING.ops.find(o => o.tipo === 'puntadas' && o.activo);
   if (!r && p && Number(p.puntadas) > 0 && bord && !ING.lin.has(bord.id)) ING.lin.set(bord.id, { veces: 1, puntadas: Number(p.puntadas), minutos: null, orden: null });
