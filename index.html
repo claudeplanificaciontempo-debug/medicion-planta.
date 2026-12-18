@@ -1008,15 +1008,15 @@ body.con-ventana{overflow:hidden}
         <div style="align-self:end;flex:none"><button class="btn claro" id="iaAgregar">Agregar</button></div>
       </div>
       <div id="iaMsg"></div>
-      <details id="ipegdet" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#12295A">Pegar varias (del sistema de operaciones o de Excel)</summary>
+      <details id="ipegdet" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#12295A">Pegar operaciones copiadas (sistema de operaciones o Excel)</summary>
         <p class="pequeno">Copia con Ctrl+C la tabla de operaciones de la referencia (operación, subproceso, máquina, tiempo estándar, orden) y pégala aquí con Ctrl+V. Cada operación se pone en su centro según el subproceso; antes de cargar puedes cambiar el centro de cualquiera.</p>
         <textarea id="ipegar" rows="6" placeholder="operacion&#9;subproceso&#9;maquina&#9;testandar&#9;orden"></textarea>
         <button class="btn claro" id="ipegarbtn" style="margin-top:6px">Revisar</button>
         <div id="iprev"></div>
       </details>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn" id="ipasar">Guardar y pasar SAM a la pestaña SAM</button>
-        <button class="btn claro" id="iguardar">Guardar sin pasar a SAM</button>
+        <button class="btn" id="ipasar" title="Guarda la hoja y pone su SAM en la pestaña SAM para todas las W de esta referencia">Guardar y aplicar SAM</button>
+        <button class="btn claro" id="iguardar" title="Guarda la hoja como borrador; el SAM de la pestaña SAM no cambia">Solo guardar (borrador)</button>
       </div>
       <div id="imsg"></div>
     </div>
@@ -1053,7 +1053,7 @@ const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maxim
 const tono = (x) => x == null ? '' : x >= 0.85 ? 'bueno' : x >= 0.7 ? 'medio' : 'malo';
 const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 const msg = (id, clase, texto) => { $(id).innerHTML = `<div class="${clase}">${texto}</div>`; };
-function aviso(texto, error) { const t = document.createElement('div'); t.className = 'tst' + (error ? ' err' : ''); t.innerHTML = texto; $('toast').appendChild(t); setTimeout(() => t.remove(), error ? 7000 : 3500); }
+function aviso(texto, error) { const t = document.createElement('div'); t.className = 'tst' + (error ? ' err' : ''); t.innerHTML = texto; $('toast').appendChild(t); setTimeout(() => t.remove(), error ? 7000 : Math.min(9000, Math.max(3500, String(texto).length * 45))); }
 const horaCorta = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(11, 16);
 const sumarDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
@@ -2998,7 +2998,7 @@ async function guardarRef() {
   if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
   await cargarIng(); return true;
 }
-$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { msg('imsg', 'aviso', `Referencia ${esc(ING.sel)} guardada con ${ING.lin.size} operaciones. Todavía no está en la pestaña SAM: para que la usen sus W, aprieta «Guardar y pasar SAM a la pestaña SAM».`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
+$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { const refOk = ING.sel, nOk = ING.lin.size; cerrarVentana($('iarmar')); aviso(`Referencia ${esc(refOk)} guardada como borrador (${nOk} operaciones). Su SAM no cambió en la pestaña SAM.`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
 $('ipasar').onclick = async () => {
   $('ipasar').disabled = true;
   try {
@@ -3011,7 +3011,8 @@ $('ipasar').onclick = async () => {
     if (error) return msg('imsg', 'error', 'Se guardó la referencia, pero no el SAM: ' + esc(error.message));
     await cargarBase();
     const nW = new Set(PEDIDOS.filter(p => p.estilo === ING.sel && p.w).map(p => p.w)).size;
-    msg('imsg', 'ok', `SAM pasado: ${filas.map(f => esc(f.centro) + ' ' + fmt(f.sam, 3)).join(' · ')}. Lo usan ${fmt(nW)} W de esta referencia y las que lleguen.` + (omitidos.length ? ` <span class="ifalta">No pasé ${esc(omitidos.join(', '))} porque tienen operaciones sin tiempo.</span>` : ''));
+    const refOk = ING.sel; cerrarVentana($('iarmar'));
+    aviso(`✓ SAM de ${esc(refOk)} aplicado: ${filas.map(f => esc(nombreGrupo(f.centro)) + ' ' + fmt(f.sam, 3)).join(' · ')}. Lo usan ${fmt(nW)} W.` + (omitidos.length ? ` No apliqué ${esc(omitidos.map(nombreGrupo).join(', '))}: tienen operaciones sin tiempo.` : ''), omitidos.length > 0);
     await verIngenieria();
     if ($('s-sam')?.classList.contains('activo')) await verSAM();
   } finally { $('ipasar').disabled = false; }
