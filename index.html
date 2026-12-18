@@ -416,6 +416,9 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .ichips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ichips button{border:1px solid #C9D1DC;background:#fff;color:#12295A;border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.ichips button.sel{background:#12295A;color:#fff}
 .icab{display:flex;gap:12px;align-items:flex-start}.icab img{width:84px;height:84px;object-fit:cover;border-radius:10px}
 .igrupo{border:1px solid #E3E7ED;border-radius:10px;margin-top:10px;overflow:hidden}
+.ihoja{width:100%;border-collapse:collapse;font-size:14px}.ihoja th{text-align:left;font-size:12.5px;color:#5C6B80;padding:6px 8px;border-bottom:1px solid #E3E7ED;white-space:nowrap}.ihoja th.n,.ihoja td.n{text-align:right}.ihoja td{padding:4px 8px;border-bottom:1px solid #F0F2F6;vertical-align:middle}.ihoja td input{min-height:30px;padding:3px 6px;height:32px}.ihoja .ior{width:52px}.ihoja .imin{width:90px;text-align:right}.ihoja .ive{width:58px;text-align:right}.ihoja tr.ihg td{background:#F4F6FA;font-weight:800;color:#12295A;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em}.ihoja .icen{font-size:12px;font-weight:700;color:#3C3489;background:#EEEDFE;border-radius:6px;padding:2px 8px;white-space:nowrap}.ihoja .idel{border:0;background:none;color:#A32D2D;font-size:18px;cursor:pointer;padding:0 6px}
+.iadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px;border:1px dashed #C9D1DC;border-radius:10px;background:#FAFBFD}.iadd>div{flex:1;min-width:120px}.iadd .iaop{flex:2.4;min-width:240px;position:relative}
+.iasug{position:absolute;left:0;right:0;top:100%;z-index:30;background:#fff;border:1px solid #C9D1DC;border-radius:8px;margin-top:2px;max-height:260px;overflow:auto;display:none}.iasug button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:#fff;padding:7px 10px;cursor:pointer;font-size:14px}.iasug button:hover,.iasug button.act{background:#EEF2FA}.iasug small{color:#5C6B80;white-space:nowrap}.iasug .ianueva{color:#185FA5;font-weight:700;border-top:1px solid #E3E7ED}
 .igrupo>summary{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;background:#F4F6F9;cursor:pointer;font-weight:800;color:#12295A;list-style:none}
 .igrupo>summary::-webkit-details-marker{display:none}
 .igrupo table td input{min-height:32px;padding:4px 6px}
@@ -982,17 +985,32 @@ body.con-ventana{overflow:hidden}
         <div class="fila" style="margin-top:6px"><div><label>Nombre</label><input id="inombre"></div><div><label>Categoría</label><input id="icategoria" placeholder="Ej.: CAMISETAS"></div></div>
       </div></div>
       <div class="kpis" id="itotales" style="margin-top:12px"></div>
-      <div id="igrupos"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><b style="color:#12295A">Hoja de operaciones</b><span class="pequeno" id="ihojacuenta"></span>
+        <select id="icopiar" style="width:auto;margin-left:auto;min-width:220px"><option value="">Copiar de una parecida…</option></select></div>
+      <div class="tabla" style="max-height:none;margin-top:6px"><table id="ihoja" class="ihoja"></table></div>
+      <div class="iadd">
+        <div class="iaop"><label>Agregar operación</label><input id="iaNom" placeholder="Escribe para buscar en la base o crear una nueva" autocomplete="off"><div id="iaSug" class="iasug"></div></div>
+        <div><label>Subproceso</label><input id="iaSub" placeholder="Ej.: Ensamble"></div>
+        <div><label>Máquina</label><input id="iaMaq" placeholder="Ej.: Recta"></div>
+        <div style="max-width:110px"><label>Minutos</label><input id="iaMin" type="number" min="0" step="0.001"></div>
+        <div style="max-width:190px"><label>Centro</label><select id="iaCen"></select></div>
+        <div style="align-self:end;flex:none"><button class="btn claro" id="iaAgregar">Agregar</button></div>
+      </div>
+      <div id="iaMsg"></div>
+      <details id="ipegdet" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#12295A">Pegar varias (del sistema de operaciones o de Excel)</summary>
+        <p class="pequeno">Copia con Ctrl+C la tabla de operaciones de la referencia (operación, subproceso, máquina, tiempo estándar, orden) y pégala aquí con Ctrl+V. Cada operación se pone en su centro según el subproceso; antes de cargar puedes cambiar el centro de cualquiera.</p>
+        <textarea id="ipegar" rows="6" placeholder="operacion&#9;subproceso&#9;maquina&#9;testandar&#9;orden"></textarea>
+        <button class="btn claro" id="ipegarbtn" style="margin-top:6px">Revisar</button>
+        <div id="iprev"></div>
+      </details>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn" id="iguardar">Guardar referencia</button>
         <button class="btn bronce" id="ipasar">Guardar y pasar SAM a la pestaña SAM</button>
-        <button class="btn claro" id="ipegref">Pegar operaciones</button>
-        <select id="icopiar" style="width:auto;flex:1;min-width:160px"><option value="">Copiar operaciones de otra referencia…</option></select>
       </div>
       <div id="imsg"></div>
     </div>
-    <div class="tarjeta">
-      <h3>Base de operaciones</h3>
+    <details class="tarjeta" id="ibasedet">
+      <summary style="cursor:pointer;list-style:none"><h3 style="display:inline">Base de operaciones</h3> <span class="pequeno">· corregir nombres, tiempos de base o unir operaciones repetidas</span></summary>
       <div class="fila">
         <div><label>Centro (grupo de SAM)</label><select id="ibgrupo"></select></div>
         <div><label>Puntadas por minuto (bordado)</label><input id="ippm" type="number" min="1"></div>
@@ -1006,13 +1024,13 @@ body.con-ventana{overflow:hidden}
         <div><label>Máquina</label><input id="inMaq" placeholder="Opcional"></div>
         <div style="align-self:end"><button class="btn claro" id="inAgregar">Agregar operación</button></div>
       </div>
-      <details id="ipegdet" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;color:#12295A">Pegar operaciones (del sistema de operaciones o de Excel)</summary>
-        <p class="pequeno">Copia con Ctrl+C la tabla de operaciones de la referencia (operación, subproceso, máquina, tiempo estándar, orden) y pégala aquí con Ctrl+V. Cada operación se pone en su centro según el subproceso; antes de cargar puedes cambiar el centro de cualquiera.</p>
-        <textarea id="ipegar" rows="6" placeholder="operacion&#9;subproceso&#9;maquina&#9;testandar&#9;orden"></textarea>
-        <button class="btn claro" id="ipegarbtn" style="margin-top:6px">Revisar</button>
-        <div id="iprev"></div>
-      </details>
-    </div>
+      <div class="fila" style="margin-top:14px;border-top:1px solid #E3E7ED;padding-top:12px">
+        <div><label>Unir esta operación repetida…</label><select id="iuA"></select></div>
+        <div><label>…con esta, que es la que se queda</label><select id="iuB"></select></div>
+        <div style="align-self:end;flex:none"><button class="btn claro" id="iunir">Unir</button></div>
+      </div>
+      <p class="pequeno">Al unir, las referencias que usaban la repetida pasan a usar la que se queda, con sus mismos tiempos, y la repetida se borra.</p>
+    </details>
   </section>
 </main>
 
@@ -2538,7 +2556,7 @@ async function verIngenieria() {
   const gs = gruposIng(), gsel = $('ibgrupo').value || gs[0];
   $('ibgrupo').innerHTML = gs.map(g => `<option ${g === gsel ? 'selected' : ''}>${esc(g)}</option>`).join('');
   $('ippm').value = ING.ppm;
-  pintarBaseIng();
+  pintarBaseIng(); pintarUnir();
   if (ING.sel) pintarRef();
 }
 function pintarBaseIng() {
@@ -2557,7 +2575,7 @@ function pintarBaseIng() {
     const o = ING.ops.find(x => x.id == el.dataset.op); if (o) o[c] = v === '' ? null : v; aviso('Guardado'); if (ING.sel) pintarRef();
   });
 }
-$('ibgrupo').onchange = pintarBaseIng;
+$('ibgrupo').onchange = () => { pintarBaseIng(); pintarUnir(); };
 $('ippm').onchange = async () => {
   const v = num($('ippm').value); if (!v || v <= 0) return aviso('Pon un número mayor a 0', true);
   const { error } = await sb.from('ing_config').upsert({ clave: 'puntadas_por_minuto', valor: v });
@@ -2623,7 +2641,6 @@ $('ipegarbtn').onclick = () => {
   if (!PEGADO.length) { $('iprev').innerHTML = ''; return aviso('No encontré operaciones. Copia la tabla con Ctrl+C y pégala con Ctrl+V.', true); }
   pintarPegado();
 };
-$('ipegref').onclick = () => { $('ipegdet').open = true; $('ipegdet').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('ipegar').focus(), 300); };
 async function cargarPegado() {
   const b = $('ipegcargar'); b.disabled = true;
   const alRef = !!(ING.sel && $('iprefck') && $('iprefck').checked), ahora = new Date().toISOString();
@@ -2641,7 +2658,7 @@ async function cargarPegado() {
   if (alRef) {
     for (const d of data || []) {
       const r = filas.find(x => x.grupo === d.grupo && normT(x.nombre) === normT(d.nombre)); if (!r) continue;
-      ING.lin.set(d.id, { veces: r.veces || 1, puntadas: null, minutos: r.min }); enRef++;
+      ING.lin.set(d.id, { veces: r.veces || 1, puntadas: null, minutos: r.min, orden: r.orden ?? (900 + r.i) }); enRef++;
     }
     if (!(await guardarRef())) { b.disabled = false; return; }
   }
@@ -2655,14 +2672,16 @@ async function abrirRef(ref) {
   ING.sel = ref; ING.lin = new Map();
   const { data, error } = await sb.from('ing_ref_ops').select('*').eq('referencia', ref);
   if (error) return aviso('No se pudo abrir: ' + esc(error.message), true);
-  for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos) });
+  for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos), orden: l.orden });
   const r = ING.refs.find(x => x.referencia === ref), p = PEDIDOS.find(x => x.estilo === ref);
   $('inombre').value = r?.nombre || (p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '');
   $('icategoria').value = r?.categoria || p?.categoria_padre || '';
   // Si el pedido trae puntadas, propónlas en bordado
   const bord = ING.ops.find(o => o.tipo === 'puntadas' && o.activo);
-  if (!r && p && Number(p.puntadas) > 0 && bord && !ING.lin.has(bord.id)) ING.lin.set(bord.id, { veces: 1, puntadas: Number(p.puntadas), minutos: null });
-  $('icopiar').innerHTML = '<option value="">Copiar operaciones de otra referencia…</option>' + ING.refs.filter(x => x.referencia !== ref).map(x => `<option>${esc(x.referencia)}</option>`).join('');
+  if (!r && p && Number(p.puntadas) > 0 && bord && !ING.lin.has(bord.id)) ING.lin.set(bord.id, { veces: 1, puntadas: Number(p.puntadas), minutos: null, orden: null });
+  { const cat = normT($('icategoria').value), otras = ING.refs.filter(x => x.referencia !== ref).sort((a, b) => (normT(b.categoria) === cat) - (normT(a.categoria) === cat) || String(a.referencia).localeCompare(b.referencia));
+    $('icopiar').innerHTML = '<option value="">Copiar de una parecida…</option>' + otras.map(x => `<option value="${esc(x.referencia)}">${esc(x.referencia)}${x.nombre ? ' · ' + esc(x.nombre) : ''}${x.categoria ? ' (' + esc(x.categoria) + ')' : ''}</option>`).join(''); }
+  limpiarAdd();
   $('iarmar').style.display = '';
   if (p?.foto_path) await urlsFotos([p.foto_path]);
   $('ifoto').innerHTML = p?.foto_path ? imgFoto(p.foto_path, 'fotog') : '';
@@ -2679,39 +2698,131 @@ function totalesRef() {
   for (const [id, l] of ING.lin) { const o = ING.ops.find(x => x.id === id); if (!o) continue; const m = minLinea(o, l); if (m == null) falta[o.grupo] = (falta[o.grupo] || 0) + 1; else t[o.grupo] = (t[o.grupo] || 0) + m; }
   return { t, falta };
 }
+function filasHoja() {
+  return [...ING.lin].map(([id, l]) => ({ o: ING.ops.find(x => x.id === id), l })).filter(x => x.o)
+    .sort((a, b) => (a.l.orden ?? 9999) - (b.l.orden ?? 9999) || (a.o.orden ?? 0) - (b.o.orden ?? 0) || a.o.nombre.localeCompare(b.o.nombre));
+}
 function pintarRef() {
-  const abiertos = new Set([...$('igrupos').querySelectorAll('details[open]')].map(d => d.dataset.g));
   const { t, falta } = totalesRef();
-  $('igrupos').innerHTML = gruposIng().map(g => {
-    const ops = ING.ops.filter(o => o.grupo === g && (o.activo || ING.lin.has(o.id)));
-    const n = ops.filter(o => ING.lin.has(o.id)).length;
-    const abierto = abiertos.size ? abiertos.has(g) : n > 0;
-    return `<details class="igrupo" data-g="${esc(g)}" ${abierto ? 'open' : ''}><summary><span>${esc(g)} <span class="pequeno">${n ? n + ' operaciones' : 'sin operaciones'}</span></span><span>${t[g] ? fmt(t[g], 3) + ' min' : '—'}${falta[g] ? ` <span class="ifalta">· ${falta[g]} sin tiempo</span>` : ''}</span></summary>
-      <div class="tabla" style="border:0;border-radius:0;max-height:none"><table><tr><th></th><th>Operación</th><th class="n">Veces</th><th class="n">${ops.some(o => o.tipo === 'puntadas') ? 'Puntadas / ' : ''}Minutos</th><th class="n">Total</th></tr>
-      ${ops.length ? ops.map(o => { const l = ING.lin.get(o.id), on = !!l, m = on ? minLinea(o, l) : null;
-        const base = o.tipo === 'puntadas' ? `<input data-l="${o.id}" data-c="puntadas" type="number" min="0" style="max-width:110px" placeholder="puntadas" value="${l?.puntadas ?? ''}" ${on ? '' : 'disabled'}>` : `<input data-l="${o.id}" data-c="minutos" type="number" min="0" step="0.001" style="max-width:100px" placeholder="${o.minutos == null ? 'falta' : fmt(o.minutos, 3)}" value="${l?.minutos ?? ''}" ${on ? '' : 'disabled'} title="Vacío = usa el tiempo de la base">`;
-        return `<tr class="${on ? '' : 'off'}"><td><input type="checkbox" data-sel="${o.id}" style="width:auto" ${on ? 'checked' : ''}></td><td>${esc(o.nombre)}${o.subproceso ? `<br><span class="pequeno">${esc(o.subproceso)}</span>` : ''}</td>
-          <td class="n"><input data-l="${o.id}" data-c="veces" type="number" min="0.1" step="0.5" style="max-width:64px" value="${l?.veces ?? 1}" ${on ? '' : 'disabled'}></td><td class="n">${base}</td><td class="n">${on ? (m == null ? '<span class="ifalta">falta</span>' : fmt(m, 3)) : ''}</td></tr>`; }).join('') : '<tr><td colspan="5"><span class="pequeno">Este centro no tiene operaciones en la base todavía.</span></td></tr>'}
-      </table></div></details>`;
-  }).join('');
+  const filas = filasHoja();
+  filas.forEach((f, i) => { f.l.orden = i + 1; });
+  $('ihojacuenta').textContent = filas.length ? `${filas.length} operaciones` : '';
+  $('ihoja').innerHTML = '<tr><th>#</th><th>Operación</th><th>Máquina</th><th class="n">Veces</th><th class="n">Minutos</th><th class="n">Total</th><th>Centro</th><th></th></tr>' +
+    (filas.length ? filas.map(({ o, l }) => { const m = minLinea(o, l);
+      const ent = o.tipo === 'puntadas' ? `<input class="imin" data-l="${o.id}" data-c="puntadas" type="number" min="0" placeholder="puntadas" value="${l.puntadas ?? ''}" title="Puntadas del bordado">` : `<input class="imin" data-l="${o.id}" data-c="minutos" type="number" min="0" step="0.001" placeholder="${o.minutos == null ? 'falta' : fmt(o.minutos, 3)}" value="${l.minutos ?? ''}" title="Vacío = usa el tiempo de la base">`;
+      return `<tr><td><input class="ior" data-l="${o.id}" data-c="orden" type="number" min="1" value="${l.orden}"></td><td><b>${esc(o.nombre)}</b>${o.subproceso ? `<br><span class="pequeno">${esc(o.subproceso)}</span>` : ''}</td><td>${esc(o.maquina || '')}</td>
+        <td class="n"><input class="ive" data-l="${o.id}" data-c="veces" type="number" min="0.1" step="0.5" value="${l.veces ?? 1}"></td><td class="n">${ent}</td><td class="n">${m == null ? '<span class="ifalta">falta</span>' : fmt(m, 3)}</td>
+        <td><span class="icen">${esc(nombreGrupo(o.grupo))}</span></td><td><button class="idel" data-del="${o.id}" title="Quitar de la referencia" aria-label="Quitar">×</button></td></tr>`; }).join('')
+      : '<tr><td colspan="8"><span class="pequeno">Todavía no tiene operaciones. Agrégalas abajo, pega la tabla del sistema de operaciones o copia de una parecida.</span></td></tr>');
   const total = Object.values(t).reduce((a, b) => a + b, 0), nf = Object.values(falta).reduce((a, b) => a + b, 0);
   $('itotales').innerHTML = `<div class="kpi"><small>SAM total de la prenda</small><b>${fmt(total, 3)}</b><small>minutos, suma de todos los centros${nf ? ` · <span class="ifalta">${nf} ${nf === 1 ? "operación" : "operaciones"} sin tiempo</span>` : ''}</small></div>` +
-    Object.entries(t).sort((a, b) => gruposIng().indexOf(a[0]) - gruposIng().indexOf(b[0])).map(([g, m]) => `<div class="kpi"><small>${esc(g)}</small><b>${fmt(m, 3)}</b><small>${SAM[ING.sel + '|' + g] != null ? 'en SAM hoy: ' + fmt(SAM[ING.sel + '|' + g], 3) : 'todavía no está en SAM'}</small></div>`).join('');
-  $('igrupos').querySelectorAll('[data-sel]').forEach(el => el.onchange = () => {
-    const id = Number(el.dataset.sel), o = ING.ops.find(x => x.id === id);
-    if (el.checked) ING.lin.set(id, { veces: 1, puntadas: null, minutos: null }); else ING.lin.delete(id);
-    pintarRef(); if (el.checked && o?.tipo === 'puntadas') { const i = $('igrupos').querySelector(`[data-l="${id}"][data-c="puntadas"]`); i && i.focus(); }
-  });
-  $('igrupos').querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
-    const l = ING.lin.get(Number(el.dataset.l)); if (!l) return; const v = num(el.value);
-    l[el.dataset.c] = el.dataset.c === 'veces' ? (v && v > 0 ? v : 1) : v; pintarRef();
+    Object.entries(t).sort((a, b) => gruposIng().indexOf(a[0]) - gruposIng().indexOf(b[0])).map(([g, m]) => `<div class="kpi"><small>${esc(nombreGrupo(g))}</small><b>${fmt(m, 3)}</b><small>${SAM[ING.sel + '|' + g] != null ? 'en SAM hoy: ' + fmt(SAM[ING.sel + '|' + g], 3) : 'todavía no está en SAM'}</small></div>`).join('');
+  $('ihoja').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { ING.lin.delete(Number(b.dataset.del)); pintarRef(); });
+  $('ihoja').querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
+    const l = ING.lin.get(Number(el.dataset.l)); if (!l) return; const v = num(el.value), c = el.dataset.c;
+    if (c === 'veces') l.veces = v && v > 0 ? v : 1;
+    else if (c === 'orden') l.orden = v ? v - 0.5 : l.orden;
+    else l[c] = v;
+    pintarRef();
   });
 }
+// ---- Agregar operación a la hoja (busca en la base para no duplicar)
+const ADD = { id: null, nueva: false, act: -1 };
+function levD(a, b) { if (Math.abs(a.length - b.length) > 3) return 9; const d = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { let prev = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } } return d[b.length]; }
+const sinS = (x) => normT(x).replace(/\s+/g, ' ').split(' ').map(w => w.length > 3 ? w.replace(/(es|s)$/, '') : w).join(' ');
+function parecidas(txt) {
+  const n = sinS(txt); if (n.length < 2) return [];
+  return ING.ops.map(o => { const k = sinS(o.nombre); let sc = 9; if (k === n) sc = 0; else if (k.startsWith(n) || n.startsWith(k)) sc = 1; else if (k.includes(n) || n.includes(k)) sc = 2; else if (n.length > 4 && levD(k, n) <= 2) sc = 3; return { o, sc }; })
+    .filter(x => x.sc < 9).sort((a, b) => a.sc - b.sc || a.o.nombre.length - b.o.nombre.length).slice(0, 8);
+}
+function limpiarAdd() {
+  ADD.id = null; ADD.nueva = false; ADD.act = -1; ADD.cenMano = false;
+  ['iaNom', 'iaSub', 'iaMaq', 'iaMin'].forEach(k => { $(k).value = ''; $(k).disabled = false; });
+  $('iaCen').disabled = false; $('iaCen').innerHTML = gruposIng().map(g => `<option value="${esc(g)}">${esc(nombreGrupo(g))}</option>`).join('');
+  $('iaCen').value = gruposIng().includes('CONFECCION') ? 'CONFECCION' : gruposIng()[0];
+  $('iaMin').placeholder = ''; $('iaSug').style.display = 'none'; $('iaMsg').innerHTML = '';
+}
+function elegirAdd(o) {
+  ADD.id = o.id; ADD.nueva = false;
+  $('iaNom').value = o.nombre; $('iaSub').value = o.subproceso || ''; $('iaMaq').value = o.maquina || '';
+  $('iaSub').disabled = true; $('iaMaq').disabled = true; $('iaCen').value = o.grupo; $('iaCen').disabled = true;
+  $('iaMin').placeholder = o.minutos == null ? 'falta' : fmt(o.minutos, 3); $('iaMin').value = '';
+  $('iaSug').style.display = 'none';
+  $('iaMsg').innerHTML = ING.lin.has(o.id) ? '<div class="pequeno ifalta">Esta operación ya está en la hoja.</div>' : '<div class="pequeno">Se usa la de la base. Si en esta referencia tarda distinto, pon los minutos.</div>';
+  $('iaMin').focus();
+}
+function sugerir() {
+  const txt = $('iaNom').value; ADD.id = null; ADD.nueva = false; ADD.act = -1;
+  $('iaSub').disabled = false; $('iaMaq').disabled = false; $('iaCen').disabled = false; $('iaMin').placeholder = ''; $('iaMsg').innerHTML = '';
+  const l = parecidas(txt);
+  if (!txt.trim()) { $('iaSug').style.display = 'none'; return; }
+  $('iaSug').innerHTML = l.map((x, i) => `<button type="button" data-i="${i}"><span>${esc(x.o.nombre)}${ING.lin.has(x.o.id) ? ' <small>(ya en la hoja)</small>' : ''}</span><small>${esc(nombreGrupo(x.o.grupo))} · ${x.o.minutos == null ? 'sin tiempo' : fmt(x.o.minutos, 3) + ' min'}</small></button>`).join('') +
+    (l.some(x => x.sc === 0) ? '' : `<button type="button" class="ianueva" data-nueva="1"><span>+ Crear nueva: "${esc(txt.trim())}"</span></button>`);
+  $('iaSug').style.display = '';
+  $('iaSug').querySelectorAll('[data-i]').forEach(b => b.onmousedown = (e) => { e.preventDefault(); elegirAdd(l[b.dataset.i].o); });
+  const bn = $('iaSug').querySelector('[data-nueva]'); if (bn) bn.onmousedown = (e) => { e.preventDefault(); ADD.nueva = true; $('iaSug').style.display = 'none'; $('iaSub').focus(); };
+}
+$('iaNom').oninput = sugerir;
+$('iaNom').onfocus = () => { if ($('iaNom').value.trim() && !ADD.id) sugerir(); };
+$('iaNom').onblur = () => setTimeout(() => { $('iaSug').style.display = 'none'; }, 150);
+$('iaNom').onkeydown = (e) => {
+  const bs = [...$('iaSug').querySelectorAll('button')]; if ($('iaSug').style.display === 'none' || !bs.length) { if (e.key === 'Enter') agregarAHoja(); return; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); ADD.act = (ADD.act + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('act', i === ADD.act)); }
+  else if (e.key === 'Enter') { e.preventDefault(); const b = bs[ADD.act >= 0 ? ADD.act : 0]; b.dispatchEvent(new MouseEvent('mousedown')); }
+  else if (e.key === 'Escape') $('iaSug').style.display = 'none';
+};
+$('iaSub').oninput = () => { if (!ADD.cenMano && !ADD.id) $('iaCen').value = grupoDeSub($('iaSub').value); };
+$('iaCen').onchange = () => { ADD.cenMano = true; };
+$('iaMin').onkeydown = (e) => { if (e.key === 'Enter') agregarAHoja(); };
+$('iaAgregar').onclick = () => agregarAHoja();
+async function agregarAHoja() {
+  if (!ING.sel) return;
+  const nombre = $('iaNom').value.trim(), min = num($('iaMin').value);
+  if (!nombre) return msg('iaMsg', 'error', 'Escribe la operación.');
+  const sig = Math.max(0, ...[...ING.lin.values()].map(l => l.orden || 0)) + 1;
+  if (!ADD.id) { const ex = ING.ops.find(o => sinS(o.nombre) === sinS(nombre)); if (ex) { elegirAdd(ex); if (ING.lin.has(ex.id)) return; } }
+  if (ADD.id) {
+    if (ING.lin.has(ADD.id)) return msg('iaMsg', 'error', 'Esa operación ya está en la hoja. Si se hace dos veces, sube "Veces" en su fila.');
+    const o = ING.ops.find(x => x.id === ADD.id);
+    ING.lin.set(ADD.id, { veces: 1, puntadas: null, minutos: o && o.minutos != null && min === o.minutos ? null : min, orden: sig });
+    limpiarAdd(); pintarRef(); $('iaNom').focus(); return;
+  }
+  const par = parecidas(nombre).filter(x => x.sc <= 3);
+  if (par.length && !ADD.nueva) { sugerir(); return msg('iaMsg', 'error', 'Hay operaciones parecidas en la base. Elige una de la lista o toca "+ Crear nueva".'); }
+  const g = $('iaCen').value, ordenBase = Math.max(0, ...ING.ops.filter(o => o.grupo === g).map(o => o.orden || 0)) + 1;
+  const { data, error } = await sb.from('ing_operaciones').insert({ grupo: g, subproceso: $('iaSub').value.trim() || null, nombre, minutos: min, maquina: $('iaMaq').value.trim() || null, orden: ordenBase }).select().single();
+  if (error) return msg('iaMsg', 'error', /duplicate|unique/i.test(error.message) ? 'Esa operación ya existe en ' + esc(nombreGrupo(g)) + '.' : 'No se creó: ' + esc(error.message));
+  ING.ops.push(data); ING.lin.set(data.id, { veces: 1, puntadas: null, minutos: null, orden: sig });
+  limpiarAdd(); pintarRef(); aviso('Operación nueva creada en la base y agregada'); $('iaNom').focus();
+}
+// ---- Unir operaciones repetidas
+function pintarUnir() {
+  const g = $('ibgrupo').value, l = ING.ops.filter(o => o.grupo === g).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  const op = '<option value="">Elige…</option>' + l.map(o => `<option value="${o.id}">${esc(o.nombre)}${o.minutos != null ? ' · ' + fmt(o.minutos, 3) : ''}</option>`).join('');
+  $('iuA').innerHTML = op; $('iuB').innerHTML = op;
+}
+$('iunir').onclick = async () => {
+  const a = Number($('iuA').value), b = Number($('iuB').value);
+  if (!a || !b) return aviso('Elige las dos operaciones', true); if (a === b) return aviso('Elige dos operaciones distintas', true);
+  const oa = ING.ops.find(o => o.id === a), ob = ING.ops.find(o => o.id === b);
+  if (!confirm(`¿Unir "${oa.nombre}" con "${ob.nombre}"? Las referencias que usan "${oa.nombre}" pasan a "${ob.nombre}" y "${oa.nombre}" se borra de la base.`)) return;
+  const { data, error } = await sb.from('ing_ref_ops').select('id,referencia,operacion_id').in('operacion_id', [a, b]);
+  if (error) return aviso('No se pudo unir: ' + esc(error.message), true);
+  const conB = new Set(data.filter(x => x.operacion_id === b).map(x => x.referencia));
+  const borrar = data.filter(x => x.operacion_id === a && conB.has(x.referencia)).map(x => x.id), mover = data.filter(x => x.operacion_id === a && !conB.has(x.referencia)).map(x => x.id);
+  let r;
+  if (borrar.length) { r = await sb.from('ing_ref_ops').delete().in('id', borrar); if (r.error) return aviso('No se pudo unir: ' + esc(r.error.message), true); }
+  if (mover.length) { r = await sb.from('ing_ref_ops').update({ operacion_id: b }).in('id', mover); if (r.error) return aviso('No se pudo unir: ' + esc(r.error.message), true); }
+  r = await sb.from('ing_operaciones').delete().eq('id', a); if (r.error) return aviso('Se pasaron las referencias, pero no se borró la repetida: ' + esc(r.error.message), true);
+  if (ING.lin.has(a)) { const la = ING.lin.get(a); ING.lin.delete(a); if (!ING.lin.has(b)) ING.lin.set(b, la); }
+  await verIngenieria(); aviso(`Unidas. ${mover.length + borrar.length} referencias actualizadas.`);
+};
 $('icopiar').onchange = async () => {
   const de = $('icopiar').value; if (!de) return;
   const { data } = await sb.from('ing_ref_ops').select('*').eq('referencia', de);
-  for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos) });
-  $('icopiar').value = ''; pintarRef(); aviso(`Copiadas ${fmt((data || []).length)} operaciones de ${esc(de)}. Revisa y guarda.`);
+  let n = 0;
+  for (const l of data || []) { if (ING.lin.has(l.operacion_id)) continue; ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos), orden: l.orden }); n++; }
+  $('icopiar').value = ''; pintarRef(); aviso(`Copiadas ${fmt(n)} operaciones de ${esc(de)}. Cambia los tiempos, quita o agrega, y guarda.`);
 };
 async function guardarRef() {
   const ref = ING.sel; if (!ref) return false;
@@ -2719,7 +2830,7 @@ async function guardarRef() {
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
   r = await sb.from('ing_ref_ops').delete().eq('referencia', ref);
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
-  const filas = [...ING.lin].map(([id, l]) => ({ referencia: ref, operacion_id: id, veces: l.veces || 1, puntadas: l.puntadas, minutos: l.minutos }));
+  const filas = filasHoja().map(({ o, l }, i) => ({ referencia: ref, operacion_id: o.id, veces: l.veces || 1, puntadas: l.puntadas, minutos: l.minutos, orden: i + 1 }));
   if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
   await cargarIng(); return true;
 }
