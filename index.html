@@ -2010,12 +2010,13 @@ async function verReportes() {
   const desde = $('edesde').value, hasta = $('ehasta').value, cen = ec.value, escala = $('eescala').value, h = hoy();
   $('ekpis').innerHTML = '<div class="kpi"><small>Cargando…</small></div>';
   const pasa = (c) => (!area || areaDe(c) === area) && (!cen || c === cen);
-  let [regs, plan, metas] = await Promise.all([
+  let [regs, plan, metas, vivos] = await Promise.all([
     traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
     traerTodo('plan', '*', q => q.gte('fecha', sumarDias(desde, -6)).lte('fecha', hasta)),
-    traerTodo('metas', '*', q => q.gte('fecha', sumarDias(desde, -31)).lte('fecha', hasta))
+    traerTodo('metas', '*', q => q.gte('fecha', sumarDias(desde, -31)).lte('fecha', hasta)),
+    registrosVivos(desde, hasta).catch(() => [])
   ]);
-  regs = regs.filter(r => pasa(r.centro)); ULTIMOS = regs;
+  regs = [...regs, ...vivos].filter(r => pasa(r.centro)); ULTIMOS = regs;
   // Plan por días y plan por semana (guardado en el lunes). El semanal se reparte de lunes a viernes para la eficacia
   const planSem = plan.filter(p => p.periodo === 'semana' && pasa(p.centro) && Logica.finPeriodo(p.fecha, 'semana') >= desde);
   const planDia = plan.filter(p => (p.periodo || 'dia') === 'dia' && pasa(p.centro) && p.fecha >= desde);
@@ -2257,6 +2258,22 @@ async function verTV() {
   pararTV(); RELOJ_TV = setInterval(pintarTV, 120000);
   await pintarTV();
 }
+// tiempos que están corriendo hoy, armados como filas de v_registros con los números del momento (los reportes y la TV los suman)
+async function registrosVivos(desde, hasta) {
+  const h = hoy(); if (h < desde || h > hasta) return [];
+  const { data: ab } = await sb.from('registros').select('*').is('hora_fin', null).eq('anulado', false).eq('fecha', h);
+  if (!(ab || []).length) return [];
+  const { data: pz } = await sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', ab.map(a => a.id));
+  const ahoraMin = minutosDelDia(new Date().toISOString(), h);
+  return ab.map(a => {
+    const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, c = CENTROS.find(x => x.nombre === a.centro) || {};
+    const ini = aMin(a.hora_inicio), fin = Math.max(ini, ahoraMin), m = minutosPausas((pz || []).filter(x => x.registro_id === a.id), h, ini, fin);
+    const trab = Math.max(0, fin - ini - m.pausa), sam = SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] ?? null, n = Number(a.personas) || 0;
+    return { ...a, vivo: true, hora_fin: horaCorta() + ':00', minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: 0,
+      estilo: p.estilo, cliente: p.cliente, w: p.w, oc: p.oc, fecha_entrega: p.fecha_entrega, categoria: p.categoria, categoria_padre: p.categoria_padre, foto_path: p.foto_path,
+      grupo_sam: c.grupo_sam, es_modulo: c.es_modulo, sam, minutos_trabajados: trab, minutos_disponibles: n * trab, minutos_producidos: sam == null ? null : (a.unidades || 0) * sam };
+  });
+}
 let TV_PER = 'dia';
 async function pintarTV() {
   const f = $('tvfecha').value || hoy(), per = TV_PER, hoyF = hoy();
@@ -2264,10 +2281,12 @@ async function pintarTV() {
   const enCurso = desde <= hoyF && hoyF <= hasta, esHoy = per === 'dia' && f === hoyF;
   const ahora = horaCorta();
   const ritmoHoy = Logica.avanceJornada(ahora);
-  const [regs, { data: metas }] = await Promise.all([
+  const [regs0, { data: metas }, vivos] = await Promise.all([
     traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
-    sb.from('metas').select('*').gte('fecha', desde).lte('fecha', hasta)
+    sb.from('metas').select('*').gte('fecha', desde).lte('fecha', hasta),
+    registrosVivos(desde, hasta).catch(() => [])
   ]);
+  const regs = [...regs0, ...vivos];
   // Meta de cada centro: la del período si existe; si no, la suma de las diarias.
   const metaDe = (c) => {
     const ms = (metas || []).filter(m => m.centro === c && m.unidades > 0);
@@ -2840,7 +2859,7 @@ function pintarCorriendo() {
           <span class="pequeno">${esc(p.categoria || '')} · ${esc(p.color || '')} · pedido ${fmt(p.cantidad)} u${sam ? ' · SAM ' + fmt(sam, 2) : ''}</span><br>
           Empezó a las <b>${a.hora_inicio.slice(0, 5)}</b>${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''} con <b>${fmt(a.personas, 0)}</b> personas
         </div></div>
-        <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div><div><small>Eficiencia con lo que llevan</small><b id="trefi">—</b></div></div>
+        <div class="reloj ${abiertaP ? 'pausa' : ''}"><div><small>Tiempo trabajando</small><b id="trtrab">0:00:00</b></div><div><small>${abiertaP ? 'En pausa desde las ' + horaDe(abiertaP.inicio) : 'Tiempo en pausas'}</small><b id="trpausa">0:00:00</b></div>${ROL === 'jefa' ? '' : '<div><small>Eficiencia con lo que llevan</small><b id="trefi">—</b></div>'}</div>
         ${CR.pausas.length ? `<p class="pequeno">Pausas: ${CR.pausas.map(x => `${esc(x.motivo)} ${horaDe(x.inicio)}–${x.fin ? horaDe(x.fin) : 'ahora'}`).join(' · ')}</p>` : '<p class="pequeno">Sin pausas todavía. Pon cada pausa y el almuerzo cuando pasen.</p>'}
       </div>
       <div class="cortallas">
@@ -3134,8 +3153,8 @@ async function reabrirTiempo(r) {
 }
 async function pintarHoyModulo() {
   const { data } = await sb.from('v_registros').select('*').eq('centro', TJ.mod).eq('fecha', hoy()).order('hora_inicio');
-  $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Pausas y ausentismo</th>' + (ROL === 'jefa' ? '' : '<th></th>') + '</tr>' +
-    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td><td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td>${ROL === 'jefa' ? '' : `<td><button class="btn claro chico" data-reabrir="${r.id}">Volver a abrir</button></td>`}</tr>`; }).join('') : '<tr><td colspan="8">Todavía no hay tiempos finalizados hoy.</td></tr>');
+  $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th>' + (ROL === 'jefa' ? '' : '<th class="n">Eficiencia</th>') + '<th>Pausas y ausentismo</th>' + (ROL === 'jefa' ? '' : '<th></th>') + '</tr>' +
+    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td>${ROL === 'jefa' ? '' : `<td class="n">${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td>`}<td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td>${ROL === 'jefa' ? '' : `<td><button class="btn claro chico" data-reabrir="${r.id}">Volver a abrir</button></td>`}</tr>`; }).join('') : '<tr><td colspan="8">Todavía no hay tiempos finalizados hoy.</td></tr>');
   $('thoy').querySelectorAll('[data-reabrir]').forEach(b => b.onclick = () => reabrirTiempo((data || []).find(r => String(r.id) === b.dataset.reabrir)));
 }
 
@@ -3556,7 +3575,7 @@ async function pintarEnProceso() {
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy();
     return `<div class="enproc${viejo ? ' viejo' : ''}" data-r="${a.id}"><div class="pcab">${imgFoto(p.foto_path, 'fotog')}<div class="pinfo"><b class="ew">${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b>${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}<br><span class="pequeno">${esc(p.cliente || '')} · empezó a las ${a.hora_inicio.slice(0, 5)}${a.fecha < hoy() ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</span>
-      <div class="pdatos"><div><small>${viejo ? 'Trabajado ese día' : 'Tiempo trabajando'}</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>${viejo ? 'Unidades de ese día' : 'Unidades de hoy'}</small><b>${fmt(a.unidades || 0)} u</b>${(() => { const t = totalW(a); return t > (a.unidades || 0) ? `<small>${fmt(t)} u en total de la W</small>` : ''; })()}</div><div><small>Eficiencia</small><b data-efi>—</b></div>${(() => { const f = faltanDe(a); return f ? `<div><small>Faltan del pedido</small><b>${fmt(f.falta)} u</b><small>de ${fmt(f.ped)}</small></div>` : ''; })()}</div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
+      <div class="pdatos"><div><small>${viejo ? 'Trabajado ese día' : 'Tiempo trabajando'}</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>${viejo ? 'Unidades de ese día' : 'Unidades de hoy'}</small><b>${fmt(a.unidades || 0)} u</b>${(() => { const t = totalW(a); return t > (a.unidades || 0) ? `<small>${fmt(t)} u en total de la W</small>` : ''; })()}</div>${ROL === 'jefa' ? '' : '<div><small>Eficiencia</small><b data-efi>—</b></div>'}${(() => { const f = faltanDe(a); return f ? `<div><small>Faltan del pedido</small><b>${fmt(f.falta)} u</b><small>de ${fmt(f.ped)}</small></div>` : ''; })()}</div>${nombresDe(a).length ? `<div class="pequeno" style="margin-bottom:6px">${nombresDe(a).map(esc).join(', ')}</div>` : ''}
       ${viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span><div class="pequeno" style="margin-top:6px">Ciérralo con las unidades de ese día (hora de fin ${jornadaDe(a.centro, a.fecha).fin}) y vuelve a iniciar la W hoy en Registrar. Un tiempo es de un solo día.</div>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`}</div></div>
       <div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}<button class="btn verde" data-unid>${viejo ? 'Cerrar el tiempo de ese día' : 'Registrar unidades'}</button></div></div>`;
   }).join('')}</div>`;
