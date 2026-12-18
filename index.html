@@ -3125,7 +3125,9 @@ function balancear(ops, N) {
     dp[0][0] = 0;
     for (let j = 1; j <= kk; j++) for (let i = 1; i <= m; i++) for (let s = j - 1; s < i; s++) { const v = Math.max(dp[j - 1][s], pre[i] - pre[s]); if (v < dp[j][i]) { dp[j][i] = v; cut[j][i] = s; } }
     const grupos = []; let i = m; for (let j = kk; j >= 1; j--) { const s = cut[j][i]; grupos.unshift(piezas.slice(s, i)); i = s; }
-    const out = grupos.map(g => ({ maq: t, ops: g })); for (let x = kk; x < k; x++) out.push({ maq: t, ops: [] }); return out;
+    const unir = (g) => { const m = new Map(); for (const x of g) { const k = x.id + '|' + x.seq; if (m.has(k)) { const y = m.get(k); y.min += x.min; y.c++; } else m.set(k, { ...x, c: 1, tot: x.parte ? Number(x.parte.split('/')[1]) : 1 }); }
+      return [...m.values()].map(x => ({ ...x, parte: x.tot > 1 && x.c < x.tot ? `${Math.round(x.c / x.tot * 100)} %` : null })); };
+    const out = grupos.map(g => ({ maq: t, ops: unir(g) })); for (let x = kk; x < k; x++) out.push({ maq: t, ops: [] }); return out;
   }
   function armar(manPropio) {
     const maqOps = ops.filter(o => manPropio || !esManual(o.maq)).map(o => esManual(o.maq) ? { ...o, maq: 'Manual' } : { ...o, maq: String(o.maq).trim() });
@@ -3140,7 +3142,7 @@ function balancear(ops, N) {
       if (!ps.length) for (let i = 0; i < N; i++) ps.push({ maq: 'Manual', ops: [] });
       for (const o of man) {
         const pz = o.min > idealN * 1.15 ? Math.min(N, Math.ceil(o.min / (idealN * 1.15))) : 1;
-        for (let i = 0; i < pz; i++) { const pieza = { ...o, min: o.min / pz, parte: pz > 1 ? `${i + 1}/${pz}` : null };
+        for (let i = 0; i < pz; i++) { const pieza = { ...o, min: o.min / pz, parte: pz > 1 ? `${Math.round(100 / pz)} %` : null };
           const best = ps.reduce((a, p) => { const ca = carga(a), cp = carga(p); if (cp < ca - 0.05) return p; if (Math.abs(cp - ca) <= 0.05 && Math.abs(seqP(p) - o.seq) < Math.abs(seqP(a) - o.seq)) return p; return a; });
           best.ops.push(pieza); }
       }
@@ -3201,7 +3203,7 @@ $('ibalimp').onclick = () => {
   const w = window.open('', '_blank'); if (!w) return aviso('El navegador bloqueó la ventana para imprimir. Permite ventanas emergentes para esta página.', true);
   const maqs = {}; b.r.puestos.forEach(p => { maqs[p.maq] = (maqs[p.maq] || 0) + 1; });
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Balanceo ${esc(BAL.ref)}</title><style>
-    @page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#12295A;margin:0;font-size:11.5px}
+    @page{size:A4 landscape;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Arial,Helvetica,sans-serif;color:#12295A;margin:0;padding:9mm 10mm;font-size:11.5px}td.maq{white-space:nowrap}
     .cab{display:flex;gap:12px;align-items:center;border-bottom:3px solid #12295A;padding-bottom:6px}.cab img{width:70px;height:70px;object-fit:cover;border-radius:6px}
     h1{margin:0;font-size:19px}.sub{font-size:12px;color:#4A5F8D}
     .k{display:flex;gap:8px;margin:8px 0}.k div{flex:1;border:1.5px solid #12295A;border-radius:6px;padding:4px 8px;text-align:center}.k b{display:block;font-size:20px}.k small{font-size:10px;color:#4A5F8D;text-transform:uppercase}
@@ -3215,7 +3217,7 @@ $('ibalimp').onclick = () => {
       <div class="sub" style="text-align:right">Módulo: ${BAL.modulo ? '<b>' + esc(nombreCentro(BAL.modulo)) + '</b>' : '________'}<br>Fecha: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('-')}</div></div>
     <div class="k"><div class="meta"><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))}</b></div><div class="meta"><small>Meta del día</small><b>${fmt(b.uMeta)}</b></div><div><small>Operarios</small><b>${b.N}</b></div><div><small>SAM confección</small><b>${fmt(b.sam, 2)}</b></div><div><small>Eficiencia</small><b>${fmt(b.E * 100)} %</b></div><div><small>Balance</small><b>${fmt(b.efBal * 100, 0)} %</b></div></div>
     <table><tr><th>Puesto</th><th>Operario</th><th>Máquina</th><th>Operaciones</th><th style="text-align:right">Min / prenda</th><th style="text-align:right">Prendas / hora</th><th>Carga</th></tr>
-    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op">${esc(nomOp(p.n))}</td><td>${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
+    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op">${esc(nomOp(p.n))}</td><td class="maq">${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
     <div class="pie"><span>Máquinas: ${Object.entries(maqs).map(([m, c]) => `${esc(m)} ${c}`).join(' · ')}</span><span>Resaltado = cuello de botella (el que marca el ritmo del módulo). Jornada ${fmt(b.J)} min.</span></div>
     <div class="firma"><div>Ingeniería</div><div>Jefa del módulo</div></div>
     <scr` + `ipt>setTimeout(()=>print(),400)</scr` + `ipt></body></html>`);
