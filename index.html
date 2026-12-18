@@ -2804,15 +2804,19 @@ function leerPegado(txt) {
   return [...unico.values()];
 }
 function pintarPegado() {
-  const gs = gruposIng();
-  const cuenta = {}; for (const r of PEGADO) cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1;
-  $('iprev').innerHTML = `<p class="pequeno" style="margin-top:10px"><b>${PEGADO.length} operaciones:</b> ${Object.entries(cuenta).map(([g, n]) => `${esc(g)} ${n}`).join(' · ')}. Revisa el centro de cada una.</p>
-    <div class="tabla"><table class="htab" style="max-width:none"><tr><th>Operación</th><th>Subproceso</th><th>Máquina</th><th class="n">Min</th><th>Centro</th></tr>
-    ${PEGADO.map((r, i) => `<tr><td><b style="white-space:normal">${esc(r.nombre)}</b>${r.veces > 1 ? ` <span class="pequeno">×${r.veces}</span>` : ''}</td><td>${esc(r.sub)}</td><td>${esc(r.maq)}</td><td class="n">${r.min == null ? '<span class="ifalta">falta</span>' : fmt(r.min, 3)}</td>
-      <td><select data-pi="${i}" style="min-width:150px">${gs.map(g => `<option ${g === r.grupo ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>
-    ${ING.sel ? `<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="iprefck" style="width:auto" checked> Ponerlas también en la referencia ${esc(ING.sel)} con estos tiempos</label>` : '<p class="pequeno" style="margin-top:8px">Si abres una referencia antes de cargar, también se ponen en ella con estos tiempos.</p>'}
-    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="ipegcargar">Cargar ${PEGADO.length} operaciones</button><button class="btn claro" id="ipegcancel">Cancelar</button></div>`;
-  $('iprev').querySelectorAll('[data-pi]').forEach(sel => sel.onchange = () => { PEGADO[sel.dataset.pi].grupo = sel.value; });
+  const gs = gruposIng(), minR = (r) => r.min == null ? null : r.min * (r.veces || 1);
+  const porG = new Map(); PEGADO.forEach((r, i) => { if (!porG.has(r.grupo)) porG.set(r.grupo, []); porG.get(r.grupo).push([r, i]); });
+  const orden = [...porG].sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0]));
+  const total = PEGADO.reduce((a, r) => a + (minR(r) || 0), 0), nf = PEGADO.filter(r => r.min == null).length;
+  $('iprev').innerHTML = `<div class="itot" style="margin-top:10px"><div class="itsum"><small>${PEGADO.length} operaciones copiadas</small><b>${fmt(total, 3)}</b><small>min en total${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small></div>`
+    + orden.map(([g, rs]) => `<div><small>${esc(nombreGrupo(g))}</small><b>${fmt(rs.reduce((a, [r]) => a + (minR(r) || 0), 0), 3)}</b><small>${rs.length} ${rs.length === 1 ? 'operación' : 'operaciones'}</small></div>`).join('') + `</div>
+    <p class="pequeno" style="margin:8px 0 4px">Revisa el centro de cada una; si cambias alguno, se reacomoda solo.</p>
+    <div class="tabla" style="max-height:none"><table class="ihoja"><tr><th>Operación</th><th>Subproceso</th><th>Máquina</th><th class="n">Min</th><th>Centro</th></tr>
+    ${orden.map(([g, rs]) => `<tr class="ihg"><td colspan="5"><span class="ihgx"><span>${esc(nombreGrupo(g))}</span><small>${rs.length} ${rs.length === 1 ? 'operación' : 'operaciones'}</small><b>${fmt(rs.reduce((a, [r]) => a + (minR(r) || 0), 0), 3)} min</b></span></td></tr>`
+      + rs.map(([r, i]) => `<tr><td><b>${esc(r.nombre)}</b>${r.veces > 1 ? ` <span class="pequeno">×${r.veces}</span>` : ''}</td><td>${esc(r.sub)}</td><td>${esc(r.maq)}</td><td class="n">${r.min == null ? '<span class="ifalta">falta</span>' : fmt(r.min, 3)}</td>
+      <td><select data-pi="${i}" style="min-width:170px">${gs.map(x => `<option value="${esc(x)}" ${x === r.grupo ? 'selected' : ''}>${esc(nombreGrupo(x))}</option>`).join('')}</select></td></tr>`).join('')).join('')}</table></div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn" id="ipegcargar">${ING.sel ? `Agregar ${PEGADO.length} operaciones a la hoja` : `Cargar ${PEGADO.length} operaciones a la base`}</button><button class="btn claro" id="ipegcancel">Cancelar</button></div>`;
+  $('iprev').querySelectorAll('[data-pi]').forEach(sel => sel.onchange = () => { PEGADO[sel.dataset.pi].grupo = sel.value; pintarPegado(); });
   $('ipegcancel').onclick = () => { PEGADO = []; $('iprev').innerHTML = ''; };
   $('ipegcargar').onclick = cargarPegado;
 }
@@ -2823,7 +2827,7 @@ $('ipegarbtn').onclick = () => {
 };
 async function cargarPegado() {
   const b = $('ipegcargar'); b.disabled = true;
-  const alRef = !!(ING.sel && $('iprefck') && $('iprefck').checked), ahora = new Date().toISOString();
+  const alRef = !!ING.sel, ahora = new Date().toISOString();
   const unico = new Map();
   for (const r of PEGADO) { const k = r.grupo + '|' + normT(r.nombre); if (unico.has(k)) unico.get(k).veces += r.veces; else unico.set(k, { ...r }); }
   const filas = [...unico.values()];
