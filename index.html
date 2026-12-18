@@ -2587,6 +2587,24 @@ async function verIngenieria() {
   pintarBaseIng();
   if (ING.sel) pintarRef();
 }
+// Categorías: la línea (categoria_padre) y la categoría hija (categoria) vienen de los pedidos
+function mapasCat() {
+  const lineas = new Set(), hijaLinea = {}, cuentaHL = {};
+  for (const p of PEDIDOS) {
+    if (p.categoria_padre) lineas.add(String(p.categoria_padre).toUpperCase());
+    if (p.categoria && p.categoria_padre) { const k = p.categoria + '|' + p.categoria_padre; cuentaHL[k] = (cuentaHL[k] || 0) + 1; }
+  }
+  for (const [k, n] of Object.entries(cuentaHL)) { const [h, l] = k.split('|'); if (!hijaLinea[h] || n > hijaLinea[h][1]) hijaLinea[h] = [l, n]; }
+  return { lineas, hijaLinea: Object.fromEntries(Object.entries(hijaLinea).map(([h, [l]]) => [h, l])) };
+}
+const masComun = (lista) => { const c = {}; lista.forEach(v => { if (v) c[v] = (c[v] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
+function catRef(r, M = mapasCat()) {
+  const peds = PEDIDOS.filter(p => p.estilo === r.referencia);
+  const guardada = r.categoria && !M.lineas.has(String(r.categoria).toUpperCase()) ? r.categoria : null;
+  const hija = guardada || masComun(peds.map(p => p.categoria)) || 'Sin categoría';
+  const linea = M.hijaLinea[hija] || masComun(peds.map(p => p.categoria_padre)) || (r.categoria && M.lineas.has(String(r.categoria).toUpperCase()) ? r.categoria : null) || 'Sin línea';
+  return { hija, linea: String(linea).toUpperCase() };
+}
 function pintarRefs() {
   const txt = $('ibuscar').value, q = normT(txt), Q = txt.trim().toUpperCase(), st = ING.st?.s || {};
   const coinc = (t) => !q || normT(t).includes(q), fotoDe = fotoEst;
@@ -2596,8 +2614,9 @@ function pintarRefs() {
     const fq = fotoEst(Q);
     h += `<button class="iref nueva" data-ref="${esc(Q)}">${fq && FOTOS[fq] ? imgFoto(fq, 'fotog') : '<div class="if">+</div>'}<div class="ix"><div class="ir">Crear ${esc(Q)}</div><div class="in">${p ? esc(nomPed(p)) || 'Tiene pedidos' : 'Referencia nueva'}</div><div class="im">Presiona Enter o toca aquí para armarla</div></div></button>`;
   }
-  const hijaDe = (ref) => { const c = {}; PEDIDOS.forEach(p => { if (p.estilo === ref && p.categoria) c[p.categoria] = (c[p.categoria] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Sin categoría'; };
-  const lineaDe = (r) => String(r.categoria || 'Sin línea').toUpperCase();
+  const M = mapasCat(), CR = new Map(ING.refs.map(r => [r.referencia, catRef(r, M)]));
+  const hijaDe = (ref) => CR.get(ref)?.hija || 'Sin categoría';
+  const lineaDe = (r) => CR.get(r.referencia)?.linea || 'Sin línea';
   let refsV = ING.refs.filter(r => coinc(r.referencia + ' ' + (r.nombre || '') + ' ' + (r.categoria || '') + ' ' + hijaDe(r.referencia)));
   if (!q && ING.refs.length) {
     const migas = `<div class="imigas"><button data-nav="todo" class="${ING.fl ? '' : 'act'}">Todas las líneas</button>${ING.fl ? `<span>›</span><button data-nav="linea" class="${ING.fc ? '' : 'act'}">${esc(ING.fl)}</button>` : ''}${ING.fc ? `<span>›</span><button class="act">${esc(ING.fc)}</button>` : ''}</div>`;
@@ -2611,7 +2630,7 @@ function pintarRefs() {
   if (refsV) h += (h.includes('imigas') ? '<div class="irefs">' : '') + refsV.map(r => {
     const x = st[r.referencia] || { n: 0, min: 0, falta: 0 }, f = fotoDe(r.referencia);
     return `<button class="iref ${ING.sel === r.referencia ? 'sel' : ''}" data-ref="${esc(r.referencia)}">${f && FOTOS[f] ? imgFoto(f, 'fotog') : `<div class="if">${esc(String(r.referencia).slice(0, 2))}</div>`}<div class="ix"><div class="ir">${esc(r.referencia)}</div><div class="in">${esc(r.nombre || 'Sin nombre')}</div>
-      <div class="im"><span>${fmt(x.n)} operaciones</span><b>${fmt(x.min, 2)} min</b>${x.falta ? `<span class="ibadge falta">${x.falta} sin tiempo</span>` : ''}${r.categoria ? `<span class="ibadge cat">${esc(r.categoria)}</span>` : ''}</div></div></button>`;
+      <div class="im"><span>${fmt(x.n)} operaciones</span><b>${fmt(x.min, 2)} min</b>${x.falta ? `<span class="ibadge falta">${x.falta} sin tiempo</span>` : ''}<span class="ibadge cat">${esc(hijaDe(r.referencia))}</span></div></div></button>`;
   }).join('') + (h.includes('imigas') ? '</div>' : '');
   let pend = [];
   if (q) {
@@ -2817,11 +2836,12 @@ async function abrirRef(ref) {
   for (const l of data || []) ING.lin.set(l.operacion_id, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos), orden: l.orden });
   const r = ING.refs.find(x => x.referencia === ref), p = PEDIDOS.find(x => x.estilo === ref);
   $('inombre').value = r?.nombre || (p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '');
-  { const cv = String(r?.categoria || p?.categoria_padre || '').toUpperCase();
-    const cs = [...new Set([...PEDIDOS.filter(x => x.estilo).map(x => x.categoria_padre), ...ING.refs.map(x => x.categoria)].filter(Boolean).map(x => String(x).toUpperCase()))].sort();
-    if (cv && !cs.includes(cv)) cs.push(cv);
-    $('icategoria').innerHTML = '<option value="">Elige la categoría…</option>' + cs.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-    $('icategoria').value = cv; }
+  { const M = mapasCat(), cv = catRef(r || { referencia: ref, categoria: null }, M).hija;
+    const porL = {}; for (const [h, l] of Object.entries(M.hijaLinea)) (porL[l] = porL[l] || new Set()).add(h);
+    for (const x of ING.refs) if (x.categoria && !M.lineas.has(String(x.categoria).toUpperCase()) && !M.hijaLinea[x.categoria]) (porL['Otras'] = porL['Otras'] || new Set()).add(x.categoria);
+    if (cv && cv !== 'Sin categoría' && !Object.values(porL).some(st => st.has(cv))) (porL['Otras'] = porL['Otras'] || new Set()).add(cv);
+    $('icategoria').innerHTML = '<option value="">Elige la categoría…</option>' + Object.keys(porL).sort().map(l => `<optgroup label="${esc(l)}">${[...porL[l]].sort().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`).join('');
+    $('icategoria').value = cv === 'Sin categoría' ? '' : cv; }
   // Si el pedido trae puntadas, propónlas en bordado
   const bord = ING.ops.find(o => o.tipo === 'puntadas' && o.activo);
   if (!r && p && Number(p.puntadas) > 0 && bord && !ING.lin.has(bord.id)) ING.lin.set(bord.id, { veces: 1, puntadas: Number(p.puntadas), minutos: null, orden: null });
@@ -2970,7 +2990,7 @@ $('icopiar').onchange = async () => {
 };
 async function guardarRef() {
   const ref = ING.sel; if (!ref) return false;
-  let r = await sb.from('ing_referencias').upsert({ referencia: ref, nombre: $('inombre').value.trim() || null, categoria: $('icategoria').value.trim().toUpperCase() || null, actualizado: new Date().toISOString() });
+  let r = await sb.from('ing_referencias').upsert({ referencia: ref, nombre: $('inombre').value.trim() || null, categoria: $('icategoria').value.trim() || null, actualizado: new Date().toISOString() });
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
   r = await sb.from('ing_ref_ops').delete().eq('referencia', ref);
   if (r.error) { msg('imsg', 'error', 'No se guardó: ' + esc(r.error.message)); return false; }
