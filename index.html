@@ -479,6 +479,9 @@ body.rol-jefa #s-tiempos>.tarjeta{border:0;box-shadow:none;margin:0;border-radiu
 body.rol-jefa #s-tiempos>.tarjeta+.tarjeta{border-top:1px solid #EEF1F5}
 body.rol-jefa #tasis{padding-top:4px;padding-bottom:4px}
 @media (max-width:600px){.jdatos{grid-template-columns:1fr 1fr}.jw{flex-wrap:wrap}.jw .btn{width:100%}.jcard .jtop .fotog{width:64px;height:64px}}
+.jreg .jregcab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-right:44px}.jreg h3{margin:0;font-size:22px}
+.jregw{display:flex;align-items:center;gap:10px}.jregw .fotog{width:64px;height:64px}.jregw b{font-size:22px;color:#12295A}
+.jreg .tlista{margin-top:12px}.jreg .jguardar{width:100%;margin-top:6px}.jreg .jcerrar{width:100%;margin-top:10px}
 input.pasacorte{border-color:#C0392B !important;background:#FDECEA;color:#8E1B12}
 body.rol-jefa .btn{min-height:56px;font-size:18px;padding:14px 26px}
 body.rol-jefa .btn.chico{min-height:48px;font-size:16px;padding:10px 20px}
@@ -2875,7 +2878,17 @@ function pintarCorriendo() {
   const antes = (t) => t === 'Total' ? (CR.hechoAntes._total || 0) : (CR.hechoAntes[t] || 0);
   const g = grupoDe(a.centro), sam = SAM[p.estilo + '|' + g];
   const baseTxt = (t) => { const b = base(t); if (b == null) return ''; return ((CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' : 'pedidas ') + fmt(b); };
-  c.innerHTML = `<div class="tcab"><h3 style="margin:0">W ${esc(p.w || '')}${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}</h3><span class="estado-corre ${abiertaP ? 'pausa' : 'corre'}">${abiertaP ? 'En pausa: ' + esc(abiertaP.motivo) : 'Trabajando'}</span></div>
+  const jefa = ROL === 'jefa', hayCorte = CR.ptallas.some(t => t.cortado != null);
+  const tlistaHtml = `<div class="tlista">
+          <div class="tfila tcabt"><span>Talla</span><span>${hayCorte ? (jefa ? 'Cortado' : 'Cortadas') : (jefa ? 'Pedido' : 'Pedidas')}</span><span>${jefa ? 'Hechas' : 'Ya hechas'}</span><span>Faltan</span><span>Hoy</span></div>
+          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${t !== 'Total' && (CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? Math.max(0, base(t) - an) : ''}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
+          <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>`;
+  if (jefa) c.innerHTML = `<div class="jreg"><div class="jregcab"><h3>Unidades por talla</h3><div class="jregw">${imgFoto(p.foto_path, 'fotog')}<b>${esc(p.w || '')}</b></div></div>
+    ${a.fecha < hoy() ? `<div class="aviso" style="margin-top:8px">Este tiempo quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}.</div>` : ''}
+    ${tlistaHtml}
+    <button class="btn verde grande jguardar" id="tavance">Guardar avance</button>
+    <button class="btn claro jcerrar" id="tcerrar">■ Cerrar este tiempo</button></div>`;
+  else c.innerHTML = `<div class="tcab"><h3 style="margin:0">W ${esc(p.w || '')}${ROL === 'jefa' ? '' : ' · ' + esc(nombreCentro(a.centro))}</h3><span class="estado-corre ${abiertaP ? 'pausa' : 'corre'}">${abiertaP ? 'En pausa: ' + esc(abiertaP.motivo) : 'Trabajando'}</span></div>
     <div class="cor2">
       <div class="corinfo">
         <div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div>
@@ -2889,10 +2902,7 @@ function pintarCorriendo() {
       <div class="cortallas">
         <h3 style="margin-top:0">Unidades por talla</h3>
         <p class="pequeno">${CR.ptallas.length ? (CR.ptallas.some(t => t.validado_en) ? 'Al lado sale lo cortado que validó el ingeniero.' : 'El corte no está validado todavía; al lado sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'} Son obligatorias para cerrar: pon 0 en la talla que no hicieron.</p>
-        <div class="tlista">
-          <div class="tfila tcabt"><span>Talla</span><span>${CR.ptallas.some(t => t.cortado != null) ? 'Cortadas' : 'Pedidas'}</span><span>Ya hechas</span><span>Faltan</span><span>Hoy</span></div>
-          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${t !== 'Total' && (CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? Math.max(0, base(t) - an) : ''}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
-          <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>
+        ${tlistaHtml}
         <p class="pequeno" style="margin-top:0">En <b>Hoy</b> va solo lo que hicieron en este tiempo; lo de días anteriores ya está en "Ya hechas".</p>
         <button class="btn claro" id="tavance">Guardar avance</button>
       </div>
@@ -2915,7 +2925,7 @@ function pintarCorriendo() {
     const sg = segundosTiempo(a, CR.pausas); a1.textContent = hms(sg.trab); a2.textContent = hms(sg.pausa); pintarEfi($('trefi'), eficienciaViva(a, CR.pausas, CR.vivoU)); return sg.vivo;
   };
   if (tic()) CR.reloj = setInterval(() => { if (!tic() && CR) { clearInterval(CR.reloj); CR.reloj = null; } }, 1000);
-  if (a.fecha < hoy()) { /* tiempo de otro día: solo se cierra */ }
+  if (a.fecha < hoy() || jefa) { /* tiempo de otro día: solo se cierra; la jefa pausa desde Mi trabajo */ }
   else if (abiertaP) $('treanudar').onclick = async () => {
     $('treanudar').disabled = true;
     const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id).is('fin', null);
