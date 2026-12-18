@@ -458,7 +458,7 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .enproc .pcab{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.enproc .pinfo{flex:1;min-width:220px}.enproc .ew{font-size:20px;color:#12295A}
 .pdatos{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pdatos>div{background:#F1F7FE;border-radius:10px;padding:6px 12px;min-width:120px}.pdatos small{display:block;font-size:12px;color:#5C6B80}.pdatos b{font-size:22px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
 .enproc .botonera{margin-top:6px}
-.asis label.nopuede{opacity:.55;cursor:default}.asis label small{font-weight:500;color:#6B7A90}
+.asis label.nopuede{opacity:.55;cursor:default}.asis label.otra{cursor:pointer}.asis label small{font-weight:500;color:#6B7A90}
 .confirmar{border:2px solid #3F8A16;background:#F2FAD9;border-radius:12px;padding:12px;margin-top:10px}
 .tallas{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:8px 0}
 .tallas .t{border:1px solid #E3E7ED;border-radius:12px;padding:8px;text-align:center}
@@ -687,7 +687,7 @@ body.con-ventana{overflow:hidden}
       <div class="paso"><span class="num">5</span> Tiempo perdido <span class="pequeno">solo si hubo</span></div>
       <div class="fila">
         <div><label>Minutos improductivos (paros)</label><input id="rperdidos" type="number" min="0" value="0"></div>
-        <div><label>Motivo</label><select id="rmotivo"><option value="">Ninguno</option><option>Falta de material</option><option>Máquina dañada</option><option>Falta de personal</option><option>Cambio de estilo</option><option>Espera de corte</option><option>Reproceso o calidad</option><option>Reunión o capacitación</option><option>Otro</option></select></div>
+        <div><label>Motivo</label><select id="rmotivo"></select></div>
         <div><label>Minutos de ausentismo</label><input id="rausentes" type="number" min="0" value="0" title="Minutos de las personas que faltaron o salieron antes"></div>
       </div>
       <label>Notas</label><input id="rnotas">
@@ -889,22 +889,21 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="kpis" id="ekpis"></div>
     <div class="tarjeta ancho"><h3>Resumen de todas las áreas</h3><p class="pequeno">Lo hecho en el período en cada área, frente a su meta, y lo que está pendiente hoy en los pedidos abiertos. Todos los módulos cuentan como Confección. Toca un área para ver solo esa.</p><div class="tabla"><table id="eareas"></table></div></div>
-    <div class="tarjeta ancho"><h3>Minutos disponibles frente a minutos netos efectivos</h3><p class="pequeno">Disponibles = personas × tiempo trabajado sin pausas. Netos efectivos = unidades × SAM (minutos estándar producidos). Solo cuentan los registros con SAM.</p><div class="kpis" id="eminutos"></div></div>
+    <div class="tarjeta ancho"><h3>Minutos disponibles frente a minutos producidos</h3><p class="pequeno">Disponibles = personas × tiempo trabajado sin pausas. Producidos = unidades × SAM (minutos estándar). Solo cuentan los registros con SAM.</p><div class="kpis" id="eminutos"></div></div>
     <div class="tarjeta ancho"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Ranking de módulos</h3><div style="display:flex;gap:8px;align-items:center"><label style="margin:0">Ordenar por</label><select id="rkorden" style="width:auto"><option value="ef">Eficiencia</option><option value="cump">Cumplimiento de meta</option><option value="u">Unidades</option></select></div></div><p class="pequeno">Del mejor al peor en las fechas elegidas. Eficiencia = minutos producidos ÷ minutos disponibles; cumplimiento = unidades ÷ meta de los días con meta.</p><div class="tabla"><table id="eranking"></table></div></div>
-    <div class="tarjeta ancho"><h3>Eficiencia por línea de prenda</h3><p class="pequeno">Minutos netos efectivos ÷ minutos disponibles de cada línea, de la mejor a la peor.</p><div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start" class="dosc"><div><canvas id="geflinea"></canvas></div><div class="tabla"><table id="eflinea"></table></div></div></div>
+    <div class="tarjeta ancho"><h3>Eficiencia por línea de prenda</h3><p class="pequeno">Minutos producidos ÷ minutos disponibles de cada línea, de la mejor a la peor.</p><div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start" class="dosc"><div><canvas id="geflinea"></canvas></div><div class="tabla"><table id="eflinea"></table></div></div></div>
     <div class="graficos">
       <div class="tarjeta"><h3>Eficiencia por centro</h3><canvas id="gefic"></canvas></div>
       <div class="tarjeta"><h3>Unidades reales frente a la meta</h3><canvas id="gmeta"></canvas></div>
       <div class="tarjeta"><h3 id="gdiastit">Unidades y eficiencia por día</h3><canvas id="gdias"></canvas></div>
       <div class="tarjeta"><h3>¿En qué se fue el tiempo?</h3><canvas id="gtiempo"></canvas></div>
       <div class="tarjeta"><h3>Unidades por línea de prenda</h3><canvas id="glineas"></canvas></div>
-      <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><canvas id="gmotivos"></canvas></div>
+      
     </div>
     <div class="tarjeta ancho"><h3>Detalle agrupado</h3><p class="pequeno">Como en Odoo: elige uno o varios niveles para agrupar y toca cada grupo para abrirlo. Al final de cada grupo están los registros.</p><div id="egrupos"></div><div class="tabla" style="margin-top:10px;max-height:75vh"><table id="edetalle"></table></div></div>
-    <div class="tarjeta ancho"><h3>Cumplimiento de metas por centro</h3><p class="pequeno">Metas diarias, semanales y mensuales del período.</p><div class="tabla"><table id="ecumple"></table></div></div>
-    <div class="tarjeta"><h3>Cada meta y su resultado</h3><div class="tabla"><table id="ecumpledia"></table></div></div>
-    <div class="tarjeta"><h3>Minutos improductivos por motivo</h3><div class="tabla"><table id="emotivos"></table></div></div>
-    <div class="tarjeta ancho"><h3>Avance de pedidos en confección</h3><p class="pequeno">Unidades registradas en módulos frente a la cantidad del pedido y su fecha de entrega.</p><div class="tabla"><table id="epedidos"></table></div></div>
+    <div class="tarjeta ancho"><h3>Cumplimiento de metas por centro</h3><p class="pequeno">Cumplimiento = unidades reales ÷ meta, con las metas ya cerradas. Toque un centro para ver cada meta.</p><div class="tabla"><table id="ecumple"></table></div></div>
+    <div class="tarjeta"><h3>Minutos improductivos por 6M</h3><p class="pequeno">Mano de obra, máquina, método, material, medio ambiente y medición. Debajo de cada una, sus motivos.</p><div class="tabla"><table id="emotivos"></table></div></div>
+    <div class="tarjeta ancho"><div class="tcab"><h3 style="margin:0">Avance de pedidos en confección</h3><label class="pequeno">Ver por <select id="epedpor" style="max-width:160px"><option value="modulo">Módulo</option><option value="linea">Línea</option></select></label></div><p class="pequeno">W trabajadas en módulos en las fechas escogidas arriba. "Hechas en las fechas" son las de ese rango; "Hechas en total" y el avance son contra la cantidad del pedido. Toque un grupo para ver sus W.</p><div class="tabla"><table id="epedidos"></table></div></div>
     <div class="tarjeta ancho"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
   </section>
 
@@ -2018,7 +2017,7 @@ function pintarTablaLinea(lin) {
   lin = lin.filter(a => a.unidades);
   const efl = lin.filter(a => a.eficiencia != null && a.disponibles > 0).sort((a, b) => b.eficiencia - a.eficiencia);
   const sinEf = lin.filter(a => !(a.eficiencia != null && a.disponibles > 0));
-  $('eflinea').innerHTML = '<tr><th>#</th><th>Línea</th><th class="n">Eficiencia</th><th class="n">Min disponibles</th><th class="n">Min netos efectivos</th><th class="n">Unidades</th></tr>' +
+  $('eflinea').innerHTML = '<tr><th>#</th><th>Línea</th><th class="n">Eficiencia</th><th class="n">Min disponibles</th><th class="n">Min producidos</th><th class="n">Unidades</th></tr>' +
     (efl.length || sinEf.length ? efl.map((a, i) => `<tr><td>${i + 1}</td><td><b>${esc(a.clave)}</b></td><td class="n">${pill(a.eficiencia)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.unidades)}</td></tr>`).join('') +
       sinEf.map(a => `<tr><td></td><td>${esc(a.clave)}</td><td class="n"><span class="pequeno">sin SAM</span></td><td class="n">—</td><td class="n">—</td><td class="n">${fmt(a.unidades)}</td></tr>`).join('')
       : '<tr><td colspan="6">No hay registros en estas fechas.</td></tr>');
@@ -2052,8 +2051,6 @@ async function verReportes() {
     regsMeta = await traerTodo('registros', 'fecha,centro,unidades', q => q.eq('anulado', false).gte('fecha', ini).lte('fecha', fin));
   }
   const cumpl = metas.map(m => { const real = regsMeta.filter(r => r.centro === m.centro && r.fecha >= m.fecha && r.fecha <= m.fin).reduce((a, r) => a + (r.unidades || 0), 0); return { ...m, real, enCurso: m.fin >= h && real < m.unidades }; });
-  const [tot] = Logica.resumir(regs, plan, () => 'total');
-  const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0 };
   const cerradas = cumpl.filter(m => !m.enCurso); const dCumple = cerradas.filter(m => m.real >= m.unidades).length;
   const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
   const fc = cerradas.length ? dCumple / cerradas.length : null;
@@ -2070,21 +2067,28 @@ async function verReportes() {
     return hayPlan && !setSem.has(ks(r)) && !setPlan.has(kp(r));
   }).map(ks)).size;
   const fw = wPlan ? wHechas / wPlan : null;
+  // eficacia: una unidad cuenta para el plan si su W estaba en el plan de ese centro (ese día o esa semana); si el plan del centro no trae W, cuenta todo lo del centro
+  const planSinW = new Set([...planDia.filter(p => !p.task_id).map(p => p.fecha + '|' + p.centro), ...planSem.filter(p => !p.task_id).map(p => p.fecha + '|' + p.centro)]);
+  for (const r of regs) r._enPlan = setPlan.has(kp(r)) || setSem.has(ks(r)) || planSinW.has(r.fecha + '|' + r.centro) || planSinW.has(Logica.inicioPeriodo(r.fecha, 'semana') + '|' + r.centro);
+  const uFuera = regs.filter(r => !r._enPlan).reduce((s2, r) => s2 + (r.unidades || 0), 0);
+  const cMeta = cerradas.reduce((s2, m) => s2 + m.unidades, 0), cReal = cerradas.reduce((s2, m) => s2 + m.real, 0), fcum = cMeta ? cReal / cMeta : null;
+  const [tot] = Logica.resumir(regs, plan, () => 'total');
+  const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0 };
   $('ekpis').innerHTML = `
-    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>${fmt(t.producidos)} min producidos de ${fmt(t.disponibles)} disponibles</small>${chipKpi(t.eficiencia)}</div>
-    <div class="kpi${kc(t.eficacia, 1, 0.9)}"><small>Eficacia</small><b class="${t.eficacia == null ? '' : tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `${fmt(t.unidades)} de ${fmt(t.plan)} u planificadas` : 'Sin plan cargado'}</small>${chipKpi(t.eficacia, 1, 0.9, ['Cumplió', 'Cerca del plan', 'Bajo el plan'])}</div>
+    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>min producidos ÷ min disponibles: ${fmt(t.producidos)} ÷ ${fmt(t.disponibles)}</small>${chipKpi(t.eficiencia)}</div>
+    <div class="kpi${kc(t.eficacia, 1, 0.9)}"><small>Eficacia</small><b class="${t.eficacia == null ? '' : tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `u de W del plan ÷ u planificadas: ${fmt(t.enPlan)} ÷ ${fmt(t.plan)}${uFuera ? ` · ${fmt(uFuera)} u fuera del plan` : ''}` : 'Sin plan cargado'}</small>${chipKpi(t.eficacia, 1, 0.9, ['Cumplió', 'Cerca del plan', 'Bajo el plan'])}</div>
     <div class="kpi${kc(fw, 0.9, 0.7)}"><small>W del plan trabajadas</small><b class="${fw == null ? '' : tono(fw)}">${wPlan ? `${fmt(wHechas)} de ${fmt(wPlan)}` : '—'}</b><small>${wPlan ? (wFuera ? `${fmt(wFuera)} W hechas fuera del plan` : 'nada fuera del plan') : 'Sin plan con W en el período'}</small></div>
-    <div class="kpi"><small>Unidades buenas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
-    <div class="kpi${kc(fc, 0.8, 0.5)}"><small>Metas cumplidas</small><b class="${fc == null ? '' : fc >= 0.8 ? 'bueno' : fc >= 0.5 ? 'medio' : 'malo'}">${cerradas.length ? `${dCumple} de ${cerradas.length}` : '—'}</b><small>${cumpl.length ? `${cumpl.length - cerradas.length ? (cumpl.length - cerradas.length) + ' todavía en curso' : 'metas ya cerradas'}` : 'Sin metas en el período'}</small>${chipKpi(fc, 0.8, 0.5, ['Cumplen', 'A medias', 'No cumplen'])}</div>
+    <div class="kpi"><small>Unidades hechas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
+    <div class="kpi${kc(fcum, 1, 0.95)}"><small>Cumplimiento de metas</small><b class="${fcum == null ? '' : fcum >= 1 ? 'bueno' : fcum >= 0.95 ? 'medio' : 'malo'}">${pct(fcum)}</b><small>${cerradas.length ? `u reales ÷ meta: ${fmt(cReal)} ÷ ${fmt(cMeta)} · ${dCumple} de ${cerradas.length} metas cumplidas` : 'Sin metas cerradas en el período'}${cumpl.length - cerradas.length ? ` · ${cumpl.length - cerradas.length} en curso` : ''}</small>${chipKpi(fcum, 1, 0.95, ['Cumplió', 'Cerca de la meta', 'No cumplió'])}</div>
     <div class="kpi k-warn"><small>Minutos improductivos</small><b>${fmt(t.perdidos)}</b><small>${t.disponibles ? pct(t.perdidos / t.disponibles) + ' del tiempo disponible' : ''}</small></div>
     <div class="kpi k-nd"><small>Minutos de ausentismo</small><b>${fmt(t.ausentismo)}</b><small>${t.disponibles ? pct(t.ausentismo / t.disponibles) + ' del tiempo disponible' : ''}</small></div>`;
 
   const noAprov = Math.max(t.disponibles - t.producidos, 0);
   $('eminutos').innerHTML = `
     <div class="kpi"><small>Minutos disponibles</small><b>${fmt(t.disponibles)}</b><small>≈ ${fmt(t.disponibles / 60)} horas reales de trabajo</small></div>
-    <div class="kpi"><small>Minutos netos efectivos</small><b>${fmt(t.producidos)}</b><small>minutos estándar producidos</small></div>
-    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>netos entre disponibles</small></div>
-    <div class="kpi k-bad"><small>No aprovechados</small><b class="${noAprov > 0 ? 'malo' : ''}">${fmt(noAprov)}</b><small>disponibles menos netos${t.disponibles ? ' · ' + pct(noAprov / t.disponibles) : ''}</small></div>
+    <div class="kpi"><small>Minutos producidos</small><b>${fmt(t.producidos)}</b><small>minutos estándar producidos</small></div>
+    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>producidos ÷ disponibles</small></div>
+    <div class="kpi k-bad"><small>No aprovechados</small><b class="${noAprov > 0 ? 'malo' : ''}">${fmt(noAprov)}</b><small>disponibles menos producidos${t.disponibles ? ' · ' + pct(noAprov / t.disponibles) : ''}</small></div>
     <div class="kpi k-warn"><small>De ellos, improductivos</small><b>${fmt(t.perdidos)}</b><small>paros registrados con motivo</small></div>
     <div class="kpi k-nd"><small>De ellos, ausentismo</small><b>${fmt(t.ausentismo)}</b><small>el resto es diferencia de ritmo</small></div>`;
 
@@ -2114,22 +2118,58 @@ async function verReportes() {
   pintarDetalle();
 
   const orden = ordenCentro;
-  const porMod = {}; for (const m of cumpl) { const a = porMod[m.centro] || (porMod[m.centro] = { n: 0, cumple: 0, curso: 0, meta: 0, real: 0 }); a.n++; a.meta += m.unidades; a.real += m.real; if (m.real >= m.unidades) a.cumple++; else if (m.enCurso) a.curso++; }
-  $('ecumple').innerHTML = '<tr><th>Centro</th><th class="n">Metas</th><th class="n">Cumplidas</th><th class="n">En curso</th><th class="n">Meta total</th><th class="n">Real total</th><th class="n">Real / meta</th></tr>' +
-    (Object.entries(porMod).sort((a, b) => orden(a[0]) - orden(b[0])).map(([c, a]) => `<tr><td>${esc(nombreCentro(c))}</td><td class="n">${a.n}</td><td class="n">${a.cumple}</td><td class="n">${a.curso || ''}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n">${pill(a.real / a.meta, 1, 0.95)}</td></tr>`).join('') || '<tr><td colspan="7">Sin metas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
-  const tipoM = { dia: 'Diaria', semana: 'Semanal', mes: 'Mensual' };
-  $('ecumpledia').innerHTML = '<tr><th>Período</th><th>Centro</th><th class="n">Meta</th><th class="n">Real</th><th class="n">Diferencia</th><th>Estado</th></tr>' +
-    (cumpl.sort((a, b) => a.fecha.localeCompare(b.fecha) || orden(a.centro) - orden(b.centro)).map(m => `<tr><td>${esc(Logica.nombrePeriodo(m.fecha, m.periodo))}<br><span class="pequeno">${tipoM[m.periodo]}</span></td><td>${esc(nombreCentro(m.centro))}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td>${m.real >= m.unidades ? '<span class="ch ok">Cumplió</span>' : m.enCurso ? '<span class="ch nd">En curso</span>' : m.real >= m.unidades * 0.95 ? '<span class="ch warn">Cerca de la meta</span>' : '<span class="ch bad">No cumplió</span>'}</td></tr>`).join('') || '<tr><td colspan="6">Sin metas en el período.</td></tr>');
+  pintarMetas(cumpl);
   const mot = {}; for (const r of regs) if (r.minutos_perdidos) mot[r.motivo_perdida || 'Sin motivo'] = (mot[r.motivo_perdida || 'Sin motivo'] || 0) + r.minutos_perdidos;
-  $('emotivos').innerHTML = '<tr><th>Motivo</th><th class="n">Minutos</th></tr>' + (Object.entries(mot).sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="n">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2">Sin minutos improductivos.</td></tr>');
+  const m6t = {}; for (const [m, v] of Object.entries(mot)) { const g = m6De(m); (m6t[g] = m6t[g] || { v: 0, ms: [] }).v += v; m6t[g].ms.push([m, v]); }
+  const totImp = Object.values(mot).reduce((a, b) => a + b, 0);
+  const nomMot = (m) => m === 'Del tablero' ? 'Del tablero (sin motivo)' : m;
+  const ordM6 = [...M6, 'Sin clasificar'].filter(g => m6t[g]).sort((a, b) => (a === 'Sin clasificar') - (b === 'Sin clasificar') || m6t[b].v - m6t[a].v);
+  $('emotivos').innerHTML = '<tr><th>6M</th><th class="n">Minutos</th><th class="n">% del total</th></tr>' + (ordM6.map(g => `<tr class="grupo"><td><b>${esc(g)}</b></td><td class="n"><b>${fmt(m6t[g].v)}</b></td><td class="n"><b>${pct(m6t[g].v / totImp)}</b></td></tr>` + m6t[g].ms.sort((a, b) => b[1] - a[1]).map(([m, v]) => `<tr><td class="pequeno" style="padding-left:22px">${esc(nomMot(m))}</td><td class="n pequeno">${fmt(v)}</td><td class="n pequeno">${pct(v / totImp)}</td></tr>`).join('')).join('') || '<tr><td colspan="3">Sin minutos improductivos.</td></tr>');
   const planCon = plan.filter(p => p.task_id).map(p => ({ ...p, categoria_padre: de(p, 'categoria_padre'), cliente: de(p, 'cliente') }));
   pintarTablaLinea(Logica.resumir(regs, planCon, linea));
   armarRanking(regs, metas, desde, hasta);
   pintarGraficos({ regs, plan, metas: cumpl, cumpl, t, mot, orden, linea, planCon, escala });
-  const enMod = ESTADO.hechas;
-  const peds = PEDIDOS.filter(p => enMod[p.task_id] && regs.some(r => r.task_id === p.task_id)).sort((a, b) => (a.fecha_entrega || '9').localeCompare(b.fecha_entrega || '9'));
-  $('epedidos').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Cliente</th><th>Entrega</th><th class="n">Pedido</th><th class="n">Confeccionadas</th><th class="n">Avance</th><th>Estado</th></tr>' +
-    (peds.map(p => { const u = enMod[p.task_id] || 0; const fin = ESTADO.terminado[p.task_id]; const av = p.cantidad ? u / p.cantidad : null; const tarde = p.fecha_entrega && p.fecha_entrega < h && !fin && (av ?? 0) < 1; return `<tr><td>${esc(p.w)}</td><td>${esc(p.estilo)}</td><td>${esc(p.cliente)}</td><td>${esc(p.fecha_entrega || '')}</td><td class="n">${fmt(p.cantidad)}</td><td class="n">${fmt(u)}</td><td class="n">${pct(av)}</td><td>${fin || (av ?? 0) >= 1 ? '<span class="bueno">Terminado</span>' : tarde ? '<span class="malo">Atrasado</span>' : 'En curso'}</td></tr>`; }).join('') || '<tr><td colspan="8">Sin registros en módulos en el período.</td></tr>');
+  pintarPedidos(regs.filter(r => esModulo(r.centro) && r.task_id), h);
+}
+const PEDABIERTOS = new Set(); let PREGS = [], PHOY = "";
+function pintarPedidos(regs, h) {
+  if (regs) { PREGS = regs; PHOY = h; }
+  const por = $('epedpor').value, enMod = ESTADO.hechas, PORID = new Map(PEDIDOS.map(p => [p.task_id, p]));
+  const lin = (p) => p.categoria_padre || 'Sin línea';
+  const grupos = new Map();
+  for (const r of PREGS) {
+    const p = PORID.get(r.task_id); if (!p) continue;
+    const g = por === 'modulo' ? r.centro : lin(p);
+    if (!grupos.has(g)) grupos.set(g, new Map());
+    const ws = grupos.get(g); const x = ws.get(p.task_id) || { p, per: 0, donde: new Set() };
+    x.per += +r.unidades || 0; x.donde.add(por === 'modulo' ? lin(p) : nombreCentro(r.centro)); ws.set(p.task_id, x);
+  }
+  const estado = (p) => { const u = enMod[p.task_id] || 0, av = p.cantidad ? u / p.cantidad : null, fin = ESTADO.terminado[p.task_id]; return { u, av, txt: fin || (av ?? 0) >= 1 ? '<span class="bueno">Terminado</span>' : p.fecha_entrega && p.fecha_entrega < PHOY ? '<span class="malo">Atrasado</span>' : 'En curso', tarde: !(fin || (av ?? 0) >= 1) && p.fecha_entrega && p.fecha_entrega < PHOY }; };
+  const orden = [...grupos.keys()].sort((a, b) => por === 'modulo' ? ordenCentro(a) - ordenCentro(b) || a.localeCompare(b) : a.localeCompare(b));
+  $('epedidos').innerHTML = `<tr><th>${por === 'modulo' ? 'Módulo' : 'Línea'} / W</th><th>Estilo</th><th>${por === 'modulo' ? 'Línea' : 'Módulo'}</th><th>Cliente</th><th>Entrega</th><th class="n">Pedido</th><th class="n">Hechas en las fechas</th><th class="n">Hechas en total</th><th class="n">Avance</th><th>Estado</th></tr>` +
+    (orden.map(g => {
+      const ws = [...grupos.get(g).values()].sort((a, b) => (a.p.fecha_entrega || '9').localeCompare(b.p.fecha_entrega || '9'));
+      const ped = ws.reduce((a, x) => a + (+x.p.cantidad || 0), 0), per = ws.reduce((a, x) => a + x.per, 0), tot = ws.reduce((a, x) => a + estado(x.p).u, 0), atr = ws.filter(x => estado(x.p).tarde).length;
+      const ab = PEDABIERTOS.has(g), nom = por === 'modulo' ? nombreCentro(g) : g;
+      return `<tr class="grupo" data-pg="${esc(g)}" style="cursor:pointer"><td><b>${ab ? '▾' : '▸'} ${esc(nom)}</b> <span class="pequeno">· ${ws.length} W</span></td><td></td><td></td><td></td><td></td><td class="n"><b>${fmt(ped)}</b></td><td class="n"><b>${fmt(per)}</b></td><td class="n"><b>${fmt(tot)}</b></td><td class="n"><b>${pct(ped ? tot / ped : null)}</b></td><td>${atr ? `<span class="malo">${atr} atrasada${atr > 1 ? 's' : ''}</span>` : ''}</td></tr>` +
+        (ab ? ws.map(x => { const e = estado(x.p); return `<tr><td style="padding-left:22px">${x.p.w ? esc(x.p.w) : '<span class="pequeno">Del tablero</span>'}</td><td>${esc(x.p.estilo || '')}</td><td class="pequeno">${esc([...x.donde].join(', '))}</td><td class="pequeno">${esc(x.p.cliente || '')}</td><td>${esc(x.p.fecha_entrega || '')}</td><td class="n">${fmt(x.p.cantidad)}</td><td class="n">${fmt(x.per)}</td><td class="n">${fmt(e.u)}</td><td class="n">${pct(e.av)}</td><td>${e.txt}</td></tr>`; }).join('') : '');
+    }).join('') || '<tr><td colspan="10">Sin W trabajadas en módulos en esas fechas.</td></tr>');
+  $('epedidos').querySelectorAll('[data-pg]').forEach(tr => tr.onclick = () => { const g = tr.dataset.pg; PEDABIERTOS.has(g) ? PEDABIERTOS.delete(g) : PEDABIERTOS.add(g); pintarPedidos(); });
+}
+const MABIERTOS = new Set(); let MCUMPL = [];
+function pintarMetas(cumpl) {
+  if (cumpl) MCUMPL = cumpl;
+  const tipoM = { dia: 'Diaria', semana: 'Semanal', mes: 'Mensual' };
+  const estado = (m) => m.enCurso ? '<span class="ch nd">En curso</span>' : m.real >= m.unidades ? '<span class="ch ok">Cumplió</span>' : m.real >= m.unidades * 0.95 ? '<span class="ch warn">Cerca de la meta</span>' : '<span class="ch bad">No cumplió</span>';
+  const porMod = {};
+  for (const m of MCUMPL) { const a = porMod[m.centro] || (porMod[m.centro] = { metas: [], n: 0, cumple: 0, curso: 0, meta: 0, real: 0 }); a.metas.push(m); if (m.enCurso) { a.curso++; continue; } a.n++; a.meta += m.unidades; a.real += m.real; if (m.real >= m.unidades) a.cumple++; }
+  $('ecumple').innerHTML = '<tr><th>Centro</th><th class="n">Metas cumplidas</th><th class="n">Meta</th><th class="n">Real</th><th class="n">Diferencia</th><th class="n">Cumplimiento</th></tr>' +
+    (Object.entries(porMod).sort((a, b) => ordenCentro(a[0]) - ordenCentro(b[0])).map(([c, a]) => {
+      const ab = MABIERTOS.has(c);
+      return `<tr class="grupo" data-mc="${esc(c)}" style="cursor:pointer"><td>${ab ? '▾' : '▸'} ${esc(nombreCentro(c))}</td><td class="n">${a.n ? `${a.cumple} de ${a.n}` : '—'}${a.curso ? ` <span class="pequeno">· ${a.curso} en curso</span>` : ''}</td><td class="n">${fmt(a.meta)}</td><td class="n">${fmt(a.real)}</td><td class="n">${a.n ? fmt(a.real - a.meta) : ''}</td><td class="n">${a.meta ? pill(a.real / a.meta, 1, 0.95) : ''}</td></tr>` +
+        (ab ? a.metas.sort((x, y) => x.fecha.localeCompare(y.fecha)).map(m => `<tr><td><span class="sang" style="width:18px"></span><span class="pequeno">${esc(Logica.nombrePeriodo(m.fecha, m.periodo))} · ${tipoM[m.periodo]}</span></td><td class="n">${estado(m)}</td><td class="n">${fmt(m.unidades)}</td><td class="n">${fmt(m.real)}</td><td class="n">${fmt(m.real - m.unidades)}</td><td class="n">${m.enCurso ? '' : pill(m.real / m.unidades, 1, 0.95)}</td></tr>`).join('') : '');
+    }).join('') || '<tr><td colspan="6">Sin metas en el período. Puedes ponerlas en Metas o subirlas en Cargar archivos.</td></tr>');
+  $('ecumple').querySelectorAll('[data-mc]').forEach(tr => tr.onclick = () => { const c = tr.dataset.mc; MABIERTOS.has(c) ? MABIERTOS.delete(c) : MABIERTOS.add(c); pintarMetas(); });
 }
 function pintarDetalle() {
   if (!EDET) return;
@@ -2151,6 +2191,7 @@ $('earea').onchange = () => { $('ecentro').value = ''; verReportes(); };
 $('ecentro').onchange = verReportes;
 $('elimpiar').onclick = () => { const [a, b, e] = rangoRapido('semana'); $('edesde').value = a; $('ehasta').value = b; $('eescala').value = e; marcarRapido('semana'); $('earea').value = ''; $('ecentro').value = ''; EGRUPOS.splice(0, EGRUPOS.length, 'area', 'centro'); EABIERTOS.clear(); if ($('egrupos')._pinta) $('egrupos')._pinta(); $('gdiastit').textContent = 'Unidades y eficiencia por ' + { dia: 'día', semana: 'semana', mes: 'mes' }[e]; verReportes(); aviso('Filtros borrados: esta semana, todas las áreas'); };
 $('eescala').onchange = () => { $('gdiastit').textContent = 'Unidades y eficiencia por ' + { dia: 'día', semana: 'semana', mes: 'mes' }[$('eescala').value]; verReportes(); };
+$('epedpor').onchange = () => pintarPedidos();
 $('eexcel').onclick = () => {
   const cols = ['fecha', 'centro', 'w', 'estilo', 'cliente', 'hora_inicio', 'hora_fin', 'minutos_pausa', 'personas', 'unidades', 'sam', 'minutos_producidos', 'minutos_disponibles', 'minutos_perdidos', 'motivo_perdida', 'minutos_ausentismo', 'categoria_padre', 'notas'];
   const csv = '﻿' + cols.join(';') + '\n' + ULTIMOS.map(r => cols.map(c => { const v = r[c] ?? ''; return typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"'; }).join(';')).join('\n');
@@ -2223,8 +2264,6 @@ function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCo
   const efl = lin.filter(a => a.eficiencia != null && a.disponibles > 0).sort((a, b) => b.eficiencia - a.eficiencia);
   grafico('geflinea', { type: 'bar', data: { labels: efl.length ? efl.map(a => a.clave) : ['Sin datos'], datasets: [{ label: 'Eficiencia', data: efl.map(a => +(a.eficiencia * 100).toFixed(1)), backgroundColor: efl.map((a, i) => i === 0 ? C.lima : i === efl.length - 1 && efl.length > 1 ? C.naranja : C.navy), borderRadius: 6, etiqueta: p1 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, suggestedMax: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } } });
 
-  const mo = Object.entries(mot).sort((a, b) => b[1] - a[1]);
-  grafico('gmotivos', { type: 'bar', data: { labels: mo.length ? mo.map(x => x[0]) : ['Sin minutos improductivos'], datasets: [{ label: 'Minutos', data: mo.length ? mo.map(x => x[1]) : [0], backgroundColor: C.naranja, borderRadius: 6, etiqueta: v => fmt(v) }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } });
 }
 
 // ---------- Metas ----------
@@ -2653,12 +2692,19 @@ const jornadaDe = (c, f) => {
 };
 // rango en que las unidades cuadran con el tiempo y el SAM para que la jefa pueda cerrar (sin contar pausas ni paros)
 const CIERRE = { min: 0.4, max: 1.2 };
-function chequeoCierre(a, total) {
+async function personasCompartidas(a) {
+  const { data: otros } = await sb.from('registros').select('id').eq('centro', a.centro).is('hora_fin', null).eq('anulado', false).neq('id', a.id);
+  if (!(otros || []).length) return false;
+  const { data: rp } = await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', [a.id, ...otros.map(x => x.id)]);
+  const mias = new Set((rp || []).filter(x => x.registro_id === a.id).map(x => x.persona_id));
+  return (rp || []).some(x => x.registro_id !== a.id && mias.has(x.persona_id));
+}
+function chequeoCierre(a, total, compartido) {
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, sam = SAM[p.estilo + '|' + grupoDe(a.centro)];
   const n = Number(a.personas) || 0, ini = aMin(a.hora_inicio), fin = minutosDelDia(new Date().toISOString(), a.fecha);
   const m = minutosPausas(CR ? CR.pausas : [], a.fecha, ini, fin), minTrab = fin - ini - m.pausa - m.paro, efec = n * minTrab;
   if (!total) return 'Faltan registrar unidades. Ponga lo que hicieron en cada talla con Registrar unidades.';
-  if (!sam || !n || minTrab < 15) return null;
+  if (compartido || !sam || !n || minTrab < 15) return null;
   const e = total * sam / efec, cola = ' Si están bien, pida a un supervisor o a ingeniería que cierre el tiempo.';
   if (e < CIERRE.min) return `Faltan registrar unidades. Con ${fmt(n, 0)} personas y ${fmt(minTrab)} min de trabajo, por el SAM (minutos por prenda) deberían llevar al menos ${fmt(Math.ceil(efec * CIERRE.min / sam))} u, y llevan ${fmt(total)} u. Registre las que faltan.` + cola;
   if (e > CIERRE.max) return `Las unidades no cuadran con el tiempo. Con ${fmt(n, 0)} personas y ${fmt(minTrab)} min de trabajo, por el SAM (minutos por prenda) salen como máximo ${fmt(Math.floor(efec * CIERRE.max / sam))} u, y pusieron ${fmt(total)} u. Revise las tallas.` + cola;
@@ -2671,10 +2717,21 @@ async function cargarJornada() {
 }
 const MOTIVOS_PAUSA = [
   { m: 'Almuerzo', t: 'pausa' }, { m: 'Pausa activa', t: 'pausa' },
-  { m: 'Falta de material', t: 'paro' }, { m: 'Espera de corte', t: 'paro' }, { m: 'Máquina dañada', t: 'paro' },
-  { m: 'Cambio de estilo', t: 'paro' }, { m: 'Reproceso o calidad', t: 'paro' }, { m: 'Reunión o capacitación', t: 'paro' }, { m: 'Otro', t: 'paro' }
+  { m: 'Falta de personal', t: 'paro', m6: 'Mano de obra' }, { m: 'Reunión o capacitación', t: 'paro', m6: 'Mano de obra' },
+  { m: 'Máquina dañada', t: 'paro', m6: 'Máquina' }, { m: 'Ajuste o calibración de máquina', t: 'paro', m6: 'Máquina' },
+  { m: 'Cambio de estilo', t: 'paro', m6: 'Método' }, { m: 'Reproceso o calidad', t: 'paro', m6: 'Método' },
+  { m: 'Falta de material', t: 'paro', m6: 'Material' }, { m: 'Espera de corte', t: 'paro', m6: 'Material' },
+  { m: 'Corte de luz', t: 'paro', m6: 'Medio ambiente' }, { m: 'Calor, ruido o espacio', t: 'paro', m6: 'Medio ambiente' },
+  { m: 'Espera de revisión o medidas', t: 'paro', m6: 'Medición' },
+  { m: 'Otro', t: 'paro' }
 ];
+const M6 = ['Mano de obra', 'Máquina', 'Método', 'Material', 'Medio ambiente', 'Medición'];
+const m6De = (m) => (MOTIVOS_PAUSA.find(x => x.m === m) || {}).m6 || 'Sin clasificar';
+const opcionesMotivo = (conPausas) => (conPausas ? `<optgroup label="Pausa (no es paro)">${MOTIVOS_PAUSA.filter(x => x.t === 'pausa').map(x => `<option>${esc(x.m)}</option>`).join('')}</optgroup>` : '')
+  + M6.map(g => `<optgroup label="${g}">${MOTIVOS_PAUSA.filter(x => x.m6 === g).map(x => `<option>${esc(x.m)}</option>`).join('')}</optgroup>`).join('')
+  + `<optgroup label="Otro"><option>Otro</option></optgroup>`;
 const PAUSA_REABIERTO = 'Estuvo cerrado';
+if ($('rmotivo')) $('rmotivo').innerHTML = '<option value="">Ninguno</option>' + opcionesMotivo(false);
 const tipoPausa = (m) => m === PAUSA_REABIERTO ? 'pausa' : (MOTIVOS_PAUSA.find(x => x.m === m) || { t: 'paro' }).t;
 const MOTIVOS_AUSENCIA = ['Cita médica', 'Enfermedad', 'Calamidad doméstica', 'Permiso personal', 'Trámite', 'Salió sin aviso', 'Otro'];
 const aMin = (h) => { const [a, b] = String(h || '0:0').slice(0, 5).split(':').map(Number); return a * 60 + b; };
@@ -2927,7 +2984,7 @@ function pintarCorriendo() {
     ${a.fecha < hoy() ? `<div class="aviso" style="margin-top:8px">Este tiempo empezó el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} y quedó sin cerrar. Pon las unidades de ese día y ciérralo; hoy se inicia la W otra vez en Registrar.</div>` : ''}
     <div class="corbotones">${a.fecha < hoy() ? '' : abiertaP
       ? `<button class="btn azul grande" id="treanudar">▶ Reanudar trabajo</button>`
-      : `<select id="tpmotivo"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja grande" id="tpausar">❚❚ Pausar</button>`}
+      : `<select id="tpmotivo"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja grande" id="tpausar">❚❚ Pausar</button>`}
       <button class="btn verde grande" id="tcerrar">■ Cerrar este tiempo</button>
     </div>`;
   abrirVentana(c, alCerrarCorre, simple ? '680px' : '1100px');
@@ -2966,7 +3023,7 @@ function pintarCorriendo() {
   if ($('tcerrar')) $('tcerrar').onclick = () => abrirCierre();
   if ($('thecho')) $('thecho').onclick = () => abrirCierre();
 }
-function abrirCierre() {
+async function abrirCierre() {
   const a = CR.a, ins = [...ventanaCorre().querySelectorAll('input[data-talla]')];
   const vacias = ins.filter(i => i.value === '');
   ins.forEach(i => i.classList.toggle('falta', i.value === ''));
@@ -2974,7 +3031,7 @@ function abrirCierre() {
   if (ROL === 'jefa') { const ex = excesoCorte(); if (ex.length) return aviso('No se puede pasar de lo cortado que registró ingeniería o supervisión: ' + esc(ex.join(', ')) + '. Si cortaron más, pídales que lo corrijan.', true); }
   const total = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
   if (ROL === 'jefa' && a.fecha < hoy()) return aviso(`Este tiempo quedó abierto del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}. Pida a un supervisor o a ingeniería que lo cierre con la hora real.`, true);
-  if (ROL === 'jefa') { const ch = chequeoCierre(a, total); if (ch) return aviso(esc(ch), true); }
+  if (ROL === 'jefa') { const ch = chequeoCierre(a, total, await personasCompartidas(a)); if (ch) return aviso(esc(ch), true); }
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0">Cerrar el tiempo de la ${esc(p.w || 'W')}</h3>
@@ -3074,7 +3131,7 @@ async function iniciarTiempo(task, extra) {
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0">¿Quiénes van a trabajar en la W ${esc(p.w || task)}?</h3>
     <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Si escoge a alguien que está en otra W, pasa a esta. Las que están fuera del módulo no se pueden escoger.</p>
-    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = fu; return `<label class="${dis || oc ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : oc ? '' : 'checked'}>${esc(x.nombre)}${oc ? ` <small>· en ${esc(wDe(oc))}, pasa a esta</small>` : fu ? ' <small>· fuera del módulo</small>' : ''}</label>`; }).join('')}</div>
+    <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = fu; return `<label class="${dis ? 'nopuede' : oc ? 'otra' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : oc ? '' : 'checked'}>${esc(x.nombre)}${fu ? ' <small>· fuera del módulo</small>' : oc ? ` <small>· ahora en ${esc(wDe(oc))}; si la marca, pasa a esta</small>` : ''}</label>`; }).join('')}</div>
     <div style="margin-top:8px"><select id="epOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
     <div class="botonera"><button class="btn azul grande" id="epOk">Iniciar</button><button class="btn claro" id="epTodos">Quitar a todas</button><button class="btn claro" id="epNo">Cancelar</button></div><div id="epMsg"></div>`;
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '760px');
@@ -3657,7 +3714,7 @@ async function pintarEnProceso() {
     return { ped, falta: Math.max(0, ped - hechas) };
   };
   const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
-  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
+  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
   if (ROL === 'jefa') {
     caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0 0 4px">En proceso</h3>${lista.map(a => {

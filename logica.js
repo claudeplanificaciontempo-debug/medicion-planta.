@@ -263,9 +263,11 @@
     const k = (x) => clave(x);
     for (const r of registros) {
       const id = k(r);
-      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0 });
+      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0, enPlan: 0 });
       a.ausentismo += r.minutos_ausentismo || 0;
       a.unidades += r.unidades || 0;
+      // eficacia: solo cuentan las unidades de W que estaban en el plan (si el registro no dice, cuenta)
+      if (r._enPlan !== false) a.enPlan += r.unidades || 0;
       a.perdidos += r.minutos_perdidos || 0;
       a.registros += 1;
       // la eficiencia solo usa registros con SAM; sin SAM sus unidades quedan aparte en sinSam
@@ -273,12 +275,12 @@
     }
     for (const p of plan || []) {
       const id = k(p);
-      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0 });
+      const a = g[id] || (g[id] = { clave: id, unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0, registros: 0, enPlan: 0 });
       a.plan += p.unidades || 0;
     }
     for (const a of Object.values(g)) {
       a.eficiencia = a.disponibles > 0 ? a.producidos / a.disponibles : null;
-      a.eficacia = a.plan > 0 ? a.unidades / a.plan : null;
+      a.eficacia = a.plan > 0 ? a.enPlan / a.plan : null;
     }
     return Object.values(g);
   }
