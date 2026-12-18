@@ -445,9 +445,10 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .reloj{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}.reloj>div{background:#F1F7FE;border-radius:12px;padding:8px 12px}
 .reloj small{display:block;font-size:12px;color:#5C6B80}.reloj b{font-size:30px;font-variant-numeric:tabular-nums;color:#12295A;letter-spacing:.02em}
 .reloj.pausa>div:last-child{background:#FFF1E0}.reloj.pausa>div:last-child b{color:#C25E00}
-.tlista{display:flex;flex-direction:column;gap:5px;margin:8px 0 10px}.tfila{display:grid;grid-template-columns:62px 1fr 110px;gap:8px;align-items:center;border-bottom:1px solid #EEF1F5;padding:3px 0;margin:0}
+.tlista{display:flex;flex-direction:column;gap:5px;margin:8px 0 10px}.tfila{display:grid;grid-template-columns:48px 1fr 1fr 1fr 92px;gap:8px;align-items:center;border-bottom:1px solid #EEF1F5;padding:3px 0;margin:0}
 .tfila b{font-size:17px;color:#12295A}.tfila small{color:#6B7A90;font-size:12px}.tfila input{height:34px;min-height:0;text-align:center;font-size:16px;font-weight:700}
-.tfila.ttot{border-bottom:0;border-top:2px solid #12295A;padding-top:6px}.tfila.ttot span{text-align:center;font-weight:800;font-size:17px;color:#12295A}
+.tfila>span{font-size:15px;color:#33415C;text-align:center}.tfila.tcabt{border-bottom:2px solid #D8DEE8}.tfila.tcabt span{font-size:12px;font-weight:700;color:#6B7A90;text-align:center}.tfila.tcabt span:first-child{text-align:left}.tfila .tya{font-weight:700;color:#1F5FD1}.tfila .tfal{font-weight:700}.tfila .tfal.ok{color:#2F7D1E;font-size:13px}.tfila .tfal.pasa{color:#B0301E;font-size:13px}.tfila.tcomp{background:#F3F8EF}
+.tfila.ttot{border-bottom:0;border-top:2px solid #12295A;padding-top:6px}.tfila.ttot span{text-align:center;font-size:15px;font-weight:800;font-size:17px;color:#12295A}
 input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .corbotones{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid #E3E7ED}.corbotones select{max-width:240px;height:42px}
 .btn.naranja{background:#F28C1B;color:#fff}.btn.azul{background:#1F5FD1;color:#fff}.btn.verde{background:#3F8A16;color:#fff}.corbotones #tcerrar{margin-left:auto}
@@ -2845,8 +2846,11 @@ function pintarCorriendo() {
       <div class="cortallas">
         <h3 style="margin-top:0">Unidades por talla</h3>
         <p class="pequeno">${CR.ptallas.length ? (CR.ptallas.some(t => t.validado_en) ? 'Al lado sale lo cortado que validó el ingeniero.' : 'El corte no está validado todavía; al lado sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'} Son obligatorias para cerrar: pon 0 en la talla que no hicieron.</p>
-        <div class="tlista">${tallas.map(t => `<label class="tfila"><b>${esc(t)}</b><small>${baseTxt(t)}${antes(t) ? ' · antes ' + fmt(antes(t)) : ''}</small><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`).join('')}
-          <div class="tfila ttot"><b>Total</b><small></small><span id="ttotal">0</span></div></div>
+        <div class="tlista">
+          <div class="tfila tcabt"><span>Talla</span><span>${CR.ptallas.some(t => t.cortado != null) ? 'Cortadas' : 'Pedidas'}</span><span>Ya hechas</span><span>Faltan</span><span>Hoy</span></div>
+          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
+          <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>
+        <p class="pequeno" style="margin-top:0">En <b>Hoy</b> va solo lo que hicieron en este tiempo; lo de días anteriores ya está en "Ya hechas".</p>
         <button class="btn claro" id="tavance">Guardar avance</button>
       </div>
     </div>
@@ -2857,7 +2861,10 @@ function pintarCorriendo() {
       <button class="btn verde grande" id="tcerrar">■ Cerrar este tiempo</button>
     </div>`;
   abrirVentana(c, alCerrarCorre, '1100px');
-  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = fmt(n) + ' u'; if (CR) CR.vivoU = n; pintarEfi($('trefi'), eficienciaViva(a, CR ? CR.pausas : [], n)); };
+  const sumar = () => { const n = [...c.querySelectorAll('input[data-talla]')].reduce((s, i) => s + (parseInt(i.value) || 0), 0); $('ttotal').textContent = fmt(n) + ' u';
+    let sb2 = 0, sa = 0, sf = 0, hayB = false;
+    c.querySelectorAll('.tfal').forEach(f => { const hoyU = parseInt(f.parentElement.querySelector('input').value) || 0, an = +f.dataset.an; sa += an; if (f.dataset.b === '') { f.textContent = '—'; return; } hayB = true; const b = +f.dataset.b, fal = b - an - hoyU; sb2 += b; sf += Math.max(0, fal); f.textContent = fal < 0 ? 'pasa ' + fmt(-fal) : fal === 0 ? '✓ completa' : fmt(fal); f.className = 'tfal' + (fal < 0 ? ' pasa' : fal === 0 ? ' ok' : ''); });
+    $('ttb').textContent = hayB ? fmt(sb2) : '—'; $('tta').textContent = fmt(sa); $('ttf').textContent = hayB ? fmt(sf) : '—'; if (CR) CR.vivoU = n; pintarEfi($('trefi'), eficienciaViva(a, CR ? CR.pausas : [], n)); };
   c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta'); sumar(); }); sumar();
   const tic = () => {
     const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1 || !CR) return false;
