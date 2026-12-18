@@ -2565,12 +2565,13 @@ function statsIng() {
   ING.st = { s, uso };
 }
 const sinMinIng = (o) => o.activo && o.tipo !== 'puntadas' && o.minutos == null;
+const fotoEst = (e) => (PEDIDOS.find(p => p.estilo === e && p.foto_path) || {}).foto_path;
 const nomPed = (p) => p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '';
 async function verIngenieria() {
   await cargarIng(); statsIng();
   const sm = ING.ops.filter(sinMinIng).length;
   $('iresumen').innerHTML = `<div><b>${fmt(ING.refs.length)}</b><small>referencias armadas</small></div><div><b>${fmt(ING.ops.length)}</b><small>operaciones en la base</small></div>` + (sm ? `<div class="av"><b>${fmt(sm)}</b><small>sin minutos</small></div>` : '');
-  await urlsFotos(ING.refs.map(r => PEDIDOS.find(p => p.estilo === r.referencia)?.foto_path).filter(Boolean));
+  await urlsFotos(ING.refs.map(r => fotoEst(r.referencia)).filter(Boolean));
   pintarRefs();
   const gs = gruposIng(); if (!ING.tab || !gs.includes(ING.tab)) ING.tab = gs.find(g => ING.ops.some(o => o.grupo === g)) || gs[0];
   $('ibgrupo').value = ING.tab; $('ippm').value = ING.ppm;
@@ -2581,11 +2582,12 @@ async function verIngenieria() {
 }
 function pintarRefs() {
   const txt = $('ibuscar').value, q = normT(txt), Q = txt.trim().toUpperCase(), st = ING.st?.s || {};
-  const coinc = (t) => !q || normT(t).includes(q), fotoDe = (ref) => PEDIDOS.find(p => p.estilo === ref)?.foto_path;
+  const coinc = (t) => !q || normT(t).includes(q), fotoDe = fotoEst;
   let h = '';
   if (Q && !/\s/.test(Q) && !ING.refs.some(r => r.referencia === Q)) {
     const p = PEDIDOS.find(x => x.estilo === Q);
-    h += `<button class="iref nueva" data-ref="${esc(Q)}">${p?.foto_path && FOTOS[p.foto_path] ? imgFoto(p.foto_path, 'fotog') : '<div class="if">+</div>'}<div class="ix"><div class="ir">Crear ${esc(Q)}</div><div class="in">${p ? esc(nomPed(p)) || 'Tiene pedidos' : 'Referencia nueva'}</div><div class="im">Presiona Enter o toca aquí para armarla</div></div></button>`;
+    const fq = fotoEst(Q);
+    h += `<button class="iref nueva" data-ref="${esc(Q)}">${fq && FOTOS[fq] ? imgFoto(fq, 'fotog') : '<div class="if">+</div>'}<div class="ix"><div class="ir">Crear ${esc(Q)}</div><div class="in">${p ? esc(nomPed(p)) || 'Tiene pedidos' : 'Referencia nueva'}</div><div class="im">Presiona Enter o toca aquí para armarla</div></div></button>`;
   }
   h += ING.refs.filter(r => coinc(r.referencia + ' ' + (r.nombre || '') + ' ' + (r.categoria || ''))).map(r => {
     const x = st[r.referencia] || { n: 0, min: 0, falta: 0 }, f = fotoDe(r.referencia);
@@ -2596,6 +2598,7 @@ function pintarRefs() {
   if (q) {
     const ya = new Set(ING.refs.map(r => r.referencia)), vistos = new Set();
     for (const p of PEDIDOS) { if (!p.estilo || ya.has(p.estilo) || p.estilo === Q || vistos.has(p.estilo)) continue; if (!coinc(p.estilo + ' ' + (p.nombre || '') + ' ' + (p.categoria || '') + ' ' + (p.categoria_padre || ''))) continue; vistos.add(p.estilo); pend.push(p); if (pend.length >= 8) break; }
+    pend = pend.map(p => ({ ...p, foto_path: fotoEst(p.estilo) }));
     h += pend.map(p => `<button class="iref sin" data-ref="${esc(p.estilo)}">${p.foto_path && FOTOS[p.foto_path] ? imgFoto(p.foto_path, 'fotog') : `<div class="if">${esc(String(p.estilo).slice(0, 2))}</div>`}<div class="ix"><div class="ir">${esc(p.estilo)}</div><div class="in">${esc(nomPed(p)) || '&nbsp;'}</div><div class="im">Sin armar · toca para armarla</div></div></button>`).join('');
   }
   if (!h) h = `<div class="ivacio">${q ? 'Nada coincide con «' + esc(txt) + '».' : 'Todavía no hay referencias armadas. Escribe un código arriba y presiona Enter.'}</div>`;
@@ -2800,8 +2803,8 @@ async function abrirRef(ref) {
     $('icopiar').innerHTML = '<option value="">Copiar de una parecida…</option>' + otras.map(x => `<option value="${esc(x.referencia)}">${esc(x.referencia)}${x.nombre ? ' · ' + esc(x.nombre) : ''}${x.categoria ? ' (' + esc(x.categoria) + ')' : ''}</option>`).join(''); }
   limpiarAdd();
   $('iarmar').style.display = '';
-  if (p?.foto_path) await urlsFotos([p.foto_path]);
-  $('ifoto').innerHTML = p?.foto_path ? imgFoto(p.foto_path, 'fotog') : '';
+  const fr = fotoEst(ref); if (fr) await urlsFotos([fr]);
+  $('ifoto').innerHTML = fr ? imgFoto(fr, 'fotog') : '';
   $('ititulo').textContent = 'Referencia ' + ref + (r ? '' : ' (nueva)');
   $('imsg').innerHTML = '';
   $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.toggle('sel', b.dataset.ref === ref));
