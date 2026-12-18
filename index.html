@@ -889,7 +889,7 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="kpis" id="ekpis"></div>
     <div class="tarjeta ancho"><h3>Resumen de todas las áreas</h3><p class="pequeno">Lo hecho en el período en cada área, frente a su meta, y lo que está pendiente hoy en los pedidos abiertos. Todos los módulos cuentan como Confección. Toca un área para ver solo esa.</p><div class="tabla"><table id="eareas"></table></div></div>
-    <div class="tarjeta ancho"><h3>Minutos disponibles frente a minutos producidos</h3><p class="pequeno">Disponibles = personas × tiempo trabajado sin pausas. Producidos = unidades × SAM (minutos estándar). Solo cuentan los registros con SAM.</p><div class="kpis" id="eminutos"></div></div>
+    <div class="tarjeta ancho"><h3>Minutos disponibles frente a minutos producidos</h3><p class="pequeno">Disponibles = personas × tiempo trabajado sin pausas. Producidos = unidades × SAM (minutos estándar). Solo cuentan los registros con SAM.</p><div class="rapidos rapidos-eco" style="margin:8px 0"><button class="btn claro chico" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button><button class="btn claro chico" data-r="semana">Esta semana</button><button class="btn claro chico" data-r="semanap">Semana pasada</button><button class="btn claro chico" data-r="mes">Este mes</button><button class="btn claro chico" data-r="mesp">Mes pasado</button></div><p class="pequeno"><b data-rango></b></p><div class="kpis" id="eminutos"></div><h4 style="margin:16px 0 6px">Por módulo</h4><div class="tabla"><table id="eminmod"></table></div></div>
     <div class="tarjeta ancho"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Ranking de módulos</h3><div style="display:flex;gap:8px;align-items:center"><label style="margin:0">Ordenar por</label><select id="rkorden" style="width:auto"><option value="ef">Eficiencia</option><option value="cump">Cumplimiento de meta</option><option value="u">Unidades</option></select></div></div><p class="pequeno">Del mejor al peor en las fechas elegidas. Eficiencia = minutos producidos ÷ minutos disponibles; cumplimiento = unidades ÷ meta de los días con meta.</p><div class="tabla"><table id="eranking"></table></div></div>
     <div class="tarjeta ancho"><h3>Eficiencia por línea de prenda</h3><p class="pequeno">Minutos producidos ÷ minutos disponibles de cada línea, de la mejor a la peor.</p><div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start" class="dosc"><div><canvas id="geflinea"></canvas></div><div class="tabla"><table id="eflinea"></table></div></div></div>
     <div class="graficos">
@@ -903,7 +903,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta ancho"><h3>Detalle agrupado</h3><p class="pequeno">Como en Odoo: elige uno o varios niveles para agrupar y toca cada grupo para abrirlo. Al final de cada grupo están los registros.</p><div id="egrupos"></div><div class="tabla" style="margin-top:10px;max-height:75vh"><table id="edetalle"></table></div></div>
     <div class="tarjeta ancho"><h3>Cumplimiento de metas por centro</h3><p class="pequeno">Cumplimiento = unidades reales ÷ meta, con las metas ya cerradas. Toque un centro para ver cada meta.</p><div class="tabla"><table id="ecumple"></table></div></div>
     <div class="tarjeta"><h3>Minutos improductivos por 6M</h3><p class="pequeno">Mano de obra, máquina, método, material, medio ambiente y medición. Debajo de cada una, sus motivos.</p><div class="tabla"><table id="emotivos"></table></div></div>
-    <div class="tarjeta ancho"><div class="tcab"><h3 style="margin:0">Avance de pedidos en confección</h3><label class="pequeno">Ver por <select id="epedpor" style="max-width:160px"><option value="modulo">Módulo</option><option value="linea">Línea</option></select></label></div><p class="pequeno">W trabajadas en módulos en las fechas escogidas arriba. "Hechas en las fechas" son las de ese rango; "Hechas en total" y el avance son contra la cantidad del pedido. Toque un grupo para ver sus W.</p><div class="tabla"><table id="epedidos"></table></div></div>
+    <div class="tarjeta ancho"><div class="tcab"><h3 style="margin:0">Avance de pedidos en confección</h3><label class="pequeno">Ver por <select id="epedpor" style="max-width:160px"><option value="modulo">Módulo</option><option value="linea">Línea</option></select></label></div><div class="rapidos rapidos-eco" style="margin:8px 0"><button class="btn claro chico" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button><button class="btn claro chico" data-r="semana">Esta semana</button><button class="btn claro chico" data-r="semanap">Semana pasada</button><button class="btn claro chico" data-r="mes">Este mes</button><button class="btn claro chico" data-r="mesp">Mes pasado</button></div><p class="pequeno"><b data-rango></b> W trabajadas en módulos en esas fechas. "Hechas en las fechas" son las de ese rango; "Hechas en total" y el avance son contra la cantidad del pedido. Toque un grupo para ver sus W.</p><div class="tabla"><table id="epedidos"></table></div></div>
     <div class="tarjeta ancho"><button class="btn claro" id="eexcel">Descargar registros (CSV)</button></div>
   </section>
 
@@ -1986,7 +1986,7 @@ function rangoRapido(r) {
   if (r === 'mes') return [mes, h, 'semana'];
   const i = Logica.inicioPeriodo(sumarDias(mes, -1), 'mes'); return [i, Logica.finPeriodo(i, 'mes'), 'semana'];
 }
-const marcarRapido = (r) => $('erapidos').querySelectorAll('button').forEach(b => b.classList.toggle('activo', b.dataset.r === r));
+const marcarRapido = (r) => document.querySelectorAll('#erapidos button, .rapidos-eco button').forEach(b => b.classList.toggle('activo', b.dataset.r === r));
 let RANK = [];
 function pintarRanking() {
   const por = $('rkorden').value || 'ef';
@@ -2091,6 +2091,10 @@ async function verReportes() {
     <div class="kpi k-bad"><small>No aprovechados</small><b class="${noAprov > 0 ? 'malo' : ''}">${fmt(noAprov)}</b><small>disponibles menos producidos${t.disponibles ? ' · ' + pct(noAprov / t.disponibles) : ''}</small></div>
     <div class="kpi k-warn"><small>De ellos, improductivos</small><b>${fmt(t.perdidos)}</b><small>paros registrados con motivo</small></div>
     <div class="kpi k-nd"><small>De ellos, ausentismo</small><b>${fmt(t.ausentismo)}</b><small>el resto es diferencia de ritmo</small></div>`;
+  document.querySelectorAll('[data-rango]').forEach(el => el.textContent = desde === hasta ? Logica.nombrePeriodo(desde, 'dia') + '.' : `Del ${Logica.nombrePeriodo(desde, 'dia')} al ${Logica.nombrePeriodo(hasta, 'dia')}.`);
+  const pmod = Logica.resumir(regs, plan, x => x.centro).filter(a => a.registros && esModulo(a.clave)).sort((a, b) => ordenCentro(a.clave) - ordenCentro(b.clave));
+  $('eminmod').innerHTML = '<tr><th>Módulo</th><th class="n">Min disponibles</th><th class="n">Min producidos</th><th class="n">Eficiencia</th><th class="n">No aprovechados</th><th class="n">Improductivos</th><th class="n">Ausentismo</th><th class="n">U sin SAM</th></tr>' +
+    (pmod.map(a => `<tr><td><b>${esc(nombreCentro(a.clave))}</b></td><td class="n">${fmt(a.disponibles)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${a.disponibles ? pill(a.eficiencia) : '—'}</td><td class="n">${fmt(Math.max(0, a.disponibles - a.producidos))}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? fmt(a.sinSam) : ''}</td></tr>`).join('') || '<tr><td colspan="8">Sin registros de módulos en esas fechas.</td></tr>');
 
   // Resumen de todas las áreas
   await cargarEstado();
@@ -2185,7 +2189,7 @@ function pintarDetalle() {
     (lista.length ? `<tr class="total"><td>Total · ${fmt(op.cuenta(lista))} registros</td>${nums(agg(lista))}</tr>` + filasAgrupadas(lista, niveles, op) : '<tr><td colspan="10">Sin registros ni plan en el período.</td></tr>');
   activarGrupos($('edetalle'), EABIERTOS, pintarDetalle);
 }
-$('erapidos').querySelectorAll('button').forEach(b => b.onclick = () => { const [a, c, e] = rangoRapido(b.dataset.r); $('edesde').value = a; $('ehasta').value = c; $('eescala').value = e; marcarRapido(b.dataset.r); verReportes(); });
+document.querySelectorAll('#erapidos button, .rapidos-eco button').forEach(b => b.onclick = () => { const [a, c, e] = rangoRapido(b.dataset.r); $('edesde').value = a; $('ehasta').value = c; $('eescala').value = e; marcarRapido(b.dataset.r); verReportes(); });
 $('edesde').onchange = $('ehasta').onchange = () => { marcarRapido(''); verReportes(); };
 $('earea').onchange = () => { $('ecentro').value = ''; verReportes(); };
 $('ecentro').onchange = verReportes;
@@ -2326,12 +2330,14 @@ async function registrosVivos(desde, hasta) {
   const h = hoy(); if (h < desde || h > hasta) return [];
   const { data: ab } = await sb.from('registros').select('*').is('hora_fin', null).eq('anulado', false).eq('fecha', h);
   if (!(ab || []).length) return [];
-  const { data: pz } = await sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', ab.map(a => a.id));
+  const [{ data: pz }, { data: rpv }] = await Promise.all([sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', ab.map(a => a.id)), sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', ab.map(a => a.id))]);
+  const enCuantas = {}; for (const x of rpv || []) enCuantas[x.persona_id] = (enCuantas[x.persona_id] || 0) + 1;
+  const reparto = (a) => { const ps = (rpv || []).filter(x => x.registro_id === a.id); return ps.length ? ps.reduce((t, x) => t + 1 / enCuantas[x.persona_id], 0) : Number(a.personas) || 0; };
   const ahoraMin = minutosDelDia(new Date().toISOString(), h);
   return ab.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, c = CENTROS.find(x => x.nombre === a.centro) || {};
     const ini = aMin(a.hora_inicio), fin = Math.max(ini, ahoraMin), m = minutosPausas((pz || []).filter(x => x.registro_id === a.id), h, ini, fin);
-    const trab = Math.max(0, fin - ini - m.pausa), sam = SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] ?? null, n = Number(a.personas) || 0;
+    const trab = Math.max(0, fin - ini - m.pausa), sam = SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] ?? null, n = reparto(a);
     return { ...a, vivo: true, hora_fin: horaCorta() + ':00', minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: 0,
       estilo: p.estilo, cliente: p.cliente, w: p.w, oc: p.oc, fecha_entrega: p.fecha_entrega, categoria: p.categoria, categoria_padre: p.categoria_padre, foto_path: p.foto_path,
       grupo_sam: c.grupo_sam, es_modulo: c.es_modulo, sam, minutos_trabajados: trab, minutos_disponibles: n * trab, minutos_producidos: sam == null ? null : (a.unidades || 0) * sam };
@@ -2883,11 +2889,18 @@ async function pintarCorriendoLista() {
   const tic = () => { let vivo = false; c.querySelectorAll('[data-rel]').forEach(el => { const a = l.find(x => String(x.id) === el.closest('[data-r]').dataset.r); if (!a) return; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); if (sg.vivo) vivo = true; }); return vivo && document.body.contains(c); };
   if (tic()) TJ.relojReg = setInterval(() => { if (!tic()) { clearInterval(TJ.relojReg); TJ.relojReg = null; } }, 1000);
 }
+async function ponerReparto(lista) {
+  if (!(lista || []).length) return;
+  const { data: ot } = await sb.from('registros').select('id').is('hora_fin', null).eq('anulado', false).in('centro', [...new Set(lista.map(a => a.centro))]);
+  const { data: rp } = await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', (ot || []).map(x => x.id));
+  const cu = {}; for (const x of rp || []) cu[x.persona_id] = (cu[x.persona_id] || 0) + 1;
+  for (const a of lista) { const ps = (rp || []).filter(x => x.registro_id === a.id); a._rep = ps.length ? ps.reduce((t, x) => t + 1 / cu[x.persona_id], 0) : null; }
+}
 // eficiencia en vivo: unidades x SAM / (personas x minutos sin las pausas); los paros sí cuentan como tiempo disponible, igual que al cerrar
 function eficienciaViva(a, pausas, unidades) {
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, sam = SAM[p.estilo + '|' + grupoDe(a.centro)];
   if (!sam) return { sinSam: true };
-  const n = Number(a.personas) || 0; if (!n) return null;
+  const n = Number(a._rep ?? a.personas) || 0; if (!n) return null;
   const ini = aMin(a.hora_inicio), fin = a.fecha < hoy() ? aMin(jornadaDe(a.centro, a.fecha).fin) : minutosDelDia(new Date().toISOString(), a.fecha);
   const disp = n * (fin - ini - minutosPausas(pausas, a.fecha, ini, fin).pausa);
   if (disp < 1) return null;
@@ -2933,7 +2946,7 @@ async function cargarCorriendo(id, modo) {
     hechoPorTalla(a.task_id, a.id)
   ]);
   if (CR && CR.reloj) clearInterval(CR.reloj);
-  CR = { a, pausas: pz.data || [], rtallas: rt.data || [], ptallas: pt.data || [], hechoAntes: antes, reloj: null, modo: modo || null };
+  await ponerReparto([a]); CR = { a, pausas: pz.data || [], rtallas: rt.data || [], ptallas: pt.data || [], hechoAntes: antes, reloj: null, modo: modo || null };
   pintarCorriendo();
 }
 function refrescarListas() {
@@ -3697,6 +3710,7 @@ async function pintarEnProceso() {
   const lista = abiertos || [];
   if (!lista.length) { caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${ROL === 'jefa' ? 'Tu módulo no tiene ninguna W corriendo. Para empezar una, ve a Registrar, busca la W y toca Iniciar.' : 'Ningún módulo tiene una W corriendo ahora.'}</p></div>`; return; }
   const { data: pz } = await sb.from('pausas').select('id,registro_id,inicio,fin,motivo').in('registro_id', lista.map(a => a.id));
+  await ponerReparto(lista);
   await urlsFotos(lista.map(a => (PEDIDOS.find(p => p.task_id === a.task_id) || {}).foto_path)).catch(() => { });
   const pausasDe = (a) => (pz || []).filter(x => x.registro_id === a.id);
   const { data: rp } = await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', lista.map(a => a.id));
