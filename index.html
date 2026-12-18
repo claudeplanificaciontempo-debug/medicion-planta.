@@ -225,6 +225,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samtop{display:flex;gap:12px}
 .fotosam{width:92px;height:92px;object-fit:cover;border-radius:10px;background:#EEF1F5;flex:none}
 .samest{font-size:17px;font-weight:800;color:#12295A}
+.samops{margin-top:6px;border:1px solid #9DBDE6;background:#F1F7FE;color:#12295A;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}.samops:hover{background:#12295A;color:#fff;border-color:#12295A}
 .samws{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
 .samws .chip{font-size:11.5px;padding:2px 7px}
 .samins{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
@@ -1698,6 +1699,7 @@ async function verSAM() {
   if (f === 'falta') lista = lista.filter(e => clave.some(g => !SAM[e.estilo + '|' + g]));
   lista.sort((a, b) => b.u - a.u);
   LISTA_SAM = lista;
+  if (ROL === 'admin' && !ING.st) { try { await cargarIng(); statsIng(); } catch (e) { /* sin Ingeniería */ } }
   const vista = lista.slice(0, 120);
   await urlsFotos(vista.map(e => e.foto));
   $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador. La edición masiva sí toma todos los del filtro' : ''}.`;
@@ -1711,10 +1713,12 @@ async function verSAM() {
         <div class="pequeno">${esc([...e.clientes].slice(0, 2).join(', '))}${e.clientes.size > 2 ? ` y ${e.clientes.size - 2} más` : ''}</div>
         <div class="samws">${e.ws.slice(0, 4).map(w => `<span class="chip">W ${esc(w)}</span>`).join('')}${e.ws.length > 4 ? `<span class="pequeno">+${e.ws.length - 4}</span>` : ''}</div>
         <div class="pequeno">${e.n} pedidos · ${fmt(e.u)} u</div>
+        ${ROL === 'admin' ? (() => { const x = ING.st?.s?.[e.estilo]; return `<button class="samops" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
       <div class="samins">${grupos.map(g => `<label class="${SAM[e.estilo + '|' + g] ? '' : 'vacio'}">${esc(nombreGrupo(g))}<input class="sam" type="number" step="0.01" min="0" data-e="${esc(e.estilo)}" data-g="${esc(g)}" value="${SAM[e.estilo + '|' + g] ?? ''}" placeholder="min"><span class="estsam"></span></label>`).join('')}</div>
     </div>`;
   }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
+  $('sgrid').querySelectorAll('[data-ops]').forEach(b => b.onclick = () => abrirRef(b.dataset.ops));
   $('sgrid').querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? SELSAM.add(c.dataset.sel) : SELSAM.delete(c.dataset.sel); c.closest('.samcard').classList.toggle('elegida', c.checked); textoSel(); });
   $('sgrid').querySelectorAll('input.sam').forEach(i => i.onchange = async () => {
     const v = parseFloat(i.value); const k = i.dataset.e + '|' + i.dataset.g; const est = i.nextElementSibling;
@@ -2535,6 +2539,7 @@ async function crearCentro() {
 
 // ---------- Ingeniería: base de operaciones y SAM por referencia ----------
 const ING = { ops: [], refs: [], ppm: 700, sel: null, lin: new Map() };
+document.body.appendChild($('iarmar')); // la hoja de una referencia se abre como ventana desde Ingeniería o desde SAM
 const num = (v) => { if (v == null || v === '') return null; const x = Number(String(v).replace(',', '.')); return isNaN(x) ? null : x; };
 function gruposIng() {
   const g = gruposSAM(); for (const o of ING.ops) if (!g.includes(o.grupo)) g.push(o.grupo); return g;
@@ -2952,7 +2957,7 @@ async function guardarRef() {
   if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
   await cargarIng(); return true;
 }
-$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { msg('imsg', 'ok', `Referencia ${esc(ING.sel)} guardada con ${ING.lin.size} operaciones.`); await verIngenieria(); } };
+$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { msg('imsg', 'ok', `Referencia ${esc(ING.sel)} guardada con ${ING.lin.size} operaciones.`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
 $('ipasar').onclick = async () => {
   $('ipasar').disabled = true;
   try {
@@ -2967,6 +2972,7 @@ $('ipasar').onclick = async () => {
     const nW = new Set(PEDIDOS.filter(p => p.estilo === ING.sel && p.w).map(p => p.w)).size;
     msg('imsg', 'ok', `SAM pasado: ${filas.map(f => esc(f.centro) + ' ' + fmt(f.sam, 3)).join(' · ')}. Lo usan ${fmt(nW)} W de esta referencia y las que lleguen.` + (omitidos.length ? ` <span class="ifalta">No pasé ${esc(omitidos.join(', '))} porque tienen operaciones sin tiempo.</span>` : ''));
     await verIngenieria();
+    if ($('s-sam')?.classList.contains('activo')) await verSAM();
   } finally { $('ipasar').disabled = false; }
 };
 async function verUsuarios() {
