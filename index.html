@@ -470,6 +470,15 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .proc .pcab{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .proc .pcab .pinfo{flex:1;min-width:200px}
 .btn.grande{min-height:52px;font-size:17px;padding:12px 22px}
+input.pasacorte{border-color:#C0392B !important;background:#FDECEA;color:#8E1B12}
+body.rol-jefa .btn{min-height:56px;font-size:18px;padding:14px 26px}
+body.rol-jefa .btn.chico{min-height:48px;font-size:16px;padding:10px 20px}
+body.rol-jefa .btn.grande{min-height:70px;font-size:21px;padding:16px 30px}
+body.rol-jefa #quien .btn{min-height:40px;font-size:15px;padding:8px 16px}
+body.rol-jefa select{min-height:56px;font-size:17px}
+body.rol-jefa .tfila input{height:52px;font-size:20px}
+body.rol-jefa .tfila{grid-template-columns:52px 1fr 1fr 1fr 112px}
+body.rol-jefa .ventana > .vcerrar{width:48px;height:48px;font-size:22px}
 .av{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #E3E7ED;border-left:6px solid #D5DCE6;border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .av.bad{border-left-color:#C46A63}.av.warn{border-left-color:#D9B45A}.av.info{border-left-color:#5C8FC8}
 .av b{color:#12295A}.av>div{flex:1}
@@ -1086,6 +1095,7 @@ async function iniciar() {
   YO = data.session.user;
   const r = await sb.rpc('mi_rol');
   ROL = r.data || 'ninguno';
+  document.body.classList.toggle('rol-jefa', ROL === 'jefa');
   let miNombre = '';
   try { const pf = await sb.from('perfiles').select('nombre,modulo').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
   $('quien').innerHTML = `<span class="minombre" title="${esc(nombreCuenta(YO.email))}">${esc(miNombre || nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
@@ -2867,7 +2877,7 @@ function pintarCorriendo() {
         <p class="pequeno">${CR.ptallas.length ? (CR.ptallas.some(t => t.validado_en) ? 'Al lado sale lo cortado que validó el ingeniero.' : 'El corte no está validado todavía; al lado sale lo pedido.') : 'Esta W aún no tiene tallas cargadas; registra el total.'} Son obligatorias para cerrar: pon 0 en la talla que no hicieron.</p>
         <div class="tlista">
           <div class="tfila tcabt"><span>Talla</span><span>${CR.ptallas.some(t => t.cortado != null) ? 'Cortadas' : 'Pedidas'}</span><span>Ya hechas</span><span>Faltan</span><span>Hoy</span></div>
-          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
+          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${t !== 'Total' && (CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? Math.max(0, base(t) - an) : ''}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
           <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>
         <p class="pequeno" style="margin-top:0">En <b>Hoy</b> va solo lo que hicieron en este tiempo; lo de días anteriores ya está en "Ya hechas".</p>
         <button class="btn claro" id="tavance">Guardar avance</button>
@@ -2884,7 +2894,8 @@ function pintarCorriendo() {
     let sb2 = 0, sa = 0, sf = 0, hayB = false;
     c.querySelectorAll('.tfal').forEach(f => { const hoyU = parseInt(f.parentElement.querySelector('input').value) || 0, an = +f.dataset.an; sa += an; if (f.dataset.b === '') { f.textContent = '—'; return; } hayB = true; const b = +f.dataset.b, fal = b - an - hoyU; sb2 += b; sf += Math.max(0, fal); f.textContent = fal < 0 ? 'pasa ' + fmt(-fal) : fal === 0 ? '✓ completa' : fmt(fal); f.className = 'tfal' + (fal < 0 ? ' pasa' : fal === 0 ? ' ok' : ''); });
     $('ttb').textContent = hayB ? fmt(sb2) : '—'; $('tta').textContent = fmt(sa); $('ttf').textContent = hayB ? fmt(sf) : '—'; if (CR) CR.vivoU = n; pintarEfi($('trefi'), eficienciaViva(a, CR ? CR.pausas : [], n)); };
-  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta'); sumar(); }); sumar();
+  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta'); i.classList.toggle('pasacorte', excesoTalla(i) > 0); sumar(); }); sumar();
+  c.querySelectorAll('input[data-talla]').forEach(i => i.classList.toggle('pasacorte', excesoTalla(i) > 0));
   const tic = () => {
     const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1 || !CR) return false;
     const sg = segundosTiempo(a, CR.pausas); a1.textContent = hms(sg.trab); a2.textContent = hms(sg.pausa); pintarEfi($('trefi'), eficienciaViva(a, CR.pausas, CR.vivoU)); return sg.vivo;
@@ -2918,6 +2929,7 @@ function abrirCierre() {
   const vacias = ins.filter(i => i.value === '');
   ins.forEach(i => i.classList.toggle('falta', i.value === ''));
   if (vacias.length) { vacias[0].focus(); return aviso(`Falta poner las unidades de ${vacias.length === 1 ? 'la talla ' + esc(vacias[0].dataset.talla) : vacias.length + ' tallas'}. Pon 0 si no hicieron.`, true); }
+  if (ROL === 'jefa') { const ex = excesoCorte(); if (ex.length) return aviso('No se puede pasar de lo cortado que registró ingeniería o supervisión: ' + esc(ex.join(', ')) + '. Si cortaron más, pídales que lo corrijan.', true); }
   const total = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
   const v = ventanaGeneral(); v.style.display = '';
@@ -2936,7 +2948,12 @@ function abrirCierre() {
   ['tfin', 'ttermino', 'tsinpausa', 'tnotas'].forEach(id => { const e = $(id); if (e) e.onchange = () => { $('tfinmsg').innerHTML = ''; $('tfinalizar').style.display = ''; }; });
 }
 const horaDe = (iso) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(11, 16);
+const excesoTalla = (i) => i.dataset.tope === '' || i.dataset.tope == null ? 0 : Math.max(0, (parseInt(i.value) || 0) - Number(i.dataset.tope));
+function excesoCorte() {
+  return [...ventanaCorre().querySelectorAll('input[data-talla]')].filter(i => excesoTalla(i) > 0).map(i => `${i.dataset.talla} (pueden poner hasta ${fmt(Number(i.dataset.tope))})`);
+}
 async function guardarTallas(avisar) {
+  if (ROL === 'jefa') { const ex = excesoCorte(); if (ex.length) { aviso('No se puede pasar de lo cortado que registró ingeniería o supervisión: ' + esc(ex.join(', ')) + '. Si cortaron más, pídales que lo corrijan.', true); return null; } }
   const a = CR.a, filas = [...ventanaCorre().querySelectorAll('input[data-talla]')].map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
   const { error } = await sb.from('registro_tallas').upsert(filas, { onConflict: 'registro_id,talla' });
   if (error) { aviso('No se guardó: ' + esc(error.message), true); return null; }
