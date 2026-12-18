@@ -425,6 +425,8 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 @media (max-width:700px){.iop{flex-wrap:wrap}.iop .on{flex-basis:100%}.iop .ouso{min-width:0;text-align:left}.iedit .acc .der{margin-left:0}}
 .itot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:stretch}.itot>div{border:1px solid #E3E7ED;border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;min-width:96px}.itot small{font-size:12px;color:#5C6B80;line-height:1.2}.itot b{font-size:17px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums;line-height:1.25}.itot .itsum{background:#12295A;border-color:#12295A}.itot .itsum small{color:#C9DDF2}.itot .itsum b{color:#fff;font-size:20px}.itot .itsum .ifalta{color:#FFC84A}.itot i{font-style:normal;font-size:11px;color:#8A96A8}.itot i.ok{color:#3B6D11;font-weight:700}.itot i.dif{color:#A65A00;font-weight:700}
 .ihoja tr.ihg td{cursor:pointer;padding:9px 10px !important;background:#EEF2F9 !important;border-top:8px solid #fff}.ihoja tr.ihg:hover td{background:#E3EAF5 !important}.ihgx{display:flex;align-items:center;gap:12px}.ihgx>span{flex:none}.ihgx small{flex:1;font-weight:600;text-transform:none;letter-spacing:0;color:#5C6B80;font-size:12.5px}.ihgx b{font-size:14px;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}.ihoja td.itl{font-weight:700;color:#12295A}
+.imigas{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}.imigas button{border:0;background:none;color:#4A5F8D;font-weight:700;font-size:14px;cursor:pointer;padding:4px 6px;border-radius:6px;font-family:inherit}.imigas button:hover{background:#EEF2FA}.imigas button.act{color:#12295A;background:#E3F0FD}.imigas span{color:#9DBDE6}
+.ilin{display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:1px solid #DCE3EC;border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:inherit;transition:transform .12s,box-shadow .12s,border-color .12s}.ilin:hover{border-color:#12295A;box-shadow:0 6px 18px rgba(18,41,90,.13);transform:translateY(-2px)}.ilin .ilf{display:flex;flex:none}.ilin .ilf .fotog{width:44px;height:44px;border-radius:8px;border:2px solid #fff;margin-left:-14px;box-shadow:0 1px 3px rgba(0,0,0,.15)}.ilin .ilf .fotog:first-child{margin-left:0}.ilin .if{width:44px;height:44px;border-radius:8px;background:#EEF2FA;display:flex;align-items:center;justify-content:center;color:#12295A;font-weight:800}.ilin .ix{flex:1;min-width:0}.ilin .ir{font-size:16px;font-weight:800;color:#12295A}.ilin .im{font-size:12.5px;color:#5C6B80;display:flex;gap:4px;flex-wrap:wrap}.ilin .im b{color:#12295A}.ilfl{font-size:22px;color:#9DBDE6}
 .ichips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ichips button{border:1px solid #C9D1DC;background:#fff;color:#12295A;border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.ichips button.sel{background:#12295A;color:#fff}
 .icab{display:flex;gap:12px;align-items:flex-start}.icab img{width:84px;height:84px;object-fit:cover;border-radius:10px}
 .igrupo{border:1px solid #E3E7ED;border-radius:10px;margin-top:10px;overflow:hidden}
@@ -2578,8 +2580,8 @@ async function verIngenieria() {
   $('iresumen').innerHTML = `<div><b>${fmt(ING.refs.length)}</b><small>referencias armadas</small></div><div><b>${fmt(ING.ops.length)}</b><small>operaciones en la base</small></div>` + (sm ? `<div class="av"><b>${fmt(sm)}</b><small>sin minutos</small></div>` : '');
   await urlsFotos(ING.refs.map(r => fotoEst(r.referencia)).filter(Boolean));
   pintarRefs();
-  const gs = gruposIng(); if (!ING.tab || !gs.includes(ING.tab)) ING.tab = gs.find(g => ING.ops.some(o => o.grupo === g)) || gs[0];
-  $('ibgrupo').value = ING.tab; $('ippm').value = ING.ppm;
+  const gs = gruposIng(); if (ING.tab && !gs.includes(ING.tab)) ING.tab = null;
+  $('ibgrupo').value = ING.tab || ''; $('ippm').value = ING.ppm;
   const uniq = (k) => [...new Set(ING.ops.map(o => o[k]).filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join('');
   $('isubs').innerHTML = uniq('subproceso'); $('imaqs').innerHTML = uniq('maquina');
   pintarBaseIng();
@@ -2594,11 +2596,23 @@ function pintarRefs() {
     const fq = fotoEst(Q);
     h += `<button class="iref nueva" data-ref="${esc(Q)}">${fq && FOTOS[fq] ? imgFoto(fq, 'fotog') : '<div class="if">+</div>'}<div class="ix"><div class="ir">Crear ${esc(Q)}</div><div class="in">${p ? esc(nomPed(p)) || 'Tiene pedidos' : 'Referencia nueva'}</div><div class="im">Presiona Enter o toca aquí para armarla</div></div></button>`;
   }
-  h += ING.refs.filter(r => coinc(r.referencia + ' ' + (r.nombre || '') + ' ' + (r.categoria || ''))).map(r => {
+  const hijaDe = (ref) => { const c = {}; PEDIDOS.forEach(p => { if (p.estilo === ref && p.categoria) c[p.categoria] = (c[p.categoria] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Sin categoría'; };
+  const lineaDe = (r) => String(r.categoria || 'Sin línea').toUpperCase();
+  let refsV = ING.refs.filter(r => coinc(r.referencia + ' ' + (r.nombre || '') + ' ' + (r.categoria || '') + ' ' + hijaDe(r.referencia)));
+  if (!q && ING.refs.length) {
+    const migas = `<div class="imigas"><button data-nav="todo" class="${ING.fl ? '' : 'act'}">Todas las líneas</button>${ING.fl ? `<span>›</span><button data-nav="linea" class="${ING.fc ? '' : 'act'}">${esc(ING.fl)}</button>` : ''}${ING.fc ? `<span>›</span><button class="act">${esc(ING.fc)}</button>` : ''}</div>`;
+    const grupos = (lista, clave) => { const m = new Map(); for (const r of lista) { const k = clave(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); } return [...m].sort((a, b) => a[0].localeCompare(b[0])); };
+    const tile = (k, rs, nav) => { const fs = rs.map(r => fotoEst(r.referencia)).filter(f => f && FOTOS[f]).slice(0, 3); const mins = rs.map(r => (ING.st?.s?.[r.referencia] || {}).min || 0); const prom = mins.reduce((a, b) => a + b, 0) / (mins.length || 1);
+      return `<button class="ilin" data-${nav}="${esc(k)}"><div class="ilf">${fs.map(f => imgFoto(f, 'fotog')).join('') || '<div class="if">' + esc(k.slice(0, 2)) + '</div>'}</div><div class="ix"><div class="ir">${esc(k)}</div><div class="im"><span>${fmt(rs.length)} ${rs.length === 1 ? 'referencia' : 'referencias'}</span><span>· SAM promedio <b>${fmt(prom, 2)} min</b></span></div></div><span class="ilfl">›</span></button>`; };
+    if (!ING.fl) refsV = null, h = migas + '<div class="irefs">' + grupos(ING.refs, lineaDe).map(([k, rs]) => tile(k, rs, 'fl')).join('') + '</div>';
+    else if (!ING.fc) { const rl = ING.refs.filter(r => lineaDe(r) === ING.fl); refsV = null; h = migas + '<div class="irefs">' + grupos(rl, r => hijaDe(r.referencia)).map(([k, rs]) => tile(k, rs, 'fc')).join('') + '</div>'; }
+    else { refsV = ING.refs.filter(r => lineaDe(r) === ING.fl && hijaDe(r.referencia) === ING.fc); h = migas; }
+  }
+  if (refsV) h += (h.includes('imigas') ? '<div class="irefs">' : '') + refsV.map(r => {
     const x = st[r.referencia] || { n: 0, min: 0, falta: 0 }, f = fotoDe(r.referencia);
     return `<button class="iref ${ING.sel === r.referencia ? 'sel' : ''}" data-ref="${esc(r.referencia)}">${f && FOTOS[f] ? imgFoto(f, 'fotog') : `<div class="if">${esc(String(r.referencia).slice(0, 2))}</div>`}<div class="ix"><div class="ir">${esc(r.referencia)}</div><div class="in">${esc(r.nombre || 'Sin nombre')}</div>
       <div class="im"><span>${fmt(x.n)} operaciones</span><b>${fmt(x.min, 2)} min</b>${x.falta ? `<span class="ibadge falta">${x.falta} sin tiempo</span>` : ''}${r.categoria ? `<span class="ibadge cat">${esc(r.categoria)}</span>` : ''}</div></div></button>`;
-  }).join('');
+  }).join('') + (h.includes('imigas') ? '</div>' : '');
   let pend = [];
   if (q) {
     const ya = new Set(ING.refs.map(r => r.referencia)), vistos = new Set();
@@ -2608,8 +2622,12 @@ function pintarRefs() {
   }
   if (!h) h = `<div class="ivacio">${q ? 'Nada coincide con «' + esc(txt) + '».' : 'Todavía no hay referencias armadas. Escribe un código arriba y presiona Enter.'}</div>`;
   else if (!q && ING.refs.length) h += '';
+  $('ireflista').classList.toggle('irefs', !h.includes('imigas'));
   $('ireflista').innerHTML = h;
   $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.onclick = () => abrirRef(b.dataset.ref));
+  $('ireflista').querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { ING.fl = b.dataset.fl; ING.fc = null; pintarRefs(); });
+  $('ireflista').querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { ING.fc = b.dataset.fc; pintarRefs(); });
+  $('ireflista').querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { if (b.dataset.nav === 'todo') ING.fl = null; ING.fc = null; pintarRefs(); });
   const faltan = pend.map(p => p.foto_path).filter(f => f && !FOTOS[f] && !FOTOS_FALLA.has(f));
   if (faltan.length) urlsFotos(faltan).then(() => { if ($('ibuscar').value === txt) pintarRefs(); });
 }
@@ -2627,9 +2645,12 @@ $('ibuscar').onkeydown = (e) => {
 function pintarBaseIng() {
   const gs = gruposIng(), q = normT($('ibfiltro').value), uso = ING.st?.uso || {};
   $('itabsc').innerHTML = gs.map(g => { const l = ING.ops.filter(o => o.grupo === g); return `<button data-g="${esc(g)}" class="${g === ING.tab && !q ? 'act' : ''}">${esc(nombreGrupo(g))}<i>${l.length}</i>${l.some(sinMinIng) ? '<span class="pto" title="Hay operaciones sin minutos"></span>' : ''}</button>`; }).join('');
-  $('itabsc').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { ING.tab = b.dataset.g; $('ibgrupo').value = ING.tab; $('ibfiltro').value = ''; ING.abierta = null; pintarBaseIng(); });
+  $('itabsc').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { ING.tab = ING.tab === b.dataset.g && !$('ibfiltro').value ? null : b.dataset.g; $('ibgrupo').value = ING.tab || ''; $('ibfiltro').value = ''; ING.abierta = null; pintarBaseIng(); });
+  const abierto = !!(ING.tab || q);
+  $('ibver').style.display = abierto ? '' : 'none';
   $('ibver').querySelectorAll('[data-v]').forEach(b => b.classList.toggle('act', b.dataset.v === (ING.ver || 'todas')));
   $('ippmbox').style.display = !q && ING.ops.some(o => o.grupo === ING.tab && o.tipo === 'puntadas') ? '' : 'none';
+  if (!abierto) { $('ibase').innerHTML = '<div class="pequeno" style="padding:6px 2px">Toca un centro para ver sus operaciones, o busca una operación arriba en todos los centros.</div>'; return; }
   let l = q ? ING.ops.filter(o => normT([o.nombre, o.subproceso, o.maquina, nombreGrupo(o.grupo)].join(' ')).includes(q)) : ING.ops.filter(o => o.grupo === ING.tab);
   if (ING.ver === 'falta') l = l.filter(sinMinIng); else if (ING.ver === 'inact') l = l.filter(o => !o.activo);
   l = [...l].sort((a, b) => (q ? String(a.grupo).localeCompare(b.grupo) : 0) || (a.orden || 0) - (b.orden || 0) || a.nombre.localeCompare(b.nombre));
@@ -2688,7 +2709,7 @@ $('ibver').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) re
 $('inueva').onclick = () => {
   const box = $('inuevabox'), ver = box.style.display === 'none';
   box.style.display = ver ? '' : 'none'; if (!ver) return;
-  $('inCen').innerHTML = gruposIng().map(g => `<option value="${esc(g)}" ${g === ING.tab ? 'selected' : ''}>${esc(nombreGrupo(g))}</option>`).join('');
+  $('inCen').innerHTML = gruposIng().map(g => `<option value="${esc(g)}" ${g === (ING.tab || 'CONFECCION') ? 'selected' : ''}>${esc(nombreGrupo(g))}</option>`).join('');
   $('inMsg').textContent = ''; $('inNom').value = $('ibfiltro').value.trim(); $('inNom').focus();
 };
 $('inCancelar').onclick = () => { $('inuevabox').style.display = 'none'; };
@@ -2718,7 +2739,7 @@ function grupoDeSub(sub) {
   const gs = gruposIng(), n = normT(sub);
   if (n) { const o = ING.ops.find(x => normT(x.subproceso) === n && gs.includes(x.grupo)); if (o) return o.grupo; }
   for (const [re, g] of REGLAS_SUB) if (re.test(n) && gs.includes(g)) return g;
-  return gs.includes('CONFECCION') ? 'CONFECCION' : $('ibgrupo').value;
+  return gs.includes('CONFECCION') ? 'CONFECCION' : ($('ibgrupo').value || gs[0]);
 }
 let PEGADO = [];
 function leerPegado(txt) {
