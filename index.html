@@ -1654,7 +1654,7 @@ async function detallePedido(id) {
 function gruposSAM() { return [...new Set(CENTROS.filter(c => c.medir && c.activo).map(c => c.grupo_sam || c.nombre))]; }
 const SELSAM = new Set(); let LISTA_SAM = [];
 async function verSAM() {
-  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value, cat = $('scat').value;
+  const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value; let cat = $('scat').value;
   const base = f === 'todos' ? PEDIDOS : PEDIDOS.filter(abierto);
   const estilos = {};
   for (const p of base) {
@@ -1664,7 +1664,7 @@ async function verSAM() {
     if (!e.foto && p.foto_path) e.foto = p.foto_path; e.u += Number(p.cantidad) || 0; e.n++;
   }
   const sl = $('slinea'); if (sl.options.length <= 1) { const ls = [...new Set(PEDIDOS.map(p => p.categoria_padre).filter(Boolean))].sort(); sl.innerHTML = '<option value="">Todas</option>' + ls.map(l => `<option>${esc(l)}</option>`).join(''); sl.value = lin; }
-  const sc = $('scat'); if (sc.options.length <= 1) { const cs = [...new Set(PEDIDOS.map(p => p.categoria).filter(Boolean))].sort(); sc.innerHTML = '<option value="">Todas</option>' + cs.map(l => `<option>${esc(l)}</option>`).join(''); sc.value = cat; }
+  const sc = $('scat'); { const cs = [...new Set(PEDIDOS.filter(p => !lin || p.categoria_padre === lin).map(p => p.categoria).filter(Boolean))].sort(); if (!cs.includes(cat)) cat = ''; sc.innerHTML = '<option value="">Todas</option>' + cs.map(l => `<option>${esc(l)}</option>`).join(''); sc.value = cat; }
   const sg = $('smgrupo'); if (!sg.options.length) sg.innerHTML = grupos.map(g => `<option value="${esc(g)}">SAM de ${esc(nombreGrupo(g))}</option>`).join('');
   let lista = Object.values(estilos).filter(e => !t || [e.estilo, ...e.ws, ...e.clientes, ...e.lineas, ...e.cats].some(x => x && String(x).toLowerCase().includes(t)));
   if (lin) lista = lista.filter(e => e.lineas.has(lin));
