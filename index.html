@@ -307,6 +307,7 @@ tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:1
 .hlay{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:22px;align-items:start}.hgen{border-right:1px solid #E3E7ED;padding-right:20px}
 .hgen .fila>div{max-width:none}
 .mtab{max-width:980px}.mtab .mcaja{display:inline-flex;align-items:center;gap:6px}.mtab .mcaja i{font-style:normal;color:#6B7A90;font-size:13px;width:12px}.mtab input.meta{width:110px;height:34px;min-height:0;padding:2px 8px;text-align:right;font-size:14.5px;font-weight:700;-moz-appearance:textfield}.mtab input.meta::-webkit-inner-spin-button,.mtab input.meta::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.mtab input.mnota{width:100%;min-width:200px;height:34px;min-height:0;padding:2px 10px;font-size:14px}.mtab td.estmeta{color:#2E7D32;font-size:12.5px;font-weight:700;white-space:nowrap}
+.jctotal{background:#F1F7FE;border-radius:14px;padding:14px 18px;margin:14px 0;text-align:center}.jctotal small{display:block;color:#5C6B80;font-size:14px}.jctotal b{font-size:38px;font-weight:800;color:#12295A}
 .htab{width:100%;max-width:820px;border-collapse:collapse}.htab th{text-align:left;font-size:12.5px;color:#5C6B80;font-weight:700;padding:6px 10px;border-bottom:1px solid #E3E7ED}.htab td{padding:5px 10px;border-bottom:1px solid #F0F2F6;vertical-align:middle}.htab td b{font-size:14.5px;color:#12295A;white-space:nowrap}.htab tr.harea td{font-weight:800;color:#12295A;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;background:#F4F6FA;padding:7px 10px;border-bottom:0}.htab input[type=time]{width:130px;height:34px;min-height:0;padding:2px 8px;font-size:14px}.htab tr.propio td{background:#F4F7FC}.htab .hprop{font-weight:700;color:#12295A;font-size:13px}.htab .hgen2{color:#6B7A90;font-size:13px}.htab td small{display:block;color:#B26B00;font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 10px;margin-top:6px}
 .hgrid .harea{grid-column:1/-1;font-weight:800;color:#12295A;font-size:13px;text-transform:uppercase;letter-spacing:.03em;margin-top:8px;border-bottom:1px solid #E3E7ED;padding-bottom:2px}
@@ -3043,7 +3044,7 @@ function pintarCorriendo() {
     };
     $('tpmotivo').onchange = () => $('tpmotivo').classList.remove('falta');
   }
-  if ($('tavance')) $('tavance').onclick = async () => { if (await guardarTallas(true) != null) refrescarListas(); };
+  if ($('tavance')) $('tavance').onclick = async () => { $('tavance').disabled = true; const r = await guardarTallas(true); if (r != null) { cerrarVentana(ventanaCorre()); refrescarListas(); } else if ($('tavance')) $('tavance').disabled = false; };
   if ($('tcerrar')) $('tcerrar').onclick = () => abrirCierre();
   if ($('thecho')) $('thecho').onclick = () => abrirCierre();
 }
@@ -3058,6 +3059,22 @@ async function abrirCierre() {
   if (ROL === 'jefa') { const ch = chequeoCierre(a, total, await personasCompartidas(a)); if (ch) return aviso(esc(ch), true); }
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
   const v = ventanaGeneral(); v.style.display = '';
+  if (ROL === 'jefa') {
+    const filasB = [...ventanaCorre().querySelectorAll('.tfal')].filter(f => f.dataset.b !== '');
+    const completa = filasB.length > 0 && filasB.every(f => (+f.dataset.an) + (parseInt(f.parentElement.querySelector('input').value) || 0) >= +f.dataset.b);
+    v.innerHTML = `<h3 style="margin:0">Cerrar la ${esc(p.w || 'W')}</h3>
+      <div class="jctotal"><small>Total hecho en este tiempo</small><b>${fmt(total)} u</b></div>
+      <input id="tfin" type="hidden"><input id="tnotas" type="hidden"><input type="checkbox" id="ttermino" hidden${completa ? ' checked' : ''}>
+      ${CR.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo<small>Si hubo almuerzo o un paro, cancela y ponlo con el botón Pausar.</small></span></label>'}
+      <div class="botonera"><button class="btn verde grande" id="tfinalizar">Cerrar orden</button><button class="btn claro" id="tcancelar">Cancelar</button></div>
+      <div id="tfinmsg"></div>`;
+    abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '440px');
+    $('tfin').value = horaCorta();
+    $('tcancelar').onclick = () => cerrarVentana(v);
+    $('tfinalizar').onclick = () => finalizarTiempo(false);
+    if ($('tsinpausa')) $('tsinpausa').onchange = () => { $('tfinmsg').innerHTML = ''; $('tfinalizar').style.display = ''; };
+    return;
+  }
   v.innerHTML = `<h3 style="margin:0">Cerrar el tiempo de la ${esc(p.w || 'W')}</h3>
     <p>${ins.map(i => `${esc(i.dataset.talla)}: <b>${fmt(parseInt(i.value) || 0)}</b>`).join(' · ')} · total <b>${fmt(total)} u</b></p>
     <div class="fila">${ROL === 'jefa' ? '<div style="max-width:220px"><label>Hora de fin</label><input id="tfin" type="time" readonly tabindex="-1" style="background:#F1F4F8;pointer-events:none"></div>' : `<div style="max-width:220px"><label>Día</label><input value="${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}" readonly tabindex="-1" style="background:#F1F4F8;pointer-events:none"></div><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div>`}</div>
@@ -3107,7 +3124,8 @@ async function finalizarTiempo(confirmado) {
   if (!confirmado) {
     const ins = [...ventanaCorre().querySelectorAll('input[data-talla]')], tot = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
-    $('tfinmsg').innerHTML = `<div class="confirmar"><b>¿Seguro que quieres cerrar este tiempo?</b><br>W ${esc(p.w || '')}, de ${a.hora_inicio.slice(0, 5)} a ${fin}, ${fmt(tot)} u${$('ttermino').checked ? ', W terminada en el módulo' : ''}. Revisa las tallas y la hora de fin.<br><span class="pequeno">${ROL === 'jefa' ? 'Si te equivocas, solo los ingenieros, supervisión o administración lo pueden volver a abrir.' : 'Si hay un error, se puede volver a abrir desde Registrar, en Terminado hoy.'}</span>
+    if (ROL === 'jefa') $('tfinmsg').innerHTML = `<div class="confirmar"><b>¿Seguro que quieres cerrar la orden?</b><br>${fmt(tot)} u hechas. Después solo ingeniería o supervisión la pueden volver a abrir.<div class="botonera"><button class="btn verde grande" id="tconfirmar">Sí, cerrar</button><button class="btn claro" id="tnoconf">No, voy a revisar</button></div></div>`;
+    else $('tfinmsg').innerHTML = `<div class="confirmar"><b>¿Seguro que quieres cerrar este tiempo?</b><br>W ${esc(p.w || '')}, de ${a.hora_inicio.slice(0, 5)} a ${fin}, ${fmt(tot)} u${$('ttermino').checked ? ', W terminada en el módulo' : ''}. Revisa las tallas y la hora de fin.<br><span class="pequeno">${ROL === 'jefa' ? 'Si te equivocas, solo los ingenieros, supervisión o administración lo pueden volver a abrir.' : 'Si hay un error, se puede volver a abrir desde Registrar, en Terminado hoy.'}</span>
       <div class="botonera"><button class="btn verde grande" id="tconfirmar">Sí, cerrar el tiempo</button><button class="btn claro" id="tnoconf">No, voy a revisar</button></div></div>`;
     $('tfinalizar').style.display = 'none';
     $('tconfirmar').onclick = () => finalizarTiempo(true);
