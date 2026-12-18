@@ -2650,9 +2650,22 @@ const jornadaDe = (c, f) => {
   if (r) return r.libre ? { ini: x.hora_entrada || JORNADA.ini, fin: x.hora_entrada || JORNADA.ini, libre: true, nota: r.nota } : { ini: r.hora_entrada, fin: r.hora_salida, especial: !!r.fecha, nota: r.nota };
   return { ini: x.hora_entrada || JORNADA.ini, fin: x.hora_salida || JORNADA.fin };
 };
+// rango en que las unidades cuadran con el tiempo y el SAM para que la jefa pueda cerrar (sin contar pausas ni paros)
+const CIERRE = { min: 0.4, max: 1.2 };
+function chequeoCierre(a, total) {
+  const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, sam = SAM[p.estilo + '|' + grupoDe(a.centro)];
+  const n = Number(a.personas) || 0, ini = aMin(a.hora_inicio), fin = minutosDelDia(new Date().toISOString(), a.fecha);
+  const m = minutosPausas(CR ? CR.pausas : [], a.fecha, ini, fin), minTrab = fin - ini - m.pausa - m.paro, efec = n * minTrab;
+  if (!total) return 'Faltan registrar unidades. Ponga lo que hicieron en cada talla con Registrar unidades.';
+  if (!sam || !n || minTrab < 15) return null;
+  const e = total * sam / efec, cola = ' Si están bien, pida a un supervisor o a ingeniería que cierre el tiempo.';
+  if (e < CIERRE.min) return `Faltan registrar unidades. Con ${fmt(n, 0)} personas y ${fmt(minTrab)} min de trabajo, por el SAM (minutos por prenda) deberían llevar al menos ${fmt(Math.ceil(efec * CIERRE.min / sam))} u, y llevan ${fmt(total)} u. Registre las que faltan.` + cola;
+  if (e > CIERRE.max) return `Las unidades no cuadran con el tiempo. Con ${fmt(n, 0)} personas y ${fmt(minTrab)} min de trabajo, por el SAM (minutos por prenda) salen como máximo ${fmt(Math.floor(efec * CIERRE.max / sam))} u, y pusieron ${fmt(total)} u. Revise las tallas.` + cola;
+  return null;
+}
 async function cargarJornada() {
   const [{ data }, { data: hd }] = await Promise.all([sb.from('config').select('clave,valor'), sb.from('horario_dias').select('*')]);
-  for (const c of data || []) { if (c.clave === 'jornada_inicio') JORNADA.ini = c.valor; if (c.clave === 'jornada_fin') JORNADA.fin = c.valor; }
+  for (const c of data || []) { if (c.clave === 'jornada_inicio') JORNADA.ini = c.valor; if (c.clave === 'jornada_fin') JORNADA.fin = c.valor; if (c.clave === 'cierre_efi_min' && +c.valor > 0) CIERRE.min = +c.valor / 100; if (c.clave === 'cierre_efi_max' && +c.valor > 0) CIERRE.max = +c.valor / 100; }
   HDIAS = hd || [];
 }
 const MOTIVOS_PAUSA = [
@@ -2959,11 +2972,13 @@ function abrirCierre() {
   if (vacias.length) { vacias[0].focus(); return aviso(`Falta poner las unidades de ${vacias.length === 1 ? 'la talla ' + esc(vacias[0].dataset.talla) : vacias.length + ' tallas'}. Pon 0 si no hicieron.`, true); }
   if (ROL === 'jefa') { const ex = excesoCorte(); if (ex.length) return aviso('No se puede pasar de lo cortado que registró ingeniería o supervisión: ' + esc(ex.join(', ')) + '. Si cortaron más, pídales que lo corrijan.', true); }
   const total = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
+  if (ROL === 'jefa' && a.fecha < hoy()) return aviso(`Este tiempo quedó abierto del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}. Pida a un supervisor o a ingeniería que lo cierre con la hora real.`, true);
+  if (ROL === 'jefa') { const ch = chequeoCierre(a, total); if (ch) return aviso(esc(ch), true); }
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0">Cerrar el tiempo de la ${esc(p.w || 'W')}</h3>
     <p>${ins.map(i => `${esc(i.dataset.talla)}: <b>${fmt(parseInt(i.value) || 0)}</b>`).join(' · ')} · total <b>${fmt(total)} u</b></p>
-    <div class="fila"><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div></div>
+    <div class="fila">${ROL === 'jefa' ? '<div style="max-width:220px"><label>Hora de fin</label><input id="tfin" type="time" readonly tabindex="-1" style="background:#F1F4F8;pointer-events:none"></div>' : `<div style="max-width:220px"><label>Día</label><input value="${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}" readonly tabindex="-1" style="background:#F1F4F8;pointer-events:none"></div><div style="max-width:200px"><label>Hora de fin</label><input id="tfin" type="time"></div>`}</div>
     <label class="check"><input type="checkbox" id="ttermino"><span>Ya terminaron esta W en el módulo<small>Déjalo sin marcar si siguen con la misma W después, por ejemplo mañana.</small></span></label>
     ${CR.pausas.length ? '' : '<label class="check"><input type="checkbox" id="tsinpausa"><span>No hubo pausas ni almuerzo en este tiempo<small>Si hubo almuerzo o un paro, cancela y ponlo con el botón Pausar.</small></span></label>'}
     <label>Notas (opcional)</label><input id="tnotas">
@@ -2992,6 +3007,7 @@ async function guardarTallas(avisar) {
   return total;
 }
 async function finalizarTiempo(confirmado) {
+  if (ROL === 'jefa') $('tfin').value = horaCorta();
   const a = CR.a, fin = $('tfin').value;
   if (!fin) return msg('tfinmsg', 'error', 'Pon la hora de fin.');
   const ini = aMin(a.hora_inicio), finM = aMin(fin);
@@ -3625,14 +3641,14 @@ async function pintarEnProceso() {
     return { ped, falta: Math.max(0, ped - hechas) };
   };
   const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
-  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button>'}<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button></div>`;
+  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${MOTIVOS_PAUSA.map(x => `<option>${esc(x.m)}</option>`).join('')}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
   if (ROL === 'jefa') {
     caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0 0 4px">En proceso</h3>${lista.map(a => {
       const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
       return `<div class="enproc jcard${viejo ? ' viejo' : ''}" data-r="${a.id}"><div class="jtop">${imgFoto(p.foto_path, 'fotog')}<div><b class="ew">${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div></div></div>
         <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div></div>
-        ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Ciérrelo con las unidades de ese día y vuelva a iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
+        ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Pida a un supervisor o a ingeniería que lo cierre con la hora real. Después puede iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
     }).join('')}</div>`;
   } else
   caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p>${lista.map(a => {
