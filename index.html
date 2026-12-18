@@ -306,6 +306,7 @@ tr.sub td{background:#EEF2F7!important;font-weight:800;color:#12295A;font-size:1
 .compacta{max-width:560px}.compacta td,.compacta th{padding:4px 10px !important}.compacta input{height:32px;min-height:0;padding:4px 8px;max-width:100px;font-size:14px}
 .hlay{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:22px;align-items:start}.hgen{border-right:1px solid #E3E7ED;padding-right:20px}
 .hgen .fila>div{max-width:none}
+.htab{width:100%;max-width:820px;border-collapse:collapse}.htab th{text-align:left;font-size:12.5px;color:#5C6B80;font-weight:700;padding:6px 10px;border-bottom:1px solid #E3E7ED}.htab td{padding:5px 10px;border-bottom:1px solid #F0F2F6;vertical-align:middle}.htab td b{font-size:14.5px;color:#12295A;white-space:nowrap}.htab tr.harea td{font-weight:800;color:#12295A;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;background:#F4F6FA;padding:7px 10px;border-bottom:0}.htab input[type=time]{width:130px;height:34px;min-height:0;padding:2px 8px;font-size:14px}.htab tr.propio td{background:#F4F7FC}.htab .hprop{font-weight:700;color:#12295A;font-size:13px}.htab .hgen2{color:#6B7A90;font-size:13px}.htab td small{display:block;color:#B26B00;font-size:12px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 10px;margin-top:6px}
 .hgrid .harea{grid-column:1/-1;font-weight:800;color:#12295A;font-size:13px;text-transform:uppercase;letter-spacing:.03em;margin-top:8px;border-bottom:1px solid #E3E7ED;padding-bottom:2px}
 .hgrid .hc{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #E3E7ED;border-radius:8px;padding:5px 8px}
@@ -617,7 +618,7 @@ body.con-ventana{overflow:hidden}
       </div><div class="hcen">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between"><h3 style="margin:0">Horario por módulo y centro</h3><button class="btn" id="ihcguardar">Guardar horarios por centro</button></div>
       <p class="pequeno">Pon la entrada y la salida solo donde sea distinto del general. Vacío = usa el general.</p>
-      <div id="ihtabla" class="hgrid"></div>
+      <div id="ihtabla" class="tabla hwrap"></div>
       <div id="ihcmsg"></div>
       </div></div>
       <div class="hlay hdias">
@@ -3556,18 +3557,20 @@ $('ipagregar').onclick = async () => {
 };
 function pintarHorarioCentros() {
   const lista = (CENTROS || []).filter(c => c.activo !== false).sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || ordenCentro(a.nombre) - ordenCentro(b.nombre));
-  let area = null, h = '';
+  let area = null, h = '<table class="htab"><thead><tr><th>Centro</th><th>Entrada</th><th>Salida</th><th>Horario que usa</th><th></th></tr></thead><tbody>';
   for (const c of lista) {
     const ar = areaDe(c.nombre);
-    if (ar !== area) { area = ar; h += `<div class="harea">${esc(ar)}</div>`; }
+    if (ar !== area) { area = ar; h += `<tr class="harea"><td colspan="5">${esc(ar)}</td></tr>`; }
     const propio = c.hora_entrada || c.hora_salida, bi = c.hora_entrada || JORNADA.ini, bf = c.hora_salida || JORNADA.fin, jh = jornadaDe(c.nombre);
-    const hoyTxt = jh.libre ? ' · hoy no se trabaja' : (jh.ini !== bi || jh.fin !== bf) ? ` · hoy ${jh.ini} a ${jh.fin}` : '';
-    h += `<div class="hc${propio ? ' propio' : ''}" data-c="${esc(c.nombre)}"><div><b>${esc(nombreCentro(c.nombre))}</b><small>${propio ? `${bi} a ${bf}` : 'General'}${hoyTxt}</small></div><input type="time" data-h="ini" title="Entrada" value="${esc(c.hora_entrada || '')}"><input type="time" data-h="fin" title="Salida" value="${esc(c.hora_salida || '')}"></div>`;
+    const hoyTxt = jh.libre ? 'hoy no se trabaja' : (jh.ini !== bi || jh.fin !== bf) ? `hoy ${jh.ini} a ${jh.fin}` : '';
+    h += `<tr class="${propio ? 'propio' : ''}" data-c="${esc(c.nombre)}"><td><b>${esc(nombreCentro(c.nombre))}</b></td><td><input type="time" data-h="ini" title="Entrada" value="${esc(c.hora_entrada || '')}"></td><td><input type="time" data-h="fin" title="Salida" value="${esc(c.hora_salida || '')}"></td><td>${propio ? `<span class="hprop">Propio · ${bi} a ${bf}</span>` : `<span class="hgen2">General · ${JORNADA.ini} a ${JORNADA.fin}</span>`}${hoyTxt ? `<small>${hoyTxt}</small>` : ''}</td><td>${propio ? '<button type="button" class="btn claro chico" data-hlimpia>Usar general</button>' : ''}</td></tr>`;
   }
+  h += '</tbody></table>';
   $('ihtabla').innerHTML = h;
   const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
   $('ihtabla').querySelectorAll('input').forEach(i => i.disabled = !puede);
   $('ihcguardar').disabled = !puede;
+  $('ihtabla').querySelectorAll('[data-hlimpia]').forEach(bt => { bt.disabled = !puede; bt.onclick = () => { const tr = bt.closest('tr'); tr.querySelectorAll('input').forEach(i => i.value = ''); bt.textContent = 'Falta guardar'; bt.disabled = true; }; });
 }
 function opcionesHorario() { return '<option value="">Toda la planta</option>' + (CENTROS || []).filter(c => c.activo !== false).sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || ordenCentro(a.nombre) - ordenCentro(b.nombre)).map(c => `<option value="${esc(c.nombre)}">${esc(nombreCentro(c.nombre))}</option>`).join(''); }
 function pintarHorarioDias() {
