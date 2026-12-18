@@ -2728,6 +2728,7 @@ function formOpIng(o) {
     <div style="max-width:200px"><label>Centro</label><select data-f="grupo">${gruposIng().map(g => `<option value="${esc(g)}" ${g === o.grupo ? 'selected' : ''}>${esc(nombreGrupo(g))}</option>`).join('')}</select></div>
     <div class="acc"><label class="itog"><input type="checkbox" data-f="activo" ${o.activo ? 'checked' : ''}> Activa</label>
       <button class="btn" data-a="guardar">Guardar</button><button class="btn claro" data-a="cerrar">Cancelar</button>
+      ${(ING.st?.uso || {})[o.id] ? `<span class="pequeno" title="Para quitarla, únela con la correcta o desmárcala como activa">Está en ${fmt(ING.st.uso[o.id])} ref., no se puede borrar</span>` : '<button class="btn claro" data-a="borrar" style="color:#A32D2D;border-color:#E8B4B4">Borrar</button>'}
       ${otras.length ? `<span class="der"><span class="pequeno">¿Está repetida?</span><select data-a="unircon"><option value="">Unir con…</option>${otras.map(x => `<option value="${x.id}">${esc(x.nombre)}${x.minutos != null ? ' · ' + fmt(x.minutos, 3) + ' min' : ''}</option>`).join('')}</select><button class="btn claro" data-a="unir">Unir</button></span>` : ''}</div></div>`;
 }
 async function guardarOpIng(id) {
@@ -2748,6 +2749,12 @@ $('ibase').onclick = async (e) => {
     const id = Number(a.closest('[data-ed]').dataset.ed);
     if (a.dataset.a === 'guardar') return guardarOpIng(id);
     if (a.dataset.a === 'cerrar') { ING.abierta = null; return pintarBaseIng(); }
+    if (a.dataset.a === 'borrar') {
+      const o = ING.ops.find(x => x.id === id); if (!o || !confirm(`¿Borrar "${o.nombre}" de la base de operaciones? No se puede deshacer.`)) return;
+      const { error } = await sb.from('ing_operaciones').delete().eq('id', id);
+      if (error) return aviso(/foreign|violates/i.test(error.message) ? 'No se puede borrar: alguna referencia la usa. Únela con la correcta o desmárcala como activa.' : 'No se borró: ' + esc(error.message), true);
+      ING.ops = ING.ops.filter(x => x.id !== id); ING.abierta = null; statsIng(); pintarBaseIng(); return aviso(`"${esc(o.nombre)}" borrada de la base`);
+    }
     if (a.dataset.a === 'unir') { const b = Number(a.closest('[data-ed]').querySelector('[data-a="unircon"]').value); if (!b) return aviso('Elige con cuál unirla', true); return unirOps(id, b); }
     return;
   }
