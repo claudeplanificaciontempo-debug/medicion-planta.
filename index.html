@@ -422,6 +422,8 @@ input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
 .ibase .isg{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#5C6B80;margin:14px 0 4px;display:flex;justify-content:space-between}.ibase .isg span{font-weight:600;text-transform:none;letter-spacing:0}.iop{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}.iop:hover{background:#F4F7FB;border-color:#E3EAF3}.iop.abierta{background:#EEF4FC;border-color:#C9DDF2}.iop .on{flex:1;min-width:0;font-weight:600;color:#12295A}.iop .on small{display:block;font-weight:500;color:#7A889C;font-size:12px}.iop .omq{font-size:12px;color:#4A5F8D;background:#F1F4F8;border-radius:6px;padding:2px 8px;white-space:nowrap}.iop .ouso{font-size:12px;color:#7A889C;white-space:nowrap;min-width:70px;text-align:right}.iop .omin{min-width:90px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;color:#12295A;white-space:nowrap}.iop .omin small{font-weight:500;color:#7A889C}.iop .omin.falta span{color:#8A5300;background:#FDEBD0;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12.5px}.iop.inact{opacity:.5}.iop .oed{color:#9DBDE6;font-size:15px}
 .iedit{background:#F7FAFE;border:1px solid #C9DDF2;border-radius:12px;padding:12px;margin:4px 0 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.iedit>div{flex:1;min-width:130px}.iedit .acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-basis:100%;margin-top:4px}.iedit .acc .der{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.iedit .acc select{width:auto;max-width:280px}.itog{display:flex;align-items:center;gap:6px;font-weight:600;color:#12295A;cursor:pointer}.itog input{width:auto}
 @media (max-width:700px){.iop{flex-wrap:wrap}.iop .on{flex-basis:100%}.iop .ouso{min-width:0;text-align:left}.iedit .acc .der{margin-left:0}}
+.itot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:stretch}.itot>div{border:1px solid #E3E7ED;border-radius:10px;padding:6px 12px;display:flex;flex-direction:column;justify-content:center;min-width:96px}.itot small{font-size:12px;color:#5C6B80;line-height:1.2}.itot b{font-size:17px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums;line-height:1.25}.itot .itsum{background:#12295A;border-color:#12295A}.itot .itsum small{color:#C9DDF2}.itot .itsum b{color:#fff;font-size:20px}.itot .itsum .ifalta{color:#FFC84A}.itot i{font-style:normal;font-size:11px;color:#8A96A8}.itot i.ok{color:#3B6D11;font-weight:700}.itot i.dif{color:#A65A00;font-weight:700}
+.ihoja tr.ihg td{cursor:pointer;padding:9px 10px !important;background:#EEF2F9 !important;border-top:8px solid #fff}.ihoja tr.ihg:hover td{background:#E3EAF5 !important}.ihgx{display:flex;align-items:center;gap:12px}.ihgx>span{flex:none}.ihgx small{flex:1;font-weight:600;text-transform:none;letter-spacing:0;color:#5C6B80;font-size:12.5px}.ihgx b{font-size:14px;text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}.ihoja td.itl{font-weight:700;color:#12295A}
 .ichips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ichips button{border:1px solid #C9D1DC;background:#fff;color:#12295A;border-radius:99px;padding:5px 12px;font-weight:600;cursor:pointer}.ichips button.sel{background:#12295A;color:#fff}
 .icab{display:flex;gap:12px;align-items:flex-start}.icab img{width:84px;height:84px;object-fit:cover;border-radius:10px}
 .igrupo{border:1px solid #E3E7ED;border-radius:10px;margin-top:10px;overflow:hidden}
@@ -990,7 +992,7 @@ body.con-ventana{overflow:hidden}
         <h3 style="margin:0" id="ititulo"></h3>
         <div class="fila" style="margin-top:6px"><div><label>Nombre</label><input id="inombre"></div><div><label>Categoría</label><input id="icategoria" placeholder="Ej.: CAMISETAS"></div></div>
       </div></div>
-      <div class="kpis" id="itotales" style="margin-top:12px"></div>
+      <div class="itot" id="itotales"></div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><b style="color:#12295A">Hoja de operaciones</b><span class="pequeno" id="ihojacuenta"></span>
         <select id="icopiar" style="width:auto;margin-left:auto;min-width:220px"><option value="">Copiar de una parecida…</option></select></div>
       <div class="tabla" style="max-height:none;margin-top:6px"><table id="ihoja" class="ihoja"></table></div>
@@ -2800,32 +2802,38 @@ async function abrirRef(ref) {
   $('imsg').innerHTML = '';
   $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.toggle('sel', b.dataset.ref === ref));
   pintarRef();
-  abrirVentana($('iarmar'), () => { $('iarmar').style.display = 'none'; $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.remove('sel')); }, '980px');
+  abrirVentana($('iarmar'), () => { $('iarmar').style.display = 'none'; $('ireflista').querySelectorAll('[data-ref]').forEach(b => b.classList.remove('sel')); }, '1500px');
 }
 function totalesRef() {
   const t = {}; let falta = {};
   for (const [id, l] of ING.lin) { const o = ING.ops.find(x => x.id === id); if (!o) continue; const m = minLinea(o, l); if (m == null) falta[o.grupo] = (falta[o.grupo] || 0) + 1; else t[o.grupo] = (t[o.grupo] || 0) + m; }
   return { t, falta };
 }
+const ordGrupoIng = (g) => { const i = gruposIng().indexOf(g); return i < 0 ? 999 : i; };
 function filasHoja() {
   return [...ING.lin].map(([id, l]) => ({ o: ING.ops.find(x => x.id === id), l })).filter(x => x.o)
-    .sort((a, b) => (a.l.orden ?? 9999) - (b.l.orden ?? 9999) || (a.o.orden ?? 0) - (b.o.orden ?? 0) || a.o.nombre.localeCompare(b.o.nombre));
+    .sort((a, b) => ordGrupoIng(a.o.grupo) - ordGrupoIng(b.o.grupo) || (a.l.orden ?? 9999) - (b.l.orden ?? 9999) || (a.o.orden ?? 0) - (b.o.orden ?? 0) || a.o.nombre.localeCompare(b.o.nombre));
 }
 function pintarRef() {
   const { t, falta } = totalesRef();
   const filas = filasHoja();
   filas.forEach((f, i) => { f.l.orden = i + 1; });
   $('ihojacuenta').textContent = filas.length ? `${filas.length} operaciones` : '';
-  $('ihoja').innerHTML = '<tr><th>#</th><th>Operación</th><th>Máquina</th><th class="n">Veces</th><th class="n">Minutos</th><th class="n">Total</th><th>Centro</th><th></th></tr>' +
-    (filas.length ? filas.map(({ o, l }) => { const m = minLinea(o, l);
+  ING.pleg = ING.pleg || new Set();
+  const porG = new Map(); for (const f of filas) { if (!porG.has(f.o.grupo)) porG.set(f.o.grupo, []); porG.get(f.o.grupo).push(f); }
+  const filaH = ({ o, l }) => { const m = minLinea(o, l);
       const ent = o.tipo === 'puntadas' ? `<input class="imin" data-l="${o.id}" data-c="puntadas" type="number" min="0" placeholder="puntadas" value="${l.puntadas ?? ''}" title="Puntadas del bordado">` : `<input class="imin" data-l="${o.id}" data-c="minutos" type="number" min="0" step="0.001" placeholder="${o.minutos == null ? 'falta' : fmt(o.minutos, 3)}" value="${l.minutos ?? ''}" title="Vacío = usa el tiempo de la base">`;
-      return `<tr><td><input class="ior" data-l="${o.id}" data-c="orden" type="number" min="1" value="${l.orden}"></td><td><b>${esc(o.nombre)}</b>${o.subproceso ? `<br><span class="pequeno">${esc(o.subproceso)}</span>` : ''}</td><td>${esc(o.maquina || '')}</td>
-        <td class="n"><input class="ive" data-l="${o.id}" data-c="veces" type="number" min="0.1" step="0.5" value="${l.veces ?? 1}"></td><td class="n">${ent}</td><td class="n">${m == null ? '<span class="ifalta">falta</span>' : fmt(m, 3)}</td>
-        <td><span class="icen">${esc(nombreGrupo(o.grupo))}</span></td><td><button class="idel" data-del="${o.id}" title="Quitar de la referencia" aria-label="Quitar">×</button></td></tr>`; }).join('')
-      : '<tr><td colspan="8"><span class="pequeno">Todavía no tiene operaciones. Agrégalas abajo, pega la tabla del sistema de operaciones o copia de una parecida.</span></td></tr>');
+      return `<tr><td><input class="ior" data-l="${o.id}" data-c="orden" type="number" min="1" value="${l.orden}"></td><td><b>${esc(o.nombre)}</b>${o.subproceso ? ` <span class="pequeno">· ${esc(o.subproceso)}</span>` : ''}</td><td>${esc(o.maquina || '')}</td>
+        <td class="n"><input class="ive" data-l="${o.id}" data-c="veces" type="number" min="0.1" step="0.5" value="${l.veces ?? 1}"></td><td class="n">${ent}</td><td class="n itl">${m == null ? '<span class="ifalta">falta</span>' : fmt(m, 3)}</td>
+        <td><button class="idel" data-del="${o.id}" title="Quitar de la referencia" aria-label="Quitar">×</button></td></tr>`; };
+  $('ihoja').innerHTML = '<tr><th>#</th><th>Operación</th><th>Máquina</th><th class="n">Veces</th><th class="n">Minutos</th><th class="n">Total</th><th></th></tr>' +
+    (filas.length ? [...porG].map(([g, fs]) => { const pl = ING.pleg.has(g), nf = falta[g] || 0;
+      return `<tr class="ihg" data-gc="${esc(g)}"><td colspan="7"><span class="ihgx"><span>${pl ? '▸' : '▾'} ${esc(nombreGrupo(g))}</span><small>${fs.length} ${fs.length === 1 ? 'operación' : 'operaciones'}${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small><b>${t[g] != null ? fmt(t[g], 3) + ' min' : '—'}</b></span></td></tr>` + (pl ? '' : fs.map(filaH).join('')); }).join('')
+      : '<tr><td colspan="7"><span class="pequeno">Todavía no tiene operaciones. Agrégalas abajo, pega la tabla del sistema de operaciones o copia de una parecida.</span></td></tr>');
+  $('ihoja').querySelectorAll('[data-gc]').forEach(r => r.onclick = () => { const g = r.dataset.gc; ING.pleg.has(g) ? ING.pleg.delete(g) : ING.pleg.add(g); pintarRef(); });
   const total = Object.values(t).reduce((a, b) => a + b, 0), nf = Object.values(falta).reduce((a, b) => a + b, 0);
-  $('itotales').innerHTML = `<div class="kpi"><small>SAM total de la prenda</small><b>${fmt(total, 3)}</b><small>minutos, suma de todos los centros${nf ? ` · <span class="ifalta">${nf} ${nf === 1 ? "operación" : "operaciones"} sin tiempo</span>` : ''}</small></div>` +
-    Object.entries(t).sort((a, b) => gruposIng().indexOf(a[0]) - gruposIng().indexOf(b[0])).map(([g, m]) => `<div class="kpi"><small>${esc(nombreGrupo(g))}</small><b>${fmt(m, 3)}</b><small>${SAM[ING.sel + '|' + g] != null ? 'en SAM hoy: ' + fmt(SAM[ING.sel + '|' + g], 3) : 'todavía no está en SAM'}</small></div>`).join('');
+  $('itotales').innerHTML = `<div class="itsum"><small>SAM total de la prenda</small><b>${fmt(total, 3)}</b><small>min${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small></div>` +
+    Object.entries(t).sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0])).map(([g, m]) => { const sm = SAM[ING.sel + '|' + g]; return `<div class="itc" title="${sm != null ? 'En SAM hoy: ' + fmt(sm, 3) : 'Todavía no está en SAM'}"><small>${esc(nombreGrupo(g))}</small><b>${fmt(m, 3)}</b>${sm != null ? `<i class="${Math.abs(sm - m) < 0.0005 ? 'ok' : 'dif'}">en SAM ${fmt(sm, 3)}</i>` : '<i>no está en SAM</i>'}</div>`; }).join('');
   $('ihoja').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { ING.lin.delete(Number(b.dataset.del)); pintarRef(); });
   $('ihoja').querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
     const l = ING.lin.get(Number(el.dataset.l)); if (!l) return; const v = num(el.value), c = el.dataset.c;
