@@ -2970,8 +2970,11 @@ function pintarCorriendo() {
   const jefa = ROL === 'jefa', hayCorte = CR.ptallas.some(t => t.cortado != null);
   const tlistaHtml = `<div class="tlista">
           <div class="tfila tcabt"><span>Talla</span><span>${hayCorte ? 'Cortado' : 'Pedido'}</span><span>Hechas (con hoy)</span><span>Faltan</span><span>Hoy</span></div>
-          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${t !== 'Total' && (CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? Math.max(0, base(t) - an) : ''}" value="${CR.rtallas.some(x => x.talla === t) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
-          <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>`;
+          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${b == null ? '' : Math.max(0, b - an, ahora(t))}"${comp && !ahora(t) ? ' disabled data-bloq="1"' : ''} value="${CR.rtallas.some(x => x.talla === t) || (comp && !ahora(t)) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
+          <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>
+        ${PRIV_TALLA() && tallas.some(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t); return b != null && antes(t) >= b && !ahora(t); }) ? '<button type="button" class="btn claro chico" id="tdesbloq">Cambiar una talla completa</button>' : ''}
+        <div id="texceso" class="pequeno" style="display:none;margin:6px 0"></div>
+        <div id="tmotexc" style="display:none;margin:6px 0"><label>¿Por qué se pasa de lo ${hayCorte ? 'cortado' : 'pedido'}? (obligatorio)</label><input id="tmotex" maxlength="200" placeholder="Ej.: ingeniería cortó más y no lo actualizó"></div>`;
   const simple = true; // misma ventana simple para todos (pedido de Planificación, 18-dic)
   if (simple) c.innerHTML = `<div class="jreg"><div class="jregcab"><h3>Unidades por talla</h3><div class="jregw">${imgFoto(p.foto_path, 'fotog')}<div><b>${esc(p.w || '')}</b>${jefa ? '' : `<div class="pequeno">${esc(nombreCentro(a.centro))}</div>`}</div></div></div>
     ${a.fecha < hoy() ? `<div class="aviso" style="margin-top:8px">Este tiempo quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}.</div>` : ''}
@@ -3007,7 +3010,11 @@ function pintarCorriendo() {
     let sb2 = 0, sa = 0, sf = 0, hayB = false;
     c.querySelectorAll('.tfal').forEach(f => { const hoyU = parseInt(f.parentElement.querySelector('input').value) || 0, an = +f.dataset.an; sa += an + hoyU; const ya = f.parentElement.querySelector('.tya'); if (ya) ya.textContent = fmt(an + hoyU); if (f.dataset.b === '') { f.textContent = '—'; return; } f.parentElement.classList.toggle('tcomp', an + hoyU >= +f.dataset.b); hayB = true; const b = +f.dataset.b, fal = b - an - hoyU; sb2 += b; sf += Math.max(0, fal); f.textContent = fal < 0 ? 'pasa ' + fmt(-fal) : fal === 0 ? '✓ completa' : fmt(fal); f.className = 'tfal' + (fal < 0 ? ' pasa' : fal === 0 ? ' ok' : ''); });
     $('ttb').textContent = hayB ? fmt(sb2) : '—'; $('tta').textContent = fmt(sa); $('ttf').textContent = hayB ? fmt(sf) : '—'; if (CR) CR.vivoU = n; pintarEfi($('trefi'), eficienciaViva(a, CR ? CR.pausas : [], n)); };
-  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta'); i.classList.toggle('pasacorte', excesoTalla(i) > 0); sumar(); }); sumar();
+  const verExceso = () => { const ex = excesoCorte(), priv = PRIV_TALLA(); if ($('tmotexc')) $('tmotexc').style.display = priv && ex.length ? '' : 'none'; };
+  c.querySelectorAll('input[data-talla]').forEach(i => i.oninput = () => { i.classList.remove('falta');
+    if (!PRIV_TALLA() && excesoTalla(i) > 0) { i.value = i.dataset.tope; const m = $('texceso'); if (m) { m.style.display = ''; m.innerHTML = `<span class="malo">En la talla ${esc(i.dataset.talla)} se puede poner hasta ${fmt(Number(i.dataset.tope))}: no se puede pasar de lo ${hayCorte ? 'cortado que registró ingeniería' : 'pedido'}. Si hicieron más, pidan a ingeniería o supervisión que lo corrijan.</span>`; } }
+    i.classList.toggle('pasacorte', excesoTalla(i) > 0); verExceso(); sumar(); }); sumar(); verExceso();
+  if ($('tdesbloq')) $('tdesbloq').onclick = () => { c.querySelectorAll('input[data-bloq]').forEach(i => { i.disabled = false; }); $('tdesbloq').remove(); const m = $('texceso'); m.style.display = ''; m.textContent = 'Ya puedes cambiar las tallas completas. Si pasas de lo ' + (hayCorte ? 'cortado' : 'pedido') + ', escribe el motivo.'; };
   c.querySelectorAll('input[data-talla]').forEach(i => i.classList.toggle('pasacorte', excesoTalla(i) > 0));
   const tic = () => {
     const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1 || !CR) return false;
@@ -3043,7 +3050,7 @@ async function abrirCierre() {
   const vacias = ins.filter(i => i.value === '');
   ins.forEach(i => i.classList.toggle('falta', i.value === ''));
   if (vacias.length) { vacias[0].focus(); return aviso(`Falta poner las unidades de ${vacias.length === 1 ? 'la talla ' + esc(vacias[0].dataset.talla) : vacias.length + ' tallas'}. Pon 0 si no hicieron.`, true); }
-  if (ROL === 'jefa') { const ex = excesoCorte(); if (ex.length) return aviso('No se puede pasar de lo cortado que registró ingeniería o supervisión: ' + esc(ex.join(', ')) + '. Si cortaron más, pídales que lo corrijan.', true); }
+  if (frenoExceso()) return;
   const total = ins.reduce((s2, i) => s2 + (parseInt(i.value) || 0), 0);
   if (ROL === 'jefa' && a.fecha < hoy()) return aviso(`Este tiempo quedó abierto del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}. Pida a un supervisor o a ingeniería que lo cierre con la hora real.`, true);
   if (ROL === 'jefa') { const ch = chequeoCierre(a, total, await personasCompartidas(a)); if (ch) return aviso(esc(ch), true); }
@@ -3064,13 +3071,21 @@ async function abrirCierre() {
   ['tfin', 'ttermino', 'tsinpausa', 'tnotas'].forEach(id => { const e = $(id); if (e) e.onchange = () => { $('tfinmsg').innerHTML = ''; $('tfinalizar').style.display = ''; }; });
 }
 const horaDe = (iso) => new Date(Date.parse(iso) - 5 * 3600e3).toISOString().slice(11, 16);
+const PRIV_TALLA = () => ['admin', 'supervisor', 'ingeniero'].includes(ROL);
+const motivoExceso = () => (($('tmotex') || {}).value || '').trim();
+function frenoExceso() {
+  const ex = excesoCorte(); if (!ex.length) return false;
+  if (!PRIV_TALLA()) { aviso('No se puede pasar de lo cortado que registró ingeniería (o de lo pedido si aún no hay corte): ' + esc(ex.join(', ')) + '. Si hicieron más, pidan a ingeniería o supervisión que lo corrijan.', true); return true; }
+  if (!motivoExceso()) { aviso('Pasas de lo cortado o pedido en ' + esc(ex.join(', ')) + '. Escribe el motivo para guardarlo.', true); const m = $('tmotex'); if (m) m.focus(); return true; }
+  return false;
+}
 const excesoTalla = (i) => i.dataset.tope === '' || i.dataset.tope == null ? 0 : Math.max(0, (parseInt(i.value) || 0) - Number(i.dataset.tope));
 function excesoCorte() {
   return [...ventanaCorre().querySelectorAll('input[data-talla]')].filter(i => excesoTalla(i) > 0).map(i => `${i.dataset.talla} (pueden poner hasta ${fmt(Number(i.dataset.tope))})`);
 }
 async function guardarTallas(avisar) {
-  if (ROL === 'jefa') { const ex = excesoCorte(); if (ex.length) { aviso('No se puede pasar de lo cortado que registró ingeniería o supervisión: ' + esc(ex.join(', ')) + '. Si cortaron más, pídales que lo corrijan.', true); return null; } }
-  const a = CR.a, filas = [...ventanaCorre().querySelectorAll('input[data-talla]')].map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0) }));
+  if (frenoExceso()) return null;
+  const a = CR.a, filas = [...ventanaCorre().querySelectorAll('input[data-talla]')].map(i => ({ registro_id: a.id, talla: i.dataset.talla, unidades: Math.max(0, parseInt(i.value) || 0), motivo_exceso: excesoTalla(i) > 0 ? motivoExceso() || null : null }));
   const { error } = await sb.from('registro_tallas').upsert(filas, { onConflict: 'registro_id,talla' });
   if (error) { aviso('No se guardó: ' + esc(error.message), true); return null; }
   const total = filas.reduce((s, x) => s + x.unidades, 0);
