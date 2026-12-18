@@ -1076,7 +1076,7 @@ const PANTALLAS = {
   tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
   mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
   ingenieros: { nombre: 'Control de planta', roles: ['admin', 'supervisor', 'ingeniero'] },
-  registro: { nombre: 'Registrar a mano', roles: ['admin', 'supervisor', 'operativo'] },
+  registro: { nombre: 'Registrar a mano', roles: [] }, // quitada del menú a pedido de Planificación (18-dic)
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
@@ -1154,7 +1154,7 @@ function ventanaGeneral() { let d = document.getElementById('vgen'); if (!d) { d
 
 const MENU = [
   ['mitrabajo'],
-  ['Producción', ['tiempos', 'registro', 'pedidos', 'validar']],
+  ['Producción', ['tiempos', 'pedidos', 'validar']],
   ['Ingeniería', ['ingenieros', 'sam', 'ingenieria']],
   ['Planificación', ['cargar', 'metas', 'centros']],
   ['Reportes', ['reportes', 'tv']],
