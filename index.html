@@ -2972,9 +2972,9 @@ function pintarCorriendo() {
   const jefa = ROL === 'jefa', hayCorte = CR.ptallas.some(t => t.cortado != null);
   const tlistaHtml = `<div class="tlista">
           <div class="tfila tcabt"><span>Talla</span><span>${hayCorte ? 'Cortado' : 'Pedido'}</span><span>Hechas (con hoy)</span><span>Faltan</span><span>Hoy</span></div>
-          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${b == null ? '' : Math.max(0, b - an, ahora(t))}"${comp && !ahora(t) ? ' disabled data-bloq="1"' : ''} value="${CR.rtallas.some(x => x.talla === t) || (comp && !ahora(t)) ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
+          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), an = antes(t), comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-tope="${b == null ? '' : PRIV_TALLA() ? Math.max(0, b - an, ahora(t)) : Math.max(0, b - an)}"${comp ? ' disabled data-bloq="1"' : ''} value="${CR.rtallas.some(x => x.talla === t) || comp ? ahora(t) : ''}" placeholder="—"></label>`; }).join('')}
           <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>
-        ${PRIV_TALLA() && tallas.some(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t); return b != null && antes(t) >= b && !ahora(t); }) ? '<button type="button" class="btn claro chico" id="tdesbloq">Cambiar una talla completa</button>' : ''}
+        ${PRIV_TALLA() && tallas.some(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t); return b != null && antes(t) >= b; }) ? '<button type="button" class="btn claro chico" id="tdesbloq">Cambiar una talla completa</button>' : ''}
         <div id="texceso" class="pequeno" style="display:none;margin:6px 0"></div>
         <div id="tmotexc" style="display:none;margin:6px 0"><label>¿Por qué se pasa de lo ${hayCorte ? 'cortado' : 'pedido'}? (obligatorio)</label><input id="tmotex" maxlength="200" placeholder="Ej.: ingeniería cortó más y no lo actualizó"></div>`;
   const simple = true; // misma ventana simple para todos (pedido de Planificación, 18-dic)
@@ -3083,7 +3083,7 @@ function frenoExceso() {
 }
 const excesoTalla = (i) => i.dataset.tope === '' || i.dataset.tope == null ? 0 : Math.max(0, (parseInt(i.value) || 0) - Number(i.dataset.tope));
 function excesoCorte() {
-  return [...ventanaCorre().querySelectorAll('input[data-talla]')].filter(i => excesoTalla(i) > 0).map(i => `${i.dataset.talla} (pueden poner hasta ${fmt(Number(i.dataset.tope))})`);
+  return [...ventanaCorre().querySelectorAll('input[data-talla]')].filter(i => !i.disabled && excesoTalla(i) > 0).map(i => `${i.dataset.talla} (pueden poner hasta ${fmt(Number(i.dataset.tope))})`);
 }
 async function guardarTallas(avisar) {
   if (frenoExceso()) return null;
