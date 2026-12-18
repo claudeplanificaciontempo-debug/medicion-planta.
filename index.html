@@ -3105,56 +3105,53 @@ async function unirOps(a, b) {
 }
 // Balanceo de módulo: ops = [{id, nombre, maq, min, seq}] en secuencia; N operarios
 function balancear(ops, N) {
-  const esManual = (m) => !m || /^manual$/i.test(m.trim());
+  const esManual = (m) => !m || /^manual$/i.test(String(m).trim());
   const total = ops.reduce((a, o) => a + o.min, 0), idealN = total / N;
-  // lo manual tiene sus propios puestos cuando suma lo de un operario; si es poco, se reparte donde hay menos carga
-  const totMan = ops.filter(o => esManual(o.maq)).reduce((a, o) => a + o.min, 0), manPropio = totMan >= idealN * 0.6;
-  const maqOps = ops.filter(o => manPropio || !esManual(o.maq)).map(o => esManual(o.maq) ? { ...o, maq: 'Manual' } : o), man = manPropio ? [] : ops.filter(o => esManual(o.maq));
-  const tipos = [...new Set(maqOps.map(o => o.maq.trim()))];
-  const avisos = [];
-  const necesita = Object.fromEntries(tipos.map(t => [t, maqOps.filter(o => o.maq.trim() === t).reduce((a, o) => a + o.min, 0)]));
-  // reparto de operarios por máquina (cada máquina al menos 1), proporcional a sus minutos (incluye manual repartido)
-  let n = {}; const nTipos = tipos.length;
-  if (nTipos > N) avisos.push(`Hay ${nTipos} máquinas distintas y solo ${N} operarios: algunas máquinas quedan sin operario propio.`);
-  const totMaq = Object.values(necesita).reduce((a, b) => a + b, 0) || 1;
-  if (nTipos && N >= nTipos) {
-    tipos.forEach(t => n[t] = 1); let resto = N - nTipos;
-    // cada operario que sobra va a la máquina con más minutos por operario
-    while (resto > 0) { const t = tipos.reduce((a, b) => necesita[b] / n[b] > necesita[a] / n[a] ? b : a); n[t]++; resto--; }
-  } else { tipos.forEach((t, i) => n[t] = i < N ? 1 : 0); }
-  const puestos = [];
-  for (const t of tipos) {
-    const k = n[t]; if (!k) continue;
-    const lista = maqOps.filter(o => o.maq.trim() === t);
-    const meta = necesita[t] / k;
-    // operaciones más largas que la meta se comparten entre varios operarios
-    const piezas = [];
+  const carga = (p) => p.ops.reduce((a, o) => a + o.min, 0);
+  const seqP = (p) => p.ops.length ? p.ops[0].seq : 1e9;
+  // parte la lista de una máquina en k puestos seguidos, con la carga más pareja posible
+  function partir(lista, k, t) {
+    const sum = lista.reduce((a, o) => a + o.min, 0), meta = sum / k, piezas = [];
     for (const o of lista) { const p = o.min > meta * 1.15 ? Math.min(k, Math.ceil(o.min / (meta * 1.15))) : 1; for (let i = 0; i < p; i++) piezas.push({ ...o, min: o.min / p, parte: p > 1 ? `${i + 1}/${p}` : null }); }
-    // partición secuencial que minimiza la carga máxima (programación dinámica)
     const m = piezas.length, kk = Math.min(k, m), pre = [0]; piezas.forEach(x => pre.push(pre[pre.length - 1] + x.min));
     const dp = Array.from({ length: kk + 1 }, () => Array(m + 1).fill(Infinity)), cut = Array.from({ length: kk + 1 }, () => Array(m + 1).fill(0));
     dp[0][0] = 0;
     for (let j = 1; j <= kk; j++) for (let i = 1; i <= m; i++) for (let s = j - 1; s < i; s++) { const v = Math.max(dp[j - 1][s], pre[i] - pre[s]); if (v < dp[j][i]) { dp[j][i] = v; cut[j][i] = s; } }
     const grupos = []; let i = m; for (let j = kk; j >= 1; j--) { const s = cut[j][i]; grupos.unshift(piezas.slice(s, i)); i = s; }
-    grupos.forEach(g => puestos.push({ maq: t, ops: g }));
-    for (let x = kk; x < k; x++) puestos.push({ maq: t, ops: [] });
+    const out = grupos.map(g => ({ maq: t, ops: g })); for (let x = kk; x < k; x++) out.push({ maq: t, ops: [] }); return out;
   }
-  if (!puestos.length) for (let i = 0; i < N; i++) puestos.push({ maq: 'Manual', ops: [] });
-  // operaciones manuales: al puesto con menos carga, prefiriendo el vecino en la secuencia
-  const carga = (p) => p.ops.reduce((a, o) => a + o.min, 0);
-  const seqP = (p) => p.ops.length ? p.ops[0].seq : 1e9;
-  for (const o of man) {
-    const pz = o.min > idealN * 1.15 ? Math.min(N, Math.ceil(o.min / (idealN * 1.15))) : 1;
-    for (let i = 0; i < pz; i++) {
-      const pieza = { ...o, min: o.min / pz, parte: pz > 1 ? `${i + 1}/${pz}` : null };
-      const best = puestos.reduce((a, p) => { const ca = carga(a), cp = carga(p); if (cp < ca - 0.05) return p; if (Math.abs(cp - ca) <= 0.05 && Math.abs(seqP(p) - o.seq) < Math.abs(seqP(a) - o.seq)) return p; return a; });
-      best.ops.push(pieza);
+  function armar(manPropio) {
+    const maqOps = ops.filter(o => manPropio || !esManual(o.maq)).map(o => esManual(o.maq) ? { ...o, maq: 'Manual' } : { ...o, maq: String(o.maq).trim() });
+    const man = manPropio ? [] : ops.filter(o => esManual(o.maq));
+    const tipos = [...new Set(maqOps.map(o => o.maq))], avisos = [];
+    const nec = Object.fromEntries(tipos.map(t => [t, maqOps.filter(o => o.maq === t).reduce((a, o) => a + o.min, 0)]));
+    const n = {};
+    if (tipos.length > N) { avisos.push(`Hay ${tipos.length} máquinas distintas y solo ${N} operarios: algunas máquinas quedan sin operario propio.`); tipos.forEach((t, i) => n[t] = i < N ? 1 : 0); }
+    else { tipos.forEach(t => n[t] = 1); let r = N - tipos.length; while (r > 0) { const t = tipos.reduce((a, b) => nec[b] / n[b] > nec[a] / n[a] ? b : a); n[t]++; r--; } }
+    const construir = (n) => {
+      const ps = []; for (const t of tipos) if (n[t]) ps.push(...partir(maqOps.filter(o => o.maq === t), n[t], t));
+      if (!ps.length) for (let i = 0; i < N; i++) ps.push({ maq: 'Manual', ops: [] });
+      for (const o of man) {
+        const pz = o.min > idealN * 1.15 ? Math.min(N, Math.ceil(o.min / (idealN * 1.15))) : 1;
+        for (let i = 0; i < pz; i++) { const pieza = { ...o, min: o.min / pz, parte: pz > 1 ? `${i + 1}/${pz}` : null };
+          const best = ps.reduce((a, p) => { const ca = carga(a), cp = carga(p); if (cp < ca - 0.05) return p; if (Math.abs(cp - ca) <= 0.05 && Math.abs(seqP(p) - o.seq) < Math.abs(seqP(a) - o.seq)) return p; return a; });
+          best.ops.push(pieza); }
+      }
+      return { ps, cmax: Math.max(...ps.map(carga)) };
+    };
+    let mejor = construir(n);
+    // mejora: pasar un operario de una máquina a otra mientras baje el puesto más cargado
+    for (let vuelta = 0; vuelta < 30; vuelta++) {
+      let cambio = null;
+      for (const de of tipos) if (n[de] > 1) for (const a of tipos) if (a !== de) { const n2 = { ...n, [de]: n[de] - 1, [a]: n[a] + 1 }; const r = construir(n2); if (r.cmax < mejor.cmax - 1e-9 && (!cambio || r.cmax < cambio.r.cmax)) cambio = { n2, r }; }
+      if (!cambio) break; Object.assign(n, cambio.n2); mejor = cambio.r;
     }
+    return { ...mejor, n, avisos };
   }
-  puestos.forEach(p => p.ops.sort((a, b) => a.seq - b.seq));
-  puestos.sort((a, b) => seqP(a) - seqP(b));
+  const a = armar(true), b = armar(false), r = a.cmax <= b.cmax ? a : b;
+  const puestos = r.ps; puestos.forEach(p => p.ops.sort((x, y) => x.seq - y.seq)); puestos.sort((x, y) => seqP(x) - seqP(y));
   puestos.forEach((p, i) => { p.n = i + 1; p.min = carga(p); });
-  return { puestos, total, avisos, n };
+  return { puestos, total, avisos: r.avisos, n: r.n };
 }
 function datosBalanceo() {
   const ops = filasHoja().filter(({ o }) => o.grupo === 'CONFECCION').map(({ o, l }, i) => ({ id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: minLinea(o, l), seq: i, veces: l.veces || 1 }));
