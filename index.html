@@ -1026,7 +1026,7 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="tarjeta" id="ibalv" style="display:none">
       <h3 style="margin:0 0 2px" id="ibaltit">Balanceo del módulo</h3>
-      <p class="pequeno" style="margin:0 0 10px">Solo las operaciones de Confección de la hoja. Un operario por puesto, una sola máquina por operario y sin romper la secuencia; lo manual se reparte donde hay menos carga.</p>
+      <p class="pequeno" style="margin:0 0 10px">Solo las operaciones de Confección de la hoja. Un operario por puesto, una sola máquina por operario y sin romper la secuencia; lo manual se reparte donde hay menos carga. Si una operación es más larga que el tiempo ideal, se comparte con el puesto vecino: el % dice qué parte de las prendas hace cada uno.</p>
       <div class="fila" id="ibalmodbox" style="display:none"><div style="max-width:260px"><label>Módulo</label><select id="ibalmod"></select></div><div><label>&nbsp;</label><span class="pequeno" id="ibalpres"></span></div></div>
       <div class="fila"><div style="max-width:150px"><label>Operarios</label><input id="ibalop" type="number" min="1" value="10"></div><div style="max-width:190px"><label>Minutos de la jornada</label><input id="ibalmin" type="number" min="1" value="480"></div><div style="max-width:170px"><label>Eficiencia esperada %</label><input id="ibalef" type="number" min="1" max="100" value="80"></div>
         <div style="align-self:end;flex:none"><button class="btn" id="ibalimp">Imprimir hoja para el módulo</button></div></div>
@@ -3243,7 +3243,7 @@ function balancear(ops, N) {
   const carga = (p) => p.ops.reduce((a, o) => a + o.min, 0);
   const seqP = (p) => p.ops.length ? p.ops[0].seq : 1e9;
   // parte la lista de una máquina en k puestos seguidos, con la carga más pareja posible
-  function partir(lista, k, t) {
+  function partir(lista, k, t, techo = 0) {
     const sum = lista.reduce((a, o) => a + o.min, 0), meta = sum / k, piezas = [];
     for (const o of lista) { const p = o.min > meta * 1.15 ? Math.min(k, Math.ceil(o.min / (meta * 1.15))) : 1; for (let i = 0; i < p; i++) piezas.push({ ...o, min: o.min / p, parte: p > 1 ? `${i + 1}/${p}` : null }); }
     const m = piezas.length, kk = Math.min(k, m), pre = [0]; piezas.forEach(x => pre.push(pre[pre.length - 1] + x.min));
@@ -3253,7 +3253,27 @@ function balancear(ops, N) {
     const grupos = []; let i = m; for (let j = kk; j >= 1; j--) { const s = cut[j][i]; grupos.unshift(piezas.slice(s, i)); i = s; }
     const unir = (g) => { const m = new Map(); for (const x of g) { const k = x.id + '|' + x.seq; if (m.has(k)) { const y = m.get(k); y.min += x.min; y.c++; } else m.set(k, { ...x, c: 1, tot: x.parte ? Number(x.parte.split('/')[1]) : 1 }); }
       return [...m.values()].map(x => ({ ...x, parte: x.tot > 1 && x.c < x.tot ? `${Math.round(x.c / x.tot * 100)} %` : null })); };
-    const out = grupos.map(g => ({ maq: t, ops: unir(g) })); for (let x = kk; x < k; x++) out.push({ maq: t, ops: [] }); return out;
+    let gr = grupos;
+    // Si el cuello de botella sigue alto, se reparte por partes (de 10 en 10 %) con el puesto vecino que tiene tiempo libre
+    const cA = Math.max(...grupos.map(g => g.reduce((a, x) => a + x.min, 0)));
+    if (k > 1 && cA > meta * 1.03 && cA > techo * 1.001) {
+      // prueba en mitades, cuartos, quintos y décimos, y se queda con el reparto más simple que casi iguala al más fino
+      const prueba = (q) => {
+        const fin = []; for (const o of lista) for (let i = 0; i < q; i++) fin.push({ ...o, min: o.min / q, parte: `${i + 1}/${q}` });
+        const llenar = (V) => { const gs = [[]]; let c = 0; for (const x of fin) { if (c + x.min > V + 1e-9 && gs[gs.length - 1].length) { gs.push([]); c = 0; } gs[gs.length - 1].push(x); c += x.min; } return gs; };
+        let lo = Math.max(meta, ...fin.map(x => x.min)), hi = cA;
+        for (let it = 0; it < 40; it++) { const mid = (lo + hi) / 2; if (llenar(mid).length <= k) hi = mid; else lo = mid; }
+        const g = llenar(Math.max(hi, techo)); if (g.length > k) return null;
+        // una operación se comparte entre dos puestos como máximo (tres operarios en la misma operación no se maneja en planta)
+        const est = {}; g.forEach(gr => new Set(gr.map(x => x.id + '|' + x.seq)).forEach(id => { est[id] = (est[id] || 0) + 1; }));
+        if (Object.values(est).some(v => v > 2)) return null;
+        return { g, V: Math.max(...g.map(x => x.reduce((a, y) => a + y.min, 0))), cortes: Object.values(est).filter(v => v > 1).length };
+      };
+      const opc = [2, 3, 4, 5, 10].map(prueba).filter(Boolean);
+      if (opc.length) { const mejorV = Math.min(...opc.map(o => o.V)), tope = Math.max(mejorV * 1.03, techo) + 1e-9;
+        const el = opc.filter(o => o.V <= tope).sort((a, b) => a.cortes - b.cortes)[0]; if (el && el.V < cA * 0.97 - 1e-9) gr = el.g; }
+    }
+    const out = gr.map(g => ({ maq: t, ops: unir(g) })); for (let x = gr.length; x < k; x++) out.push({ maq: t, ops: [] }); return out;
   }
   function armar(manPropio) {
     const maqOps = ops.filter(o => manPropio || !esManual(o.maq)).map(o => esManual(o.maq) ? { ...o, maq: 'Manual' } : { ...o, maq: String(o.maq).trim() });
@@ -3263,8 +3283,8 @@ function balancear(ops, N) {
     const n = {};
     if (tipos.length > N) { avisos.push(`Hay ${tipos.length} máquinas distintas y solo ${N} operarios: algunas máquinas quedan sin operario propio.`); tipos.forEach((t, i) => n[t] = i < N ? 1 : 0); }
     else { tipos.forEach(t => n[t] = 1); let r = N - tipos.length; while (r > 0) { const t = tipos.reduce((a, b) => nec[b] / n[b] > nec[a] / n[a] ? b : a); n[t]++; r--; } }
-    const construir = (n) => {
-      const ps = []; for (const t of tipos) if (n[t]) ps.push(...partir(maqOps.filter(o => o.maq === t), n[t], t));
+    const construir = (n, techo = 0) => {
+      const ps = []; for (const t of tipos) if (n[t]) ps.push(...partir(maqOps.filter(o => o.maq === t), n[t], t, techo));
       if (!ps.length) for (let i = 0; i < N; i++) ps.push({ maq: 'Manual', ops: [] });
       for (const o of man) {
         const pz = o.min > idealN * 1.15 ? Math.min(N, Math.ceil(o.min / (idealN * 1.15))) : 1;
@@ -3281,6 +3301,8 @@ function balancear(ops, N) {
       for (const de of tipos) if (n[de] > 1) for (const a of tipos) if (a !== de) { const n2 = { ...n, [de]: n[de] - 1, [a]: n[a] + 1 }; const r = construir(n2); if (r.cmax < mejor.cmax - 1e-9 && (!cambio || r.cmax < cambio.r.cmax)) cambio = { n2, r }; }
       if (!cambio) break; Object.assign(n, cambio.n2); mejor = cambio.r;
     }
+    // con el cuello de botella ya conocido, se rehace sin repartir de más donde no hace falta
+    { const otra = construir(n, mejor.cmax); if (otra.cmax <= mejor.cmax + 1e-9) mejor = otra; }
     return { ...mejor, n, avisos };
   }
   const a = armar(true), b = armar(false), r = a.cmax <= b.cmax ? a : b;
