@@ -818,7 +818,7 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta">
       <h2>1. Tareas de Odoo (pedidos)</h2>
       <p class="pequeno">Exportación de Tarea (project.task) con tu plantilla. Se une por el ID de la tarea: lo nuevo se agrega y lo que ya existe se actualiza. Si trae la foto (Avatar), se achica y se guarda.</p>
-      <input type="file" id="ctareas" accept=".csv">
+      <input type="file" id="ctareas" accept=".csv,.xlsx,.xls">
       <label><input type="checkbox" id="cfotos_todas" style="width:auto"> Reemplazar también las fotos que ya existen</label>
       <div id="ctareas_msg"></div>
     </div>
@@ -826,13 +826,13 @@ body.con-ventana{overflow:hidden}
       <h2>2. Órdenes de trabajo de Odoo</h2>
       <p class="pequeno">Súbela cada día: exportación de Orden de trabajo (mrp.workorder) con las columnas Estado y Fase, sin filtros. Solo se guardan las W que están en el archivo de tareas (manda el de tareas). Mueve la fase de cada W en Pedidos y deja lo cerrado en Validar Odoo. Se une por la W; cada carga reemplaza las órdenes de trabajo de esas W y no toca tus registros. Las bodegas no se cargan.</p>
       <label><input type="checkbox" id="cots_cerradas" style="width:auto"> Solo esta vez: incluir también las W ya cerradas que no tienen tarea (solo cantidades de lo cerrado este mes, sin foto)</label>
-      <input type="file" id="cots" accept=".csv">
+      <input type="file" id="cots" accept=".csv,.xlsx,.xls">
       <div id="cots_msg"></div>
     </div>
     <div class="tarjeta">
       <h2>3. SAM en lote (opcional)</h2>
       <p class="pequeno">Archivo con columnas estilo, centro, sam. En centro usa CONFECCION para los módulos, o CORTE, EMPAQUE, etc.</p>
-      <input type="file" id="csam" accept=".csv">
+      <input type="file" id="csam" accept=".csv,.xlsx,.xls">
       <div id="csam_msg"></div>
     </div>
     <div class="tarjeta">
@@ -846,13 +846,13 @@ body.con-ventana{overflow:hidden}
     <div class="tarjeta">
       <h2>5. Metas</h2>
       <p class="pequeno">Columnas: fecha, centro o módulo (sirve M1 o MODULO 1), meta en unidades, y si quieres eficiencia meta y periodo (diaria, semanal o mensual; si no viene, es diaria). Si ya había meta para ese centro y período, se reemplaza.</p>
-      <input type="file" id="cmetas" accept=".csv">
+      <input type="file" id="cmetas" accept=".csv,.xlsx,.xls">
       <div id="cmetas_msg"></div>
     </div>
     <div class="tarjeta">
       <h2>6. Tallas del pedido</h2>
       <p class="pequeno">Exportación de Tarea con la orden de producción (W) y las líneas de la lista de pedido. De cada línea tomo solo la talla (XS, S, M…) y, si el archivo trae la columna de cantidad, cuánto se pidió de cada una. Solo se guardan las W que están en el archivo de tareas. No toca lo que ya se cortó o validó.</p>
-      <input type="file" id="ctallas" accept=".csv">
+      <input type="file" id="ctallas" accept=".csv,.xlsx,.xls">
       <div id="ctallas_msg"></div>
     </div>
     <div class="tarjeta ancho">
@@ -1959,7 +1959,7 @@ $('ctareas').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     msg('ctareas_msg', 'aviso', 'Leyendo el archivo…');
-    const { filas, cabecera } = await leerCSV(f);
+    const { filas, cabecera } = await leerTabla(f);
     const r = Logica.leerTareas(filas, cabecera);
     const existentes = new Map(PEDIDOS.map(p => [p.task_id, p]));
     const nuevas = r.pedidos.filter(p => !existentes.has(p.task_id)).length;
@@ -1998,7 +1998,7 @@ $('cots').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return; let carga;
   try {
     msg('cots_msg', 'aviso', 'Leyendo el archivo…');
-    const { filas, cabecera } = await leerCSV(f);
+    const { filas, cabecera } = await leerTabla(f);
     let ots = Logica.leerOTs(filas, cabecera);
     const bodegas = ots.filter(o => (CENTROS.find(c => c.nombre === o.centro) || {}).tipo === 'bodega' || o.centro.startsWith('BODEGA'));
     ots = ots.filter(o => !bodegas.includes(o));
@@ -2052,7 +2052,7 @@ $('cots').onchange = async (ev) => {
 $('csam').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return; let carga;
   try {
-    const { filas, cabecera } = await leerCSV(f);
+    const { filas, cabecera } = await leerTabla(f);
     const lista = Logica.leerSAM(filas, cabecera).map(s => ({ ...s, actualizado: new Date().toISOString(), por: YO.id }));
     if (!lista.length) throw new Error('no encontré filas con estilo, centro y sam.');
     const reemplaza = lista.filter(x => SAM[x.estilo + '|' + x.centro] != null && SAM[x.estilo + '|' + x.centro] !== Number(x.sam)); let motivo = null;
@@ -2084,7 +2084,7 @@ function cargarXLSX() {
     document.head.appendChild(sc);
   }));
 }
-const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isoLocal = d0 => { const d = new Date(Math.round(d0.getTime() / 1000) * 1000), z = (n) => String(n).padStart(2, '0'); const f = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; return d.getHours() || d.getMinutes() || d.getSeconds() ? `${f} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}` : f; };
 async function leerTabla(archivo) {
   if (!/\.xlsx?$/i.test(archivo.name)) return leerCSV(archivo);
   const X = await cargarXLSX();
@@ -2134,7 +2134,7 @@ $('cplan').onchange = async (ev) => {
 $('cmetas').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return; let carga;
   try {
-    const { filas, cabecera } = await leerCSV(f);
+    const { filas, cabecera } = await leerTabla(f);
     const lista = Logica.leerMetas(filas, cabecera);
     if (!lista.length) throw new Error('no encontré filas con fecha, módulo y meta.');
     const desconocidos = [...new Set(lista.map(m => m.centro))].filter(c => !CENTROS.some(x => x.nombre === c));
@@ -2152,7 +2152,7 @@ $('cmetas').onchange = async (ev) => {
 $('ctallas').onchange = async (ev) => {
   const f = ev.target.files[0]; if (!f) return; let carga;
   try {
-    const { filas, cabecera } = await leerCSV(f);
+    const { filas, cabecera } = await leerTabla(f);
     const r = Logica.leerTallas(filas, cabecera);
     if (!r.porW.size) throw new Error('no encontré las columnas de orden de producción y líneas de la lista de pedido.');
     const porW = new Map(); PEDIDOS.forEach(p => { if (p.w) { if (!porW.has(p.w)) porW.set(p.w, []); porW.get(p.w).push(p.task_id); } });
