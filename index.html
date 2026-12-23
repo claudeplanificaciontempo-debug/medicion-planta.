@@ -1673,7 +1673,12 @@ function estadoPedido(p) {
   if (!ruta.length) ruta = Object.keys(otsW).sort((a, b) => ((CENTROS.find(c => c.nombre === a) || {}).orden || 100) - ((CENTROS.find(c => c.nombre === b) || {}).orden || 100));
   const etapas = []; let conf = false;
   const hechas = E.hechas[p.task_id] || 0; const term = !!E.terminado[p.task_id];
-  const ponConf = () => { if (conf) return; conf = true; const e = term || (hechas >= cant && cant > 0) ? 'ok' : hechas > 0 ? 'proc' : 'pend'; etapas.push({ nombre: 'Confección', estado: e, proceso: 'confeccionar', texto: term && hechas < cant ? `Terminado (${fmt(hechas)} de ${fmt(cant)})` : `${fmt(hechas)} de ${fmt(cant)}`, falta: e === 'ok' ? 0 : Math.max(0, cant - hechas), conf: true }); };
+  // Confección: lo registrado aquí, o lo que dice Odoo en la orden de trabajo del módulo (lo que esté más avanzado)
+  const otMod = Object.entries(otsW).filter(([c]) => esModulo(c)).map(([, o]) => o);
+  const odooOk = otMod.length > 0 && otMod.every(o => o.ok), odooProc = otMod.some(o => o.proc);
+  const ponConf = () => { if (conf) return; conf = true; const okAqui = term || (hechas >= cant && cant > 0); const e = okAqui || odooOk ? 'ok' : hechas > 0 || odooProc ? 'proc' : 'pend';
+    const texto = okAqui ? (term && hechas < cant ? `Terminado (${fmt(hechas)} de ${fmt(cant)})` : `${fmt(hechas)} de ${fmt(cant)}`) : odooOk ? (hechas ? `Terminado en Odoo (${fmt(hechas)} aquí)` : 'Terminado en Odoo') : hechas > 0 ? `${fmt(hechas)} de ${fmt(cant)}` : odooProc ? 'En proceso en Odoo' : `${fmt(hechas)} de ${fmt(cant)}`;
+    etapas.push({ nombre: 'Confección', estado: e, proceso: 'confeccionar', texto, falta: e === 'ok' ? 0 : Math.max(0, cant - hechas), conf: true }); };
   for (const c of ruta) {
     if (esModulo(c)) { ponConf(); continue; }
     const o = otsW[c]; const e = o && o.ok ? 'ok' : o && o.proc ? 'proc' : 'pend';
