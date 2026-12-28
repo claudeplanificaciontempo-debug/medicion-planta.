@@ -245,6 +245,14 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samfil .quita{background:#EEF1F5;color:#5C6B80}
 .samfil.edit{border-color:#2E7D32;background:#F3FAF4;box-shadow:0 0 0 2px #CFE8D3}
 .samfil.edit input{width:72px;height:30px;min-height:0;padding:2px 6px;font-size:14px;font-weight:700}
+.ventana#ibalv{--ancho:1200px}
+#ibalv.solover input:disabled{background:#F1F4F8;color:#12295A;font-weight:700;opacity:1}
+@media (max-width:1400px){#ibalv{width:calc(100vw - 24px)!important;max-height:94vh;padding:12px 14px 14px!important}#ibalv .ibaldesc{display:none}#ibalv h3{font-size:18px}
+ #ibalv .fila{gap:8px;flex-wrap:wrap}#ibalv .fila input,#ibalv .fila select{height:44px;font-size:17px}#ibalv .btn{min-height:44px}
+ #ibalv .itot{flex-wrap:wrap;gap:6px}#ibalv .itot>div{flex:1 1 150px;min-width:0}
+ #ibalv .ihoja th{font-size:12.5px;padding:6px}#ibalv .ihoja td{font-size:15.5px;padding:8px 6px;vertical-align:middle}#ibalv .ihoja td b{font-size:16px}#ibalv .ihoja select{min-width:130px!important;height:42px;font-size:15px}
+ #ibalv > .vcerrar{width:46px;height:46px;font-size:22px;margin:0 0 0 8px}}
+@media (max-width:900px){#ibalv .ihoja th:nth-child(5),#ibalv .ihoja td:nth-child(5){display:none}}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px;margin-top:6px}.ppcab{grid-column:1/-1;font-size:13px;color:#5C6B80}
 .ppfila{display:grid;grid-template-columns:1fr 112px auto;gap:6px;align-items:center;background:#fff;border:1px solid #E3E7ED;border-radius:10px;padding:5px 8px}.ppfila.inact{opacity:.55;background:#F6F8FB}
 .ppfila input[data-c="nombre"]{height:32px;min-height:0;padding:4px 8px;font-weight:700;border-color:transparent;background:transparent}.ppfila input[data-c="nombre"]:focus,.ppfila input[data-c="nombre"]:hover{border-color:#C9D3E3;background:#fff}
@@ -1060,7 +1068,7 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="tarjeta" id="ibalv" style="display:none">
       <h3 style="margin:0 0 2px" id="ibaltit">Balanceo del módulo</h3>
-      <p class="pequeno" style="margin:0 0 10px">Solo las operaciones de Confección de la hoja. Un operario por puesto, una sola máquina por operario y sin romper la secuencia; lo manual se reparte donde hay menos carga. Si una operación es más larga que el tiempo ideal, se comparte con el puesto vecino: el % dice qué parte de las prendas hace cada uno.</p>
+      <p class="pequeno ibaldesc" style="margin:0 0 10px">Solo las operaciones de Ensamble de la hoja (sin subensamble ni preparación). Un operario por puesto, una sola máquina por operario y sin romper la secuencia; lo manual se reparte donde hay menos carga. Si una operación es más larga que el tiempo ideal, se comparte con el puesto vecino: el % dice qué parte de las prendas hace cada uno.</p>
       <div class="fila" id="ibalmodbox" style="display:none"><div style="max-width:260px"><label>Módulo</label><select id="ibalmod"></select></div><div><label>&nbsp;</label><span class="pequeno" id="ibalpres"></span></div></div>
       <div class="fila"><div style="max-width:150px"><label>Operarios</label><input id="ibalop" type="number" min="1" value="10"></div><div style="max-width:190px"><label>Minutos de la jornada</label><input id="ibalmin" type="number" min="1" value="480"></div><div style="max-width:170px"><label>Eficiencia esperada %</label><input id="ibalef" type="number" min="1" max="100" value="80"></div>
         <div style="align-self:end;flex:none"><button class="btn" id="ibalimp">Imprimir hoja para el módulo</button></div></div>
@@ -3439,21 +3447,25 @@ function balancear(ops, N) {
   return { puestos, total, avisos: r.avisos, n: r.n };
 }
 let BAL = { modo: 'ing' };
+// el balanceo es solo del Ensamble (pedido de Planificación, 28-dic); si la hoja no marca Ensamble, toma toda la Confección
+const esEnsamble = (o) => normT(o.subproceso) === 'ensamble';
 function datosBalanceo() {
-  if (BAL.modo === 'planta') return { ops: BAL.ops, sinTiempo: BAL.sinTiempo };
-  const ops = filasHoja().filter(({ o }) => o.grupo === 'CONFECCION').map(({ o, l }, i) => ({ id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: minLinea(o, l), seq: i, veces: l.veces || 1 }));
-  return { ops: ops.filter(x => x.min != null && x.min > 0), sinTiempo: ops.filter(x => x.min == null) };
+  if (BAL.modo === 'planta') return { ops: BAL.ops, sinTiempo: BAL.sinTiempo, fuera: BAL.fuera || 0, sinEns: BAL.sinEns };
+  const conf = filasHoja().filter(({ o }) => o.grupo === 'CONFECCION'), ens = conf.filter(({ o }) => esEnsamble(o));
+  const ops = (ens.length ? ens : conf).map(({ o, l }, i) => ({ id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: minLinea(o, l), seq: i, veces: l.veces || 1 }));
+  return { ops: ops.filter(x => x.min != null && x.min > 0), sinTiempo: ops.filter(x => x.min == null), fuera: ens.length ? conf.length - ens.length : 0, sinEns: !ens.length };
 }
 const nomPuesto = (n) => { const id = BAL.asig && BAL.asig[n]; const x = id && (BAL.personas || []).find(y => String(y.id) === String(id)); return x ? x.nombre : ''; };
 function pintarBalanceo() {
   const N = Math.max(1, Math.round(num($('ibalop').value) || 10)), J = num($('ibalmin').value) || 480, E = Math.min(100, Math.max(1, num($('ibalef').value) || 80)) / 100;
-  const { ops, sinTiempo } = datosBalanceo();
-  if (!ops.length) { $('ibalres').innerHTML = '<div class="ivacio">Esta referencia no tiene operaciones de Confección con tiempo.</div>'; return null; }
+  const { ops, sinTiempo, fuera, sinEns } = datosBalanceo();
+  if (!ops.length) { $('ibalres').innerHTML = '<div class="ivacio">Esta referencia no tiene operaciones de Ensamble con tiempo.</div>'; return null; }
   const r = balancear(ops, N), sam = r.total, cmax = Math.max(...r.puestos.map(p => p.min)), ideal = sam / N;
   const u100 = N * J / sam, uMeta = u100 * E, uBal = J / cmax * E, efBal = sam / (N * cmax);
-  const av = [...r.avisos]; if (sinTiempo.length) av.push(`${sinTiempo.length} ${sinTiempo.length === 1 ? 'operación' : 'operaciones'} de Confección sin tiempo no entran: ${sinTiempo.map(x => esc(x.nombre)).join(', ')}.`);
+  const av = [...r.avisos]; if (sinTiempo.length) av.push(`${sinTiempo.length} ${sinTiempo.length === 1 ? 'operación' : 'operaciones'} sin tiempo no entran: ${sinTiempo.map(x => esc(x.nombre)).join(', ')}.`);
+  if (sinEns) av.push('La hoja no tiene operaciones marcadas como Ensamble: se balancea toda la Confección.');
   $('ibalres').innerHTML = `<div class="itot" style="margin-top:12px">
-      <div class="itsum"><small>SAM de Confección</small><b>${fmt(sam, 3)}</b><small>min por prenda</small></div>
+      <div class="itsum"><small>SAM de ${sinEns ? 'Confección' : 'Ensamble'}</small><b>${fmt(sam, 3)}</b><small>min por prenda</small></div>
       <div><small>Meta del día al ${fmt(E * 100)} %</small><b>${fmt(uMeta)}</b><small>u · ${fmt(uMeta / (J / 60), 0)} u por hora</small></div>
       <div><small>Con este reparto</small><b style="color:${efBal >= 0.85 ? '#3B6D11' : '#A65A00'}">${fmt(uBal)}</b><small>u/día · lo limita el puesto más cargado</small></div>
       <div><small>Tiempo ideal por puesto</small><b>${fmt(ideal, 3)}</b><small>min por prenda</small></div>
@@ -3492,7 +3504,7 @@ $('ibalimp').onclick = () => {
   </style></head><body>
     <div class="cab">${fu ? `<img src="${fu}">` : ''}<div style="flex:1"><h1>Balanceo de módulo · Ref. ${esc(BAL.ref)}${BAL.w ? ' · ' + esc(BAL.w) : ''}</h1><div class="sub">${esc(BAL.nombre || '')}${BAL.cat ? ' · ' + esc(BAL.cat) : ''}</div></div>
       <div class="sub" style="text-align:right">Módulo: ${BAL.modulo ? '<b>' + esc(nombreCentro(BAL.modulo)) + '</b>' : '________'}<br>Fecha: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('-')}</div></div>
-    <div class="k"><div class="meta"><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))}</b></div><div class="meta"><small>Meta del día</small><b>${fmt(b.uMeta)}</b></div><div><small>Operarios</small><b>${b.N}</b></div><div><small>SAM confección</small><b>${fmt(b.sam, 2)}</b></div><div><small>Eficiencia</small><b>${fmt(b.E * 100)} %</b></div><div><small>Balance</small><b>${fmt(b.efBal * 100, 0)} %</b></div></div>
+    <div class="k"><div class="meta"><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))}</b></div><div class="meta"><small>Meta del día</small><b>${fmt(b.uMeta)}</b></div><div><small>Operarios</small><b>${b.N}</b></div><div><small>SAM ensamble</small><b>${fmt(b.sam, 2)}</b></div><div><small>Eficiencia</small><b>${fmt(b.E * 100)} %</b></div><div><small>Balance</small><b>${fmt(b.efBal * 100, 0)} %</b></div></div>
     <table><tr><th>Puesto</th><th>Operario</th><th>Máquina</th><th>Operaciones</th><th style="text-align:right">Min / prenda</th><th style="text-align:right">Prendas / hora</th><th>Carga</th></tr>
     ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op">${esc(nomOp(p.n))}</td><td class="maq">${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte}${o.con && o.con.length ? ' con ' + o.con.map(n => 'P' + n + (nomOp(n) ? ' ' + esc(nomOp(n)) : '')).join(', ') : ''})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
     <div class="pie"><span>Máquinas: ${Object.entries(maqs).map(([m, c]) => `${esc(m)} ${c}`).join(' · ')}</span><span>Resaltado = cuello de botella (el que marca el ritmo del módulo). Jornada ${fmt(b.J)} min.</span></div>
@@ -3536,15 +3548,17 @@ async function abrirBalPlanta(task, centro) {
   if (!(lr || []).length) return aviso('Esta referencia no tiene hoja de operaciones. Pídela a Ingeniería.', true);
   const { data: os } = await sb.from('ing_operaciones').select('*').in('id', lr.map(x => x.operacion_id));
   const ppm = Number((cfg || [])[0]?.valor) || 700, om = new Map((os || []).map(o => [o.id, o]));
-  const todas = lr.map(l => ({ l, o: om.get(l.operacion_id) })).filter(x => x.o && x.o.grupo === 'CONFECCION').map(({ l, o }, i) => {
+  const confP = lr.map(l => ({ l, o: om.get(l.operacion_id) })).filter(x => x.o && x.o.grupo === 'CONFECCION'), ensP = confP.filter(x => esEnsamble(x.o));
+  const todas = (ensP.length ? ensP : confP).map(({ l, o }, i) => {
     const v = Number(l.veces) || 1, m = o.tipo === 'puntadas' ? (l.puntadas != null ? Number(l.puntadas) / ppm * v : null) : ((l.minutos ?? o.minutos) == null ? null : Number(l.minutos ?? o.minutos) * v);
     return { id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: m, seq: i };
   });
   const foto = p.foto_path || rr?.foto_path || null; if (foto) await urlsFotos([foto]);
-  BAL = { modo: 'planta', ref, w: p.w, nombre: rr?.nombre || nomPed(p), cat: rr?.categoria || p.categoria || '', foto, ops: todas.filter(x => x.min != null && x.min > 0), sinTiempo: todas.filter(x => x.min == null), modulo: centro || '', personas: [], asig: {} };
+  BAL = { modo: 'planta', ref, w: p.w, nombre: rr?.nombre || nomPed(p), cat: rr?.categoria || p.categoria || '', foto, ops: todas.filter(x => x.min != null && x.min > 0), sinTiempo: todas.filter(x => x.min == null), fuera: ensP.length ? confP.length - ensP.length : 0, sinEns: !ensP.length, modulo: centro || '', personas: [], asig: {} };
   $('ibalmodbox').style.display = '';
   $('ibalmod').innerHTML = '<option value="">Elige el módulo…</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   $('ibalmod').value = BAL.modulo; $('ibalmod').disabled = ROL === 'jefa';
+  ['ibalop', 'ibalmin', 'ibalef'].forEach(k => { $(k).disabled = ROL === 'jefa'; }); $('ibalv').classList.toggle('solover', ROL === 'jefa');
   const [hi, mi] = JORNADA.ini.split(':').map(Number), [hf, mf] = JORNADA.fin.split(':').map(Number); const jm = (hf * 60 + mf) - (hi * 60 + mi) - 30; $('ibalmin').value = jm > 0 ? jm : 480;
   await personasBal(BAL.modulo);
   $('ibaltit').textContent = `Balanceo · ${p.w || ''} · Ref. ${ref}${BAL.nombre ? ' · ' + BAL.nombre : ''}`;
