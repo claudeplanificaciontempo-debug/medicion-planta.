@@ -1417,7 +1417,8 @@ async function cargarBase() {
   SAM = {}; SAMNOTA = {}; for (const s of sams) { SAM[s.estilo + '|' + s.centro] = Number(s.sam); SAMNOTA[s.estilo + '|' + s.centro] = s.nota || ''; }
 }
 const grupoDe = (centro) => (CENTROS.find(c => c.nombre === centro) || {}).grupo_sam || centro;
-const abierto = (p) => p.w && p.estado !== 'done' && p.estado !== 'cancel';
+// una W en fase Facturado de Odoo ya está hecha aunque su estado no diga done (dicho por Planificación, 28-dic)
+const abierto = (p) => p.w && p.estado !== 'done' && p.estado !== 'cancel' && !/factur/i.test(p.etapa || '');
 const AREAS = ['Corte', 'Estampado', 'Bordado', 'Confección', 'Maquila', 'Acabados', 'Empaque', 'Otros'];
 const areaDe = (c) => { const x = CENTROS.find(y => y.nombre === c) || {}; if (x.es_modulo || /^MODULO \d+/.test(c || '')) return 'Confección'; return { corte: 'Corte', estampado: 'Estampado', bordado: 'Bordado', confeccion: 'Confección', acabado: 'Acabados', empaque: 'Empaque', maquila: 'Maquila' }[x.tipo] || 'Otros'; };
 const ordenArea = (a) => { const i = AREAS.indexOf(a); return i < 0 ? 99 : i; };
