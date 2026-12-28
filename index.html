@@ -955,6 +955,17 @@ body.con-ventana{overflow:hidden}
   </section>
 
   <!-- REPORTES -->
+  <section id="s-cerradas">
+    <div class="tarjeta ancho">
+      <h2>Tiempos cerrados</h2>
+      <p class="pequeno">Cada tiempo que se cerró en los módulos y centros: la W, el horario, las personas, las unidades y la eficiencia. Marca "Solo W terminadas" para ver las que el módulo dio por terminadas.</p>
+      <div class="fila"><div style="max-width:170px"><label>Desde</label><input id="cddesde" type="date"></div><div style="max-width:170px"><label>Hasta</label><input id="cdhasta" type="date"></div>
+        <div style="max-width:220px"><label>Centro</label><select id="cdcentro"></select></div><div><label>Buscar</label><input id="cdbuscar" placeholder="W, estilo o cliente"></div>
+        <div style="align-self:end;flex:none"><label class="check" style="margin:0"><input type="checkbox" id="cdterm"><span>Solo W terminadas</span></label></div></div>
+      <div id="cdres" class="pequeno" style="margin:8px 0"></div>
+      <div class="tabla" style="max-height:70vh"><table id="cdtabla"></table></div>
+    </div>
+  </section>
   <section id="s-validar">
     <div class="tarjeta ancho">
       <h2>Validar lo cerrado en Odoo</h2>
@@ -1265,6 +1276,7 @@ const PANTALLAS = {
   mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
   ingenieros: { nombre: 'Control de planta', roles: ['admin', 'supervisor', 'ingeniero'] },
   registro: { nombre: 'Registrar a mano', roles: [] }, // quitada del menú a pedido de Planificación (18-dic)
+  cerradas: { nombre: 'Cerradas', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
@@ -1371,7 +1383,7 @@ function ventanaGeneral() { let d = document.getElementById('vgen'); if (!d) { d
 
 const MENU = [
   ['mitrabajo'],
-  ['Producción', ['tiempos', 'pedidos', 'metas', 'validar']],
+  ['Producción', ['tiempos', 'cerradas', 'pedidos', 'metas', 'validar']],
   ['Ingeniería', ['ingenieros', 'sam', 'ingenieria']],
   ['Planificación', ['cargar', 'centros']],
   ['Reportes', ['reportes', 'tv']],
@@ -1408,7 +1420,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id || (b.dataset.hijos || '').split(',').includes(id)));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
+  ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
 }
 
 async function cargarBase() {
@@ -4435,6 +4447,35 @@ function abrirNuevaW(texto) {
     await iniciarTiempo(task, { nueva, nota });
   };
 }
+// ---- Cerradas: los tiempos cerrados, para todos menos las jefas (pedido de Planificación, 28-dic) ----
+async function verCerradas() {
+  if (!$('cddesde').value) { $('cddesde').value = hoy(); $('cdhasta').value = hoy(); }
+  if ($('cdcentro').options.length < 2) $('cdcentro').innerHTML = '<option value="">Todos</option><option value="__mod">Solo módulos</option>' + CENTROS.filter(c => c.activo !== false && c.medir !== false).map(c => `<option value="${esc(c.nombre)}">${esc(nombreCentro(c.nombre))}</option>`).join('');
+  const de = $('cddesde').value, ha = $('cdhasta').value, cen = $('cdcentro').value;
+  if (ha < de) return msg('cdres', 'error', 'La fecha Hasta tiene que ser después de Desde.');
+  $('cdres').textContent = 'Cargando…';
+  let l;
+  try { l = await traerTodo('v_registros', '*', q => { q = q.gte('fecha', de).lte('fecha', ha).eq('anulado', false).not('hora_fin', 'is', null); if (cen && cen !== '__mod') q = q.eq('centro', cen); if ($('cdterm').checked) q = q.eq('termino', true); return q.order('fecha', { ascending: false }).order('hora_fin', { ascending: false }); }); }
+  catch (e) { return msg('cdres', 'error', 'No pude leer los tiempos: ' + esc(e.message)); }
+  if (cen === '__mod') l = l.filter(r => esModulo(r.centro));
+  const t = normT($('cdbuscar').value);
+  if (t) l = l.filter(r => normT([r.w, r.estilo, r.cliente].join(' ')).includes(t));
+  const pf = await sb.from('perfiles').select('id,nombre').then(x => x.data || [], () => []);
+  const quien = (id) => (pf.find(x => x.id === id) || {}).nombre || '';
+  const efR = (r) => r.sam != null && r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null;
+  const cs = l.filter(r => r.sam != null), prod = cs.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0), disp = cs.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
+  $('cdres').innerHTML = l.length ? `<b>${fmt(l.length)}</b> tiempos · <b>${fmt(l.reduce((a, r) => a + (r.unidades || 0), 0))}</b> u · ${fmt(l.filter(r => r.termino).length)} W terminadas${disp > 0 ? ` · eficiencia <b>${pct(prod / disp)}</b>` : ''}${l.length > cs.length ? ` · ${fmt(l.length - cs.length)} sin SAM` : ''}` : 'No hay tiempos cerrados con estos filtros.';
+  await urlsFotos(l.slice(0, 200).map(r => r.foto_path)).catch(() => { });
+  const reabre = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
+  $('cdtabla').innerHTML = l.length ? '<tr><th>Día</th><th>Centro</th><th>Foto</th><th>W</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Terminada</th><th>Registró</th>' + (reabre ? '<th></th>' : '') + '</tr>' + l.slice(0, 500).map(r => { const e = efR(r);
+    return `<tr><td>${esc(Logica.nombrePeriodo(r.fecha, 'dia'))}</td><td>${esc(nombreCentro(r.centro))}</td><td>${imgFoto(r.foto_path)}</td><td><b>${esc(r.w || '')}</b><br><span class="pequeno">estilo ${esc(r.estilo || '')} · ${esc(clienteCorto(r.cliente || ''))}</span></td>
+      <td>${esc(String(r.hora_inicio).slice(0, 5))} a ${esc(String(r.hora_fin).slice(0, 5))}${r.minutos_pausa ? `<br><span class="pequeno">${fmt(r.minutos_pausa, 0)} min de pausa</span>` : ''}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades || 0)}</td>
+      <td class="n" style="${e == null ? '' : e >= 0.8 ? 'color:#2F7D1E' : e >= 0.6 ? 'color:#9A6A00' : 'color:#B0301E'}">${e == null ? '<span class="malo">falta SAM</span>' : pct(e)}</td><td>${r.termino ? '<span class="ch ok">Sí</span>' : '<span class="pequeno">No, sigue</span>'}</td><td class="pequeno">${esc(quien(r.por))}</td>
+      ${reabre ? `<td><button class="btn claro chico" data-cdre="${r.id}">Volver a abrir</button></td>` : ''}</tr>`; }).join('') + (l.length > 500 ? `<tr><td colspan="11" class="pequeno">Se muestran los 500 más recientes. Acorta las fechas para ver el resto.</td></tr>` : '') : '';
+  $('cdtabla').querySelectorAll('[data-cdre]').forEach(b => b.onclick = async () => { await reabrirTiempo(l.find(r => String(r.id) === b.dataset.cdre)); verCerradas(); });
+}
+['cddesde', 'cdhasta', 'cdcentro', 'cdterm'].forEach(k => $(k).onchange = () => verCerradas());
+$('cdbuscar').oninput = () => { clearTimeout(verCerradas._t); verCerradas._t = setTimeout(verCerradas, 300); };
 async function reabrirTiempo(r) {
   if (!r || ROL === 'jefa') return;
   if (!confirm(`¿Volver a abrir el tiempo de la W ${r.w || ''} (${r.hora_inicio.slice(0, 5)} a ${r.hora_fin.slice(0, 5)})? Queda en pausa desde las ${r.hora_fin.slice(0, 5)}; se reanuda o se vuelve a cerrar en Mi trabajo.`)) return;
