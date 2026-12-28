@@ -1833,8 +1833,8 @@ async function verSAM() {
   const estilos = {};
   for (const p of base) {
     if (!p.estilo) continue;
-    const e = estilos[p.estilo] || (estilos[p.estilo] = { estilo: p.estilo, clientes: new Set(), ws: [], lineas: new Set(), cats: new Set(), foto: null, u: 0, n: 0, ruta: new Set() });
-    const rt = RUTAS_SAM_V && RUTAS_SAM_V.get(p.task_id); if (rt) rt.forEach(g => e.ruta.add(g));
+    const e = estilos[p.estilo] || (estilos[p.estilo] = { estilo: p.estilo, clientes: new Set(), ws: [], lineas: new Set(), cats: new Set(), foto: null, u: 0, n: 0, ruta: new Set(), rutaW: {} });
+    const rt = RUTAS_SAM_V && RUTAS_SAM_V.get(p.task_id); if (rt) rt.forEach(g => { e.ruta.add(g); (e.rutaW[g] = e.rutaW[g] || new Set()).add((p.w || '').replace('WH/MO/', '')); });
     e.clientes.add(p.cliente); if (p.w) e.ws.push(p.w.replace('WH/MO/', '')); if (p.categoria_padre) e.lineas.add(p.categoria_padre); if (p.categoria) e.cats.add(p.categoria);
     if (!e.foto && p.foto_path) e.foto = p.foto_path; e.u += Number(p.cantidad) || 0; e.n++;
   }
@@ -1884,7 +1884,7 @@ async function verSAM() {
         ${PANTALLAS.ingenieria.roles.includes(ROL) ? (() => { const x = ING.st?.s?.[e.estilo]; const sinSam = x && !grupos.some(g => SAM[e.estilo + '|' + g]); return `<button class="samops ${sinSam ? 'pend' : ''}" data-ops="${esc(e.estilo)}">${x ? `Ver operaciones (${fmt(x.n)} · ${fmt(x.min, 2)} min)${sinSam ? ' · falta pasar a SAM' : ''}` : 'Armar operaciones'}</button>`; })() : ''}
       </div><label class="samsel" title="Elegir para edición masiva"><input type="checkbox" data-sel="${esc(e.estilo)}" ${SELSAM.has(e.estilo) ? 'checked' : ''}></label></div>
       ${e.sinRuta ? '<div class="pequeno" style="color:#A65A00;margin:4px 0">Sin ruta de Odoo: se piden Corte, Confección y Empaque. La ruta se corrige en Pedidos.</div>' : ''}
-      <div class="samins">${e.ver.map(g => filaSAM(e.estilo, g, e.req.includes(g))).join('')}</div>
+      <div class="samins">${e.ver.map(g => filaSAM(e.estilo, g, e.req.includes(g), e.sinRuta ? null : [...(e.rutaW[g] || [])].filter(Boolean), e.n)).join('')}</div>
     </div>`;
   }).join('') || '<div class="tarjeta">Nada que mostrar.</div>';
   $('sgrid').querySelectorAll('[data-ops]').forEach(b => b.onclick = () => abrirRef(b.dataset.ops));
@@ -1899,9 +1899,11 @@ function origenSAM(k) {
   if (c) { const f = String(c.en || ''); return `<span class="samorig mano" title="Cambiado aquí por ${esc(c.por_nombre || '')} el ${esc(f.slice(8, 10) + '-' + f.slice(5, 7))}${c.motivo ? `: «${esc(c.motivo)}»` : ''}.${c.antes ? ` Antes ${esc(c.antes)} min.` : ' Antes no tenía.'}">✎ ${esc(c.por_nombre || 'a mano')}</span>`; }
   return '<span class="samorig mano" title="Puesto a mano (edición masiva o archivo), no desde Ingeniería">a mano</span>';
 }
-function filaSAM(estilo, g, req) {
+function filaSAM(estilo, g, req, wsRuta, nW) {
   const k = estilo + '|' + g, v = SAM[k];
-  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k)}</div><span class="val">${v == null ? 'falta' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span><button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button></div>`;
+  // por qué se pide: cuántas W de este estilo pasan por este centro según su ruta de Odoo
+  const quien = v == null && wsRuta && wsRuta.length ? `<span class="samorig" title="Según la ruta de Odoo pasan por ${esc(nombreGrupo(g))}: W ${esc(wsRuta.join(', W '))}. Si no es así, quita el centro en la ruta del pedido (Pedidos).">lo piden ${wsRuta.length === nW ? 'todas las W' : wsRuta.length + (wsRuta.length === 1 ? ' W: ' : ' W: ') + esc(wsRuta.slice(0, 3).join(', ')) + (wsRuta.length > 3 ? '…' : '')}</span>` : '';
+  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k) || quien}</div><span class="val">${v == null ? 'falta' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span><button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button></div>`;
 }
 function editarFilaSAM(f) {
   const v = SAM[f.dataset.e + '|' + f.dataset.g];
@@ -1912,7 +1914,7 @@ function editarFilaSAM(f) {
 }
 function repintarFilaSAM(f) {
   const card = f.closest('.samcard');
-  f.outerHTML = filaSAM(f.dataset.e, f.dataset.g, f.dataset.req === '1');
+  f.outerHTML = filaSAM(f.dataset.e, f.dataset.g, f.dataset.req === '1', null, 0);
   if (card) card.classList.toggle('falta', !!card.querySelector('.samfil.vacio[data-req="1"]'));
 }
 async function guardarFilaSAM(f) {
