@@ -414,6 +414,9 @@ tr.rkult td{background:#FBF1F0}
 .tvav{border-left:4px solid #5C8FC8;background:#F6F8FB;border-radius:8px;padding:7px 10px;margin-bottom:6px;font-size:13px;color:#12295A}.tvav span{display:block;font-size:12px;color:#5C6B80}.tvav.warn{border-left-color:#D69A2D}.tvav.bad{border-left-color:#C4533F;background:#FDF3F2}
 body.tv-envivo #tvgrid{display:none}
 @media (max-width:1300px){.tvks{grid-template-columns:repeat(3,1fr)}.tvlive{grid-template-columns:1fr}}
+.tvlive.muchos{grid-template-columns:1fr 280px}.tvlive.muchos .tvmods{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.tvlive.muchos .tvmv{padding:10px 12px}.tvlive.muchos .tvmvh h3{font-size:18px}
+.tvlive.muchos .tvdona{width:68px;height:68px}.tvlive.muchos .tvmvn b{font-size:20px}.tvlive.muchos .tvwfoto{width:40px;height:40px}.tvlive.muchos .tvw{margin-top:6px;padding-top:6px}.tvlive.muchos .tvwd{font-size:13px}
+.tvlive.muchisimos .tvmods{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.tvlive.muchisimos .tvwfoto{display:none}.tvlive.muchisimos .tvwm:first-of-type{display:none}.tvlive.muchisimos .tvmvn small{font-size:10.5px}
 .tvvivos{margin-top:10px;padding-top:8px;border-top:1px dashed #C9D6EA}.tvvivos>small{display:block;font-size:11px;font-weight:800;color:#2F7D1E;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
 .tvvivo{font-size:12.5px;color:#12295A;line-height:1.5}.tvvivo i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2F9E44;margin-right:5px;animation:latido 1.4s infinite}
 @keyframes latido{50%{opacity:.25}}
@@ -2756,7 +2759,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   if (!metaU && mods.length) avisos.push({ cl: 'info', t: 'No hay meta cargada para hoy', d: 'Sin meta no se calcula la eficacia. Se carga en Cargar archivos (metas o plan).' });
   for (const x of activos) if (x.ef != null && x.ef < 0.6 && x.vs.length) avisos.push({ cl: 'bad', t: `${nombreCentro(x.c.nombre)} con eficiencia baja: ${pct(x.ef)}`, d: 'Por debajo del 60 %.' });
   caja.innerHTML = `<div class="tvks">${kpis}</div>
-    <div class="tvlive"><div class="tvmods">${activos.map(tarjeta).join('') || '<div class="tvmv"><h3>Ningún módulo ha registrado hoy</h3><div class="tvwm">Cuando una jefa inicie una W, aparece aquí en vivo.</div></div>'}
+    <div class="tvlive${activos.length > 3 ? ' muchos' : ''}${activos.length > 6 ? ' muchisimos' : ''}"><div class="tvmods">${activos.map(tarjeta).join('') || '<div class="tvmv"><h3>Ningún módulo ha registrado hoy</h3><div class="tvwm">Cuando una jefa inicie una W, aparece aquí en vivo.</div></div>'}
       ${inactivos.length ? `<div class="tvinact"><small>Sin registro hoy</small>${inactivos.map(c => `<span>${esc(nombreCentro(c.nombre))}</span>`).join('')}</div>` : ''}</div>
     <div class="tvside"><div class="tvpanel"><h4>Ranking de eficiencia</h4>${rank.length ? rank.map((x, i) => `<div class="tvrk"><span class="n">${i + 1}</span><span class="m">${esc(nombreCentro(x.c.nombre))}</span><span class="b"><i style="width:${Math.min(100, Math.round(x.ef * 100))}%;background:${colEf(x.ef)}"></i></span><b>${pct(x.ef)}</b></div>`).join('') : '<div class="tvwm">Todavía no hay eficiencias: falta SAM o registros.</div>'}</div>
       <div class="tvpanel"><h4>Avisos</h4>${avisos.length ? avisos.map(a => `<div class="tvav ${a.cl}"><b>${esc(a.t)}</b>${a.d ? `<span>${esc(a.d)}</span>` : ''}</div>`).join('') : '<div class="tvwm">Todo en orden.</div>'}</div></div></div>`;
@@ -3405,6 +3408,9 @@ function balancear(ops, N) {
   const a = armar(true), b = armar(false), r = a.cmax <= b.cmax ? a : b;
   const puestos = r.ps; puestos.forEach(p => p.ops.sort((x, y) => x.seq - y.seq)); puestos.sort((x, y) => seqP(x) - seqP(y));
   puestos.forEach((p, i) => { p.n = i + 1; p.min = carga(p); });
+  // con quién se comparte cada operación partida (para que cada operario sepa con qué puesto la reparte)
+  const donde = {}; puestos.forEach(p => p.ops.forEach(o => { if (o.parte) { const k = o.id + '|' + o.seq; (donde[k] = donde[k] || []).push(p.n); } }));
+  puestos.forEach(p => p.ops.forEach(o => { if (o.parte) o.con = (donde[o.id + '|' + o.seq] || []).filter(n => n !== p.n); }));
   return { puestos, total, avisos: r.avisos, n: r.n };
 }
 let BAL = { modo: 'ing' };
@@ -3413,6 +3419,7 @@ function datosBalanceo() {
   const ops = filasHoja().filter(({ o }) => o.grupo === 'CONFECCION').map(({ o, l }, i) => ({ id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: minLinea(o, l), seq: i, veces: l.veces || 1 }));
   return { ops: ops.filter(x => x.min != null && x.min > 0), sinTiempo: ops.filter(x => x.min == null) };
 }
+const nomPuesto = (n) => { const id = BAL.asig && BAL.asig[n]; const x = id && (BAL.personas || []).find(y => String(y.id) === String(id)); return x ? x.nombre : ''; };
 function pintarBalanceo() {
   const N = Math.max(1, Math.round(num($('ibalop').value) || 10)), J = num($('ibalmin').value) || 480, E = Math.min(100, Math.max(1, num($('ibalef').value) || 80)) / 100;
   const { ops, sinTiempo } = datosBalanceo();
@@ -3428,9 +3435,9 @@ function pintarBalanceo() {
       <div><small>Balance</small><b>${fmt(efBal * 100, 0)} %</b><small>qué tan parejo quedó</small></div></div>
     ${av.length ? `<div class="aviso" style="margin-top:8px">${av.join('<br>')}</div>` : ''}
     <div class="tabla" style="max-height:none;margin-top:10px"><table class="ihoja"><tr><th>Puesto</th>${BAL.personas && BAL.personas.length ? '<th>Operario</th>' : ''}<th>Máquina</th><th>Operaciones</th><th class="n">Min por prenda</th><th class="n" title="Lo que saca ese puesto en una hora, con la eficiencia esperada">Prendas por hora al ${fmt(E * 100)} %</th><th>Carga</th></tr>
-    ${r.puestos.map(p => { const c = p.min / cmax, cb = p.min === cmax; return `<tr${cb ? ' style="background:#FDF1DE"' : ''}><td><b>P${p.n}</b>${cb ? '<br><span class="ibadge falta">cuello de botella</span>' : ''}</td>${BAL.personas && BAL.personas.length ? `<td><select data-asig="${p.n}" style="min-width:150px"><option value="">—</option>${BAL.personas.map(x => `<option value="${x.id}" ${String(BAL.asig[p.n]) === String(x.id) ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select></td>` : ''}<td>${esc(p.maq)}</td><td>${p.ops.map(o => `${esc(o.nombre)}${o.parte ? ` <span class="pequeno">(compartida ${o.parte})</span>` : ''} <span class="pequeno">${fmt(o.min, 3)}</span>`).join('<br>') || '<span class="pequeno">Sin operaciones</span>'}</td><td class="n"><b>${fmt(p.min, 3)}</b></td><td class="n">${fmt(60 / p.min * E, 0)}</td>
+    ${r.puestos.map(p => { const c = p.min / cmax, cb = p.min === cmax; return `<tr${cb ? ' style="background:#FDF1DE"' : ''}><td><b>P${p.n}</b>${cb ? '<br><span class="ibadge falta">cuello de botella</span>' : ''}</td>${BAL.personas && BAL.personas.length ? `<td><select data-asig="${p.n}" style="min-width:150px"><option value="">—</option>${BAL.personas.map(x => { const otro = Object.entries(BAL.asig || {}).find(([k, v]) => Number(k) !== p.n && v && String(v) === String(x.id)); return `<option value="${x.id}" ${String(BAL.asig[p.n]) === String(x.id) ? 'selected' : ''} ${otro ? 'disabled' : ''}>${esc(x.nombre)}${otro ? ' (ya en P' + otro[0] + ')' : ''}</option>`; }).join('')}</select></td>` : ''}<td>${esc(p.maq)}</td><td>${p.ops.map(o => `${esc(o.nombre)}${o.parte ? ` <span class="pequeno">(compartida ${o.parte}${o.con && o.con.length ? ' con ' + o.con.map(n => 'P' + n + (nomPuesto(n) ? ' · ' + esc(nomPuesto(n)) : '')).join(', ') : ''})</span>` : ''} <span class="pequeno">${fmt(o.min, 3)}</span>`).join('<br>') || '<span class="pequeno">Sin operaciones</span>'}</td><td class="n"><b>${fmt(p.min, 3)}</b></td><td class="n">${fmt(60 / p.min * E, 0)}</td>
       <td style="min-width:150px"><div class="ibar"><i style="width:${Math.round(c * 100)}%;background:${cb ? '#E08A00' : '#12295A'}"></i></div><span class="pequeno">${fmt(p.min / ideal * 100, 0)} % del ideal</span></td></tr>`; }).join('')}</table></div>`;
-  $('ibalres').querySelectorAll('[data-asig]').forEach(sl => sl.onchange = () => { BAL.asig[sl.dataset.asig] = sl.value; });
+  $('ibalres').querySelectorAll('[data-asig]').forEach(sl => sl.onchange = () => { BAL.asig[sl.dataset.asig] = sl.value; pintarBalanceo(); });
   return { r, N, J, E, sam, cmax, uMeta, uBal, efBal, ideal };
 }
 $('ibalbtn').onclick = () => {
@@ -3462,7 +3469,7 @@ $('ibalimp').onclick = () => {
       <div class="sub" style="text-align:right">Módulo: ${BAL.modulo ? '<b>' + esc(nombreCentro(BAL.modulo)) + '</b>' : '________'}<br>Fecha: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('-')}</div></div>
     <div class="k"><div class="meta"><small>Meta por hora</small><b>${fmt(b.uMeta / (b.J / 60))}</b></div><div class="meta"><small>Meta del día</small><b>${fmt(b.uMeta)}</b></div><div><small>Operarios</small><b>${b.N}</b></div><div><small>SAM confección</small><b>${fmt(b.sam, 2)}</b></div><div><small>Eficiencia</small><b>${fmt(b.E * 100)} %</b></div><div><small>Balance</small><b>${fmt(b.efBal * 100, 0)} %</b></div></div>
     <table><tr><th>Puesto</th><th>Operario</th><th>Máquina</th><th>Operaciones</th><th style="text-align:right">Min / prenda</th><th style="text-align:right">Prendas / hora</th><th>Carga</th></tr>
-    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op">${esc(nomOp(p.n))}</td><td class="maq">${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
+    ${b.r.puestos.map(p => `<tr class="${p.min === b.cmax ? 'cb' : ''}"><td class="p">${p.n}</td><td class="op">${esc(nomOp(p.n))}</td><td class="maq">${esc(p.maq)}</td><td>${p.ops.map(o => esc(o.nombre) + (o.parte ? ` <small>(compartida ${o.parte}${o.con && o.con.length ? ' con ' + o.con.map(n => 'P' + n + (nomOp(n) ? ' ' + esc(nomOp(n)) : '')).join(', ') : ''})</small>` : '')).join(' · ')}</td><td class="n">${fmt(p.min, 2)}</td><td class="n">${p.min ? fmt(60 / p.min * b.E) : ''}</td><td style="white-space:nowrap">${fmt(p.min / b.cmax * 100, 0)} %<span class="barra"><i style="width:${Math.round(p.min / b.cmax * 100)}%"></i></span></td></tr>`).join('')}</table>
     <div class="pie"><span>Máquinas: ${Object.entries(maqs).map(([m, c]) => `${esc(m)} ${c}`).join(' · ')}</span><span>Resaltado = cuello de botella (el que marca el ritmo del módulo). Jornada ${fmt(b.J)} min.</span></div>
     <div class="firma"><div>Ingeniería</div><div>Jefa del módulo</div></div>
     <scr` + `ipt>setTimeout(()=>print(),400)</scr` + `ipt></body></html>`);
