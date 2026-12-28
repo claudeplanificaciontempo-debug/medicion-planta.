@@ -245,6 +245,10 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samfil .quita{background:#EEF1F5;color:#5C6B80}
 .samfil.edit{border-color:#2E7D32;background:#F3FAF4;box-shadow:0 0 0 2px #CFE8D3}
 .samfil.edit input{width:72px;height:30px;min-height:0;padding:2px 6px;font-size:14px;font-weight:700}
+.ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px;margin-top:6px}.ppcab{grid-column:1/-1;font-size:13px;color:#5C6B80}
+.ppfila{display:grid;grid-template-columns:1fr 112px auto;gap:6px;align-items:center;background:#fff;border:1px solid #E3E7ED;border-radius:10px;padding:5px 8px}.ppfila.inact{opacity:.55;background:#F6F8FB}
+.ppfila input[data-c="nombre"]{height:32px;min-height:0;padding:4px 8px;font-weight:700;border-color:transparent;background:transparent}.ppfila input[data-c="nombre"]:focus,.ppfila input[data-c="nombre"]:hover{border-color:#C9D3E3;background:#fff}
+.ppfila select{height:32px;min-height:0;padding:2px 6px;font-size:13px}.pptog{display:flex;align-items:center;gap:4px;font-size:12px;color:#5C6B80;white-space:nowrap}.pptog input{width:16px;height:16px;min-height:0}
 .dresumen{background:#F6F8FB;border:1px solid #E3E7ED;border-radius:10px;padding:10px 12px;font-size:13.5px;max-height:50vh;overflow:auto}.dresumen ul{margin:4px 0 0;padding-left:18px}.dresumen .mas{color:#3B6D11}.dresumen .menos{color:#A32D2D}
 body.sololee #iarmar .iadd,body.sololee #iaMsg,body.sololee #ipegdet,body.sololee #iguardar,body.sololee #ipasar,body.sololee #icopiar,body.sololee #inueva,body.sololee #inuevabox,body.sololee #ippmbox,body.sololee #ibase .oed,body.sololee #ifotoin{display:none!important}
 .rvsol{display:flex;gap:10px;align-items:flex-start;border:1px solid #E3E7ED;border-left:6px solid #C46A63;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.rvsol>div{flex:1}.rvsol.hecha{border-left-color:#B8C2D0;opacity:.75}
@@ -676,7 +680,7 @@ body.con-ventana{overflow:hidden}
       <h3>Personas por módulo</h3>
       <p class="pequeno">Son los nombres que le salen a la jefa del módulo para marcar asistencia. Para mover a alguien de módulo, cámbiale el módulo. Si ya no trabaja, quítale el visto de Activa.</p>
       <div class="fila"><div style="max-width:240px"><label>Módulo</label><select id="ipmod"></select></div></div><p class="pequeno">Para pasar a una persona a otro módulo, cámbiale el módulo en su fila. Solo ingeniería, supervisión y administración pueden hacerlo; las jefas solo pueden sumar a alguien de otro módulo a una W, por ese tiempo.</p>
-      <div class="tabla"><table id="iptabla"></table></div>
+      <div id="iptabla" class="ppgrid"></div>
       <label style="margin-top:12px">Agregar personas a este módulo (un nombre por línea)</label>
       <textarea id="ipnuevos" rows="4" placeholder="Susana Pérez&#10;Juana Mora"></textarea>
       <div style="margin-top:8px"><button class="btn" id="ipagregar">Agregar</button></div>
@@ -1313,9 +1317,9 @@ function ventanaGeneral() { let d = document.getElementById('vgen'); if (!d) { d
 
 const MENU = [
   ['mitrabajo'],
-  ['Producción', ['tiempos', 'pedidos', 'validar']],
+  ['Producción', ['tiempos', 'pedidos', 'metas', 'validar']],
   ['Ingeniería', ['ingenieros', 'sam', 'ingenieria']],
-  ['Planificación', ['cargar', 'metas', 'centros']],
+  ['Planificación', ['cargar', 'centros']],
   ['Reportes', ['reportes', 'tv']],
   ['usuarios']
 ];
@@ -4495,7 +4499,8 @@ async function pintarPersonas() {
   const mod = $('ipmod').value;
   const { data } = await sb.from('personas').select('*').eq('centro', mod).order('activo', { ascending: false }).order('nombre');
   const opc = (v) => modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${x.nombre === v ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('');
-  $('iptabla').innerHTML = '<tr><th>Nombre</th><th>Módulo</th><th>Activa</th></tr>' + ((data || []).length ? data.map(p => `<tr><td><input data-pp="${p.id}" data-c="nombre" value="${esc(p.nombre)}"></td><td><select data-pp="${p.id}" data-c="centro">${opc(p.centro)}</select></td><td><input type="checkbox" style="width:auto" data-pp="${p.id}" data-c="activo" ${p.activo ? 'checked' : ''}></td></tr>`).join('') : '<tr><td colspan="3">Este módulo no tiene personas todavía.</td></tr>');
+  const lista = data || [];
+  $('iptabla').innerHTML = lista.length ? `<div class="ppcab"><b>${fmt(lista.filter(p => p.activo).length)}</b> activas${lista.some(p => !p.activo) ? ` · ${fmt(lista.filter(p => !p.activo).length)} inactivas` : ''}</div>` + lista.map(p => `<div class="ppfila${p.activo ? '' : ' inact'}"><input data-pp="${p.id}" data-c="nombre" value="${esc(p.nombre)}" title="Nombre"><select data-pp="${p.id}" data-c="centro" title="Módulo">${opc(p.centro)}</select><label class="pptog" title="Activa"><input type="checkbox" data-pp="${p.id}" data-c="activo" ${p.activo ? 'checked' : ''}>Activa</label></div>`).join('') : '<div class="pequeno">Este módulo no tiene personas todavía.</div>';
   $('iptabla').querySelectorAll('[data-pp]').forEach(el => el.onchange = async () => {
     const v = el.type === 'checkbox' ? el.checked : el.value.trim(); if (el.dataset.c === 'nombre' && !v) return;
     const { error } = await sb.from('personas').update({ [el.dataset.c]: v }).eq('id', +el.dataset.pp);
