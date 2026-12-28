@@ -552,7 +552,7 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .proc .pcab .pinfo{flex:1;min-width:200px}
 .btn.grande{min-height:52px;font-size:17px;padding:12px 22px}
 .jcard .jtop{display:flex;gap:12px;align-items:center}.jcard .jtop .fotog{width:76px;height:76px}
-.jdatos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 8px}.jdatos>div{background:#F1F7FE;border-radius:10px;padding:8px 10px}.jdatos small{display:block;font-size:13px;color:#5C6B80}.jdatos b{font-size:24px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
+.jdatos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 8px}.jdatos>div{background:#F1F7FE;border-radius:10px;padding:8px 10px}.jdatos small{display:block;font-size:13px;color:#5C6B80}.jdatos b{font-size:24px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
 .jcard .botonera select{flex:1 1 200px;max-width:none !important}.jcard .botonera .btn{flex:1 1 160px}
 .jplan{display:flex;flex-direction:column;gap:8px}.jw{display:flex;gap:12px;align-items:center;border:1px solid #E3E7ED;border-radius:12px;padding:10px 12px;background:#fff}.jw .jwi{flex:1;min-width:0}.jw .btn{flex:0 0 auto}
 body.rol-jefa #s-tiempos{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);padding:4px 0}
@@ -4795,7 +4795,7 @@ async function pintarEnProceso() {
     caja.innerHTML = `<div class="tarjeta"><div class="tcab"><h3 style="margin:0 0 4px">En proceso (${lista.length})</h3>${lista.length > 1 ? `<button class="btn claro" data-jtodo>${lista.some(a => MTPLEG.has('r' + a.id)) ? 'Abrir todas' : 'Plegar todas'}</button>` : ''}</div>${lista.map(a => {
       const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
       return `<div class="enproc jcard${viejo ? ' viejo' : ''}${MTPLEG.has('r' + a.id) ? ' plegada' : ''}" data-r="${a.id}"><div class="jtop" data-jpleg="${a.id}" style="cursor:pointer">${imgFoto(p.foto_path, 'fotog')}<div style="flex:1"><b class="ew">${MTPLEG.has('r' + a.id) ? '▸' : '▾'} ${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div></div></div>
-        <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div></div>
+        <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div><div><small>Eficiencia</small><b data-efi>—</b></div></div>
         ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Pida a un supervisor o a ingeniería que lo cierre con la hora real. Después puede iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
     }).join('')}</div>`;
   } else
@@ -4807,7 +4807,7 @@ async function pintarEnProceso() {
       <div class="wn"><small>${viejo ? 'Trabajado' : 'Tiempo'}</small><b data-reloj>0:00:00</b></div>
       <div class="wn" title="${esc(nom.join(', '))}"><small>Personas</small><b>${fmt(a.personas, 0)}</b></div>
       <div class="wn"><small>${viejo ? 'U ese día' : 'U hoy'}</small><b>${fmt(a.unidades || 0)}</b>${tw > (a.unidades || 0) ? `<small>${fmt(tw)} total</small>` : ''}</div>
-      ${ROL === 'jefa' ? '' : '<div class="wn"><small>Eficiencia</small><b data-efi>—</b></div>'}
+      <div class="wn"><small>Eficiencia</small><b data-efi>—</b></div>
       ${f ? `<div class="wn"><small>Faltan</small><b>${fmt(f.falta)}</b><small>de ${fmt(f.ped)}</small></div>` : ''}
       <div class="west">${viejo ? `<span class="estado-corre viejo">Sin cerrar del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span><div class="pequeno">Ciérralo con la hora de fin ${jornadaDe(a.centro, a.fecha).fin}</div>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'Pausa: ' + esc(pa.motivo) + ' ' + horaDe(pa.inicio) : 'Trabajando'}</span>`}</div>
       ${botonesDe(a, pa, viejo)}</div>`;
