@@ -2021,10 +2021,25 @@ $('sgrid').addEventListener('click', ev => {
 });
 async function marcarNoAplica(f) {
   const e = f.dataset.e, g = f.dataset.g, k = e + '|' + g, antes = SAM[k];
-  const motivo = await pedirMotivo(`¿Por qué ${nombreGrupo(g)} no aplica?`, `Estilo <b>${esc(e)}</b>${antes ? ` (hoy tiene <b>${fmt(antes, 3)}</b> min, se quita)` : ''}. La ruta de Odoo pide este centro, pero si la prenda no pasa por él, la W deja de salir pendiente por ${esc(nombreGrupo(g))}. Queda guardado quién lo marcó y por qué. Si después sí aplica, ponle el SAM con el lápiz.`);
-  if (!motivo) return;
+  // se confirma escribiendo NO APLICA (pedido de Planificación, 28-dic)
+  const ok = await new Promise(fin => {
+    const d = document.createElement('div'); d.className = 'tarjeta'; let listo = false;
+    d.innerHTML = `<h3 style="margin:0 0 6px">¿${esc(nombreGrupo(g))} no aplica?</h3><p class="pequeno" style="margin:0 0 8px">Estilo <b>${esc(e)}</b>${antes ? ` (hoy tiene <b>${fmt(antes, 3)}</b> min, se quita)` : ''}. La ruta de Odoo pide este centro, pero si la prenda no pasa por él, la W deja de salir pendiente por ${esc(nombreGrupo(g))}. Queda guardado quién lo marcó. Si después sí aplica, ponle el SAM con el lápiz.</p>
+      <label>Para confirmar, escribe <b>NO APLICA</b></label><input data-na autocomplete="off" placeholder="NO APLICA" style="text-transform:uppercase">
+      <div class="botonera"><button class="btn" data-m="ok" disabled>Confirmar</button><button class="btn claro" data-m="no">Cancelar</button></div>`;
+    document.body.appendChild(d);
+    const cierra = (v) => { if (listo) return; listo = true; cerrarVentana(d); d.remove(); fin(v); };
+    abrirVentana(d, () => { if (!listo) { listo = true; d.remove(); fin(false); } }, '500px');
+    const i = d.querySelector('[data-na]'), b = d.querySelector('[data-m="ok"]');
+    const vale = () => normT(i.value).replace(/\s+/g, ' ') === 'no aplica';
+    i.oninput = () => { b.disabled = !vale(); }; i.onkeydown = (ev) => { if (ev.key === 'Enter' && vale()) cierra(true); };
+    b.onclick = () => { if (vale()) cierra(true); }; d.querySelector('[data-m="no"]').onclick = () => cierra(false);
+    try { i.focus(); } catch (x) { }
+  });
+  if (!ok) return;
+  const motivo = 'Confirmado escribiendo NO APLICA';
   f.querySelectorAll('button').forEach(b => b.disabled = true);
-  const nota = 'No aplica: ' + motivo;
+  const nota = 'No aplica';
   const { error } = await sb.from('sam').upsert({ estilo: e, centro: g, sam: 0, actualizado: new Date().toISOString(), por: YO.id, nota }, { onConflict: 'estilo,centro' });
   if (error) { f.querySelectorAll('button').forEach(b => b.disabled = false); aviso('No se guardó: ' + esc(error.message), true); return; }
   await registrarCambio('sam', k, antes, 'No aplica', motivo);
