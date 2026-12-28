@@ -262,6 +262,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .iqop{display:flex;gap:6px;align-items:flex-start;font-weight:500;margin:3px 0;cursor:pointer}.iqop input{width:auto;margin-top:3px}
 .iqmods{display:flex;flex-wrap:wrap;gap:6px}.iqmod{display:flex;gap:6px;align-items:center;border:1px solid #C9D2DE;border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:600}.iqmod input{width:auto;margin:0}.iqmod.on{background:#12295A;color:#fff;border-color:#12295A}
 .wprep{margin-top:3px;display:flex;gap:4px;flex-wrap:wrap}.wprep .ch{font-size:11.5px}
+.tvdcol{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}.tvdnota{font-size:11px;color:#5C6B80;text-align:center;max-width:130px;line-height:1.2}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px;margin-top:6px}.ppcab{grid-column:1/-1;font-size:13px;color:#5C6B80}
 .ppfila{display:grid;grid-template-columns:1fr 112px auto;gap:6px;align-items:center;background:#fff;border:1px solid #E3E7ED;border-radius:10px;padding:5px 8px}.ppfila.inact{opacity:.55;background:#F6F8FB}
 .ppfila input[data-c="nombre"]{height:32px;min-height:0;padding:4px 8px;font-weight:700;border-color:transparent;background:transparent}.ppfila input[data-c="nombre"]:focus,.ppfila input[data-c="nombre"]:hover{border-color:#C9D3E3;background:#fff}
@@ -2830,22 +2831,46 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   const dona = (e, txt) => { const r = 34, c = 2 * Math.PI * r, v = e == null ? 0 : Math.max(0, Math.min(1, e)); return `<svg viewBox="0 0 84 84" class="tvdona"><circle cx="42" cy="42" r="${r}" fill="none" stroke="#E6EBF2" stroke-width="10"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="${colEf(e)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="${txt ? 40 : 47}" text-anchor="middle" class="tvdt">${e == null ? '—' : Math.round(e * 100) + '%'}</text>${txt ? `<text x="42" y="56" text-anchor="middle" class="tvds">${txt}</text>` : ''}</svg>`; };
   const ahoraMs = Date.now(), dur = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min` : `${Math.round(m)} min`;
   const efDe = (rs) => { const cs = rs.filter(r => r.sam != null); const pr = cs.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0), di = cs.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0); return di > 0 ? pr / di : null; };
-  // números de la planta (módulos)
+  // Eficiencia del día por módulo (pedido de Planificación, 28-dic): las personas presentes por todo el tiempo de la jornada que va,
+  // no solo desde que se inició cada W. El tiempo en que no corrió ninguna W cuenta como no producido. Se resta el almuerzo y el ausentismo.
   const rM = regs.filter(r => esModulo(r.centro)), vM = vivos.filter(v => esModulo(v.centro));
-  const uHoy = rM.reduce((a, r) => a + (r.unidades || 0), 0), efP = efDe(rM);
+  const h = hoy(), nomMods = mods.map(c => c.nombre), idsM = [...new Set(rM.map(r => r.id).filter(Boolean))];
+  const [{ data: asisH }, { data: ausH }, { data: rpH }, { data: pzH }] = await Promise.all([
+    sb.from('asistencia').select('persona_id,centro,presente').eq('fecha', h).in('centro', nomMods),
+    sb.from('ausencias').select('*').eq('fecha', h).in('centro', nomMods),
+    idsM.length ? sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', idsM) : Promise.resolve({ data: [] }),
+    idsM.length ? sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', idsM) : Promise.resolve({ data: [] })
+  ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]);
+  const efDia = (c, rs) => {
+    const j = jornadaDe(c, h), ini = aMin(j.ini), fin = Math.min(ahoraMin(), aMin(j.fin)); if (fin <= ini) return null;
+    const ids = new Set(rs.map(r => r.id));
+    let n = (asisH || []).filter(x => x.centro === c && x.presente).length, deDonde = 'presentes';
+    if (!n) { n = new Set((rpH || []).filter(x => ids.has(x.registro_id)).map(x => x.persona_id)).size; deDonde = 'en sus W'; }
+    if (!n) { n = Math.max(0, ...rs.map(r => Number(r.personas) || 0)); deDonde = 'en sus W'; }
+    if (!n) return null;
+    // almuerzo: las pausas de almuerzo del módulo, sin contar dos veces la misma hora
+    const tramos = (pzH || []).filter(x => ids.has(x.registro_id) && /almuerzo/i.test(x.motivo || '')).map(x => [Math.max(ini, minutosDelDia(x.inicio, h)), Math.min(fin, x.fin ? minutosDelDia(x.fin, h) : fin)]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+    let alm = 0, hasta = -1; for (const [a, b] of tramos) { const a2 = Math.max(a, hasta); if (b > a2) alm += b - a2; hasta = Math.max(hasta, b); }
+    const aus = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + Math.min(minutosAusencia(x), fin - ini), 0);
+    const disp = n * (fin - ini - alm) - aus; if (disp <= 0) return null;
+    const cs = rs.filter(r => r.sam != null), prod = cs.reduce((t, r) => t + Number(r.minutos_producidos || 0), 0);
+    return { ef: cs.length ? prod / disp : null, prod, disp, n, deDonde, ini: j.ini, sinSam: rs.some(r => r.sam == null) };
+  };
+  const uHoy = rM.reduce((a, r) => a + (r.unidades || 0), 0);
   const metasM = mods.map(c => metaDe(c.nombre)).filter(Boolean), metaU = metasM.reduce((a, m) => a + m.u, 0), espU = metasM.reduce((a, m) => a + (m.esperado || 0), 0);
   const eficaciaP = espU > 0 ? uHoy / espU : null;
   const uh = vM.reduce((a, v) => a + (v.minutos_trabajados > 0 ? (v.unidades || 0) / v.minutos_trabajados * 60 : 0), 0);
   const pers = vM.reduce((a, v) => a + (Number(v.pers) || 0), 0), enPausa = vM.filter(v => v.pausa);
+  // tarjetas de los módulos con algo hoy
+  const activos = mods.map(c => { const rs = regs.filter(r => r.centro === c.nombre); const d = rs.length ? efDia(c.nombre, rs) : null; return { c, rs, vs: rs.filter(r => r.vivo), d, ef: d ? d.ef : efDe(rs), u: rs.reduce((a, r) => a + (r.unidades || 0), 0), m: metaDe(c.nombre) }; }).filter(x => x.rs.length);
+  const sumP = activos.filter(x => x.d && x.d.ef != null), efP = sumP.length ? sumP.reduce((t, x) => t + x.d.prod, 0) / sumP.reduce((t, x) => t + x.d.disp, 0) : efDe(rM);
   const kpi = (t, v, s, cl) => `<div class="tvk ${cl || ''}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
   const kpis = kpi('Unidades confeccionadas', fmt(uHoy), metaU ? `de ${fmt(metaU)} de meta` : 'sin meta de hoy')
-    + kpi('Eficiencia de los módulos', efP == null ? '—' : pct(efP), efP == null ? (rM.length ? 'falta SAM' : 'sin registros') : 'minutos producidos ÷ disponibles', efP == null ? '' : efP >= 0.8 ? 'ok' : efP >= 0.6 ? 'warn' : 'bad')
+    + kpi('Eficiencia de los módulos', efP == null ? '—' : pct(efP), efP == null ? (rM.length ? 'falta SAM' : 'sin registros') : 'del día: producido ÷ personas por la jornada', efP == null ? '' : efP >= 0.8 ? 'ok' : efP >= 0.6 ? 'warn' : 'bad')
     + kpi('Eficacia', eficaciaP == null ? '—' : pct(eficaciaP), eficaciaP == null ? 'sin meta de hoy' : `debería llevar ${fmt(espU)} u`, eficaciaP == null ? '' : eficaciaP >= 1 ? 'ok' : eficaciaP >= 0.9 ? 'warn' : 'bad')
     + kpi('W corriendo', fmt(vM.length), enPausa.length ? `${fmt(enPausa.length)} en pausa` : 'ninguna en pausa', enPausa.length ? 'warn' : '')
     + kpi('Personas trabajando', pers ? fmt(pers, 0) : '—', 'en las W que corren')
     + kpi('Ritmo ahora', uh ? fmt(uh, 0) : '—', 'unidades por hora');
-  // tarjetas de los módulos con algo hoy
-  const activos = mods.map(c => { const rs = regs.filter(r => r.centro === c.nombre); return { c, rs, vs: rs.filter(r => r.vivo), ef: efDe(rs), u: rs.reduce((a, r) => a + (r.unidades || 0), 0), m: metaDe(c.nombre) }; }).filter(x => x.rs.length);
   activos.sort((a, b) => (b.vs.length > 0) - (a.vs.length > 0) || (b.ef ?? -1) - (a.ef ?? -1));
   const inactivos = mods.filter(c => !activos.some(x => x.c.nombre === c.nombre));
   const tarjeta = (x) => {
@@ -2858,7 +2883,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
       return `<div class="tvw">${imgFoto(v.foto_path, 'tvwfoto')}<div class="tvwd"><div><b>${esc((v.w || '').replace('WH/MO/', 'W '))}</b> · estilo ${esc(v.estilo || '')}</div><div class="tvwm">desde ${esc(String(v.hora_inicio).slice(0, 5))} · ${dur(v.minutos_trabajados || 0)} trabajando · ${fmt(v.pers || 0, 0)} personas</div>
         <div class="tvwbar"><i style="width:${Math.round(av * 100)}%"></i></div><div class="tvwm"><b>${fmt(hechas)}</b> de ${fmt(cant)} u del pedido · hoy ${fmt(v.unidades || 0)} u · ${fmt(uhv, 0)} u/h · ${efv == null ? '<span class="malo">falta SAM</span>' : 'efic. ' + pct(efv)}</div></div></div>`; }).join('');
     return `<div class="tvmv ${pausa ? 'pausa' : corre ? 'corre' : ''}"><div class="tvmvh"><h3>${esc(nombreCentro(x.c.nombre))}</h3>${estado}</div>
-      <div class="tvmvk">${dona(x.ef, sinSam ? 'falta SAM' : 'eficiencia')}<div class="tvmvn"><div><b>${fmt(x.u)}</b><small>unidades hoy${x.m ? ' de ' + fmt(x.m.u) : ''}</small></div><div><b>${efc == null ? '—' : pct(efc)}</b><small>eficacia${x.m ? '' : ' · sin meta'}</small></div><div><b>${uhM ? fmt(uhM, 0) : '—'}</b><small>u por hora ahora</small></div></div></div>
+      <div class="tvmvk"><div class="tvdcol">${dona(x.ef, sinSam ? 'falta SAM' : 'eficiencia')}${x.d ? `<small class="tvdnota" title="${fmt(x.d.n, 0)} personas ${x.d.deDonde} desde las ${esc(x.d.ini)}, menos almuerzo y ausentismo. El tiempo sin W corriendo cuenta como no producido.${x.d.sinSam ? ' Hay W sin SAM que no suman.' : ''}">del día · ${fmt(x.d.n, 0)} pers. desde ${esc(x.d.ini)}${x.d.sinSam ? ' · hay W sin SAM' : ''}</small>` : ''}</div><div class="tvmvn"><div><b>${fmt(x.u)}</b><small>unidades hoy${x.m ? ' de ' + fmt(x.m.u) : ''}</small></div><div><b>${efc == null ? '—' : pct(efc)}</b><small>eficacia${x.m ? '' : ' · sin meta'}</small></div><div><b>${uhM ? fmt(uhM, 0) : '—'}</b><small>u por hora ahora</small></div></div></div>
       ${ws || '<div class="tvwm" style="margin-top:8px">Sin W corriendo ahora.</div>'}</div>`;
   };
   // ranking y avisos
