@@ -1279,6 +1279,7 @@ async function iniciar() {
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
+  if (['admin', 'supervisor', 'ingeniero'].includes(ROL)) cargarIng().then(() => { statsIng(); return rellenarSAMIng(); }).catch(() => { }); // SAM de Ingeniería que falta en la pestaña SAM
   armarMenu();
   if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
   urlsFotos(PEDIDOS.filter(abierto).map(p => p.foto_path)).catch(() => { });
@@ -1868,6 +1869,7 @@ async function verSAM() {
   lista.sort((a, b) => b.u - a.u);
   LISTA_SAM = lista;
   if (PANTALLAS.ingenieria.roles.includes(ROL) && !ING.st) { try { await cargarIng(); statsIng(); } catch (e) { /* sin Ingeniería */ } }
+  try { const n = await rellenarSAMIng(); if (n) aviso(`Puse ${n} SAM que faltaban y ya estaban completos en Ingeniería.`); } catch (e) { /* sin Ingeniería */ }
   const vista = lista.slice(0, 120);
   await urlsFotos(vista.map(e => e.foto));
   $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador. La edición masiva sí toma todos los del filtro' : ''}.`;
@@ -2862,11 +2864,28 @@ function statsIng() {
   ING.st = { s, uso };
 }
 const sinMinIng = (o) => o.activo && o.tipo !== 'puntadas' && o.minutos == null;
+// Si una referencia ya tiene su hoja completa en un centro y la pestaña SAM no tiene ese SAM, se pone solo (nunca reemplaza uno que ya está)
+async function rellenarSAMIng() {
+  if (!['admin', 'supervisor', 'ingeniero'].includes(ROL) || !ING.todas) return 0;
+  const ops = new Map((ING.ops || []).map(o => [o.id, o])), t = {};
+  for (const l of ING.todas) {
+    const o = ops.get(l.operacion_id); if (!o) continue;
+    const k = l.referencia + '|' + o.grupo, x = t[k] || (t[k] = { ref: l.referencia, g: o.grupo, m: 0, falta: false });
+    const m = minLinea(o, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos) });
+    if (m == null) x.falta = true; else x.m += m;
+  }
+  const filas = Object.values(t).filter(x => !x.falta && x.m > 0 && SAM[x.ref + '|' + x.g] == null).map(x => ({ estilo: x.ref, centro: x.g, sam: Math.round(x.m * 1000) / 1000, nota: 'Desde Ingeniería', actualizado: new Date().toISOString(), por: YO.id }));
+  if (!filas.length) return 0;
+  const { error } = await sb.from('sam').upsert(filas, { onConflict: 'estilo,centro', ignoreDuplicates: true });
+  if (error) return 0;
+  filas.forEach(f => { SAM[f.estilo + '|' + f.centro] = f.sam; SAMNOTA[f.estilo + '|' + f.centro] = 'Desde Ingeniería'; });
+  ESTADO = null; return filas.length;
+}
 const fotoEst = (e) => (PEDIDOS.find(p => p.estilo === e && p.foto_path) || {}).foto_path || (ING.refs.find(r => r.referencia === e) || {}).foto_path || null;
 const nomPed = (p) => p ? (p.nombre || '').replace(/^ODC:\S+\s*/, '') : '';
 async function verIngenieria() {
   document.body.classList.toggle('sololee', SOLO_LEE_ING());
-  await cargarIng(); statsIng();
+  await cargarIng(); statsIng(); try { await rellenarSAMIng(); } catch (e) { }
   const sm = ING.ops.filter(sinMinIng).length;
   $('iresumen').innerHTML = `<div title="Referencias que ya tienen su hoja de operaciones"><b>${fmt(ING.refs.length)}</b><small>referencias armadas</small></div><div title="Operaciones distintas guardadas, de todos los centros"><b>${fmt(ING.ops.length)}</b><small>operaciones en la base</small></div>` + (sm ? `<div class="av" id="isinmin" style="cursor:pointer" title="Operaciones de la base sin tiempo estándar. Toca para verlas."><b>${fmt(sm)}</b><small>sin minutos · ver</small></div>` : '');
   if ($('isinmin')) $('isinmin').onclick = () => { ING.tab = null; ING.ver = 'falta'; ING.abierta = null; $('ibfiltro').value = ''; pintarBaseIng(); $('ibasecard').scrollIntoView({ behavior: 'smooth' }); };
@@ -3525,7 +3544,7 @@ async function abrirBalPlanta(task, centro) {
   BAL = { modo: 'planta', ref, w: p.w, nombre: rr?.nombre || nomPed(p), cat: rr?.categoria || p.categoria || '', foto, ops: todas.filter(x => x.min != null && x.min > 0), sinTiempo: todas.filter(x => x.min == null), modulo: centro || '', personas: [], asig: {} };
   $('ibalmodbox').style.display = '';
   $('ibalmod').innerHTML = '<option value="">Elige el módulo…</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
-  $('ibalmod').value = BAL.modulo;
+  $('ibalmod').value = BAL.modulo; $('ibalmod').disabled = ROL === 'jefa';
   const [hi, mi] = JORNADA.ini.split(':').map(Number), [hf, mf] = JORNADA.fin.split(':').map(Number); const jm = (hf * 60 + mf) - (hi * 60 + mi) - 30; $('ibalmin').value = jm > 0 ? jm : 480;
   await personasBal(BAL.modulo);
   $('ibaltit').textContent = `Balanceo · ${p.w || ''} · Ref. ${ref}${BAL.nombre ? ' · ' + BAL.nombre : ''}`;
@@ -3581,9 +3600,9 @@ async function guardarRef(op = {}) {
   const filas = filasHoja().map(({ o, l }, i) => ({ referencia: ref, operacion_id: o.id, veces: l.veces || 1, puntadas: l.puntadas, minutos: l.minutos, orden: i + 1 }));
   if (filas.length) { r = await sb.from('ing_ref_ops').insert(filas); if (r.error) { msg('imsg', 'error', 'No se guardaron las operaciones: ' + esc(r.error.message)); return false; } }
   await registrarIng('ing_ref', ref, existia ? `${fmt(stA?.n || antesIds.size)} operaciones · ${fmt(stA?.min || 0, 3)} min` : 'nueva', `${hoja.length} operaciones · ${minTxt}${quita.length ? ' · quitó: ' + quita.join(', ') : ''}${pone.length && existia ? ' · agregó: ' + pone.join(', ') : ''}`, motRef);
-  await cargarIng(); return true;
+  await cargarIng(); try { await rellenarSAMIng(); } catch (e) { } return true;
 }
-$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { const refOk = ING.sel, nOk = ING.lin.size; cerrarVentana($('iarmar')); aviso(`Referencia ${esc(refOk)} guardada como borrador (${nOk} operaciones). Su SAM no cambió en la pestaña SAM.`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
+$('iguardar').onclick = async () => { $('iguardar').disabled = true; const ok = await guardarRef(); $('iguardar').disabled = false; if (ok) { const refOk = ING.sel, nOk = ING.lin.size; cerrarVentana($('iarmar')); aviso(`Referencia ${esc(refOk)} guardada (${nOk} operaciones). Los centros completos que no tenían SAM ya lo tienen; los que ya tenían SAM no cambiaron.`); await verIngenieria(); if ($('s-sam')?.classList.contains('activo')) await verSAM(); } };
 $('ipasar').onclick = async () => {
   $('ipasar').disabled = true;
   try {
@@ -4767,7 +4786,7 @@ async function pintarEnProceso() {
     return { ped, falta: Math.max(0, ped - hechas) };
   };
   const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
-  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
+  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button><button class="btn claro" data-bal title="Ver cómo repartir las operaciones entre las personas del módulo">Balanceo</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
   const gruposMT = [...new Set(lista.map(a => a.centro))].sort((x, y) => ordenCentro(x) - ordenCentro(y)).map(c => [c, lista.filter(a => a.centro === c)]);
   const cabMod = (c, ls) => { const pz2 = ls.map(a => pausasDe(a).find(x => !x.fin)), vi = ls.filter(a => a.fecha < hoy()).length, pa = ls.filter((a, i) => pz2[i] && a.fecha >= hoy()).length, tr = ls.length - vi - pa, u = ls.filter(a => a.fecha >= hoy()).reduce((t, a) => t + (Number(a.unidades) || 0), 0);
@@ -4807,6 +4826,7 @@ async function pintarEnProceso() {
     if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; if (await hayPausaAbierta(a.id)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); return pintarEnProceso(); } const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (DUPLICADO(error)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); return pintarEnProceso(); } if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
     const bU = d.querySelector('[data-unid]'), bH = d.querySelector('[data-hecho]');
     if (bU) bU.onclick = () => abrirCorriendo(a);
+    const bB = d.querySelector('[data-bal]'); if (bB) bB.onclick = () => abrirBalPlanta(a.task_id, a.centro);
     if (bH) bH.onclick = () => abrirCorriendo(a, 'cierre');
   });
 }
