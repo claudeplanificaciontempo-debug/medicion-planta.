@@ -391,6 +391,10 @@ tr.rkult td{background:#FBF1F0}
 .tvdat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #EDF0F4}
 .tvdat small{display:block;font-size:11.5px;font-weight:700;color:#8494AB;text-transform:uppercase;letter-spacing:.04em}
 .tvdat b{font-size:18px;font-weight:800;color:#12295A}
+.tvdat b + small{text-transform:none;letter-spacing:0;font-weight:600;color:#8494AB}
+.tvvivos{margin-top:10px;padding-top:8px;border-top:1px dashed #C9D6EA}.tvvivos>small{display:block;font-size:11px;font-weight:800;color:#2F7D1E;text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.tvvivo{font-size:12.5px;color:#12295A;line-height:1.5}.tvvivo i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2F9E44;margin-right:5px;animation:latido 1.4s infinite}
+@keyframes latido{50%{opacity:.25}}
 .tvpie{font-size:13px;color:#5C6B80;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:900px){#s-tv .tvtot{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dosc canvas{width:100%!important;height:320px!important}
@@ -892,7 +896,7 @@ body.con-ventana{overflow:hidden}
     </div>
     <div class="tvres" id="tvtot"></div>
     <div class="tvgrid" id="tvgrid"></div>
-    <p class="pequeno" style="margin-top:12px">La franja de color de cada centro: verde va al ritmo de su meta o la cumplió, ámbar va entre 90 % y 100 % del ritmo, rojo va por debajo, gris no tiene meta. En semana y mes la meta es la meta semanal o mensual si la pusiste; si no, la suma de las metas diarias. Se actualiza sola cada 2 minutos.</p>
+    <p class="pequeno" style="margin-top:12px">La franja de color de cada centro: verde va al ritmo de su meta o la cumplió, ámbar va entre 90 % y 100 % del ritmo, rojo va por debajo, gris no tiene meta. En semana y mes la meta es la meta semanal o mensual si la pusiste; si no, la suma de las metas diarias. Se actualiza sola cada minuto; lo que está corriendo se cuenta en vivo.</p>
   </section>
 
   <!-- REPORTES -->
@@ -2547,7 +2551,7 @@ function pararTV() { if (RELOJ_TV) { clearInterval(RELOJ_TV); RELOJ_TV = null; }
 async function verTV() {
   if (!$('tvfecha').value) $('tvfecha').value = hoy();
   if ($('tvarea').options.length < 2) $('tvarea').innerHTML = '<option value="">Todas las áreas</option>' + AREAS.filter(a => CENTROS.some(c => c.activo !== false && c.medir && areaDe(c.nombre) === a)).map(a => `<option>${esc(a)}</option>`).join('');
-  pararTV(); RELOJ_TV = setInterval(pintarTV, 120000);
+  pararTV(); RELOJ_TV = setInterval(pintarTV, 60000);
   await pintarTV();
 }
 // tiempos que están corriendo hoy, armados como filas de v_registros con los números del momento (los reportes y la TV los suman)
@@ -2633,7 +2637,13 @@ async function pintarTV() {
       else { cl = 'bad'; estado = 'Atrasado'; extra = `Debería llevar ${fmt(esperado)} u`; }
     } else if (!rs.length) { cl = 'vacio'; estado = 'Sin datos'; }
     const pm = mu ? Math.round(100 * real / mu) : null;
-    const efm = m && m.ef != null ? fmt(m.ef, 0) + ' %' : '—';
+    const efm = m && m.ef != null ? fmt(m.ef, 0) + ' %' : null;
+    // eficacia: lo hecho frente a lo que debería llevar a esta hora (o frente a la meta si el período ya pasó)
+    const base = mu ? (enCurso ? m.esperado : mu) : 0, eficacia = base > 0 ? real / base : null;
+    const faltaSam = ef == null && rs.some(r => r.sam == null) ? [...new Set(rs.filter(r => r.sam == null).map(r => r.estilo).filter(Boolean))] : null;
+    const vivos = per === 'dia' && esHoy ? rs.filter(r => r.vivo) : [];
+    const vivoHtml = vivos.map(r => { const uh = r.minutos_trabajados > 0 ? (r.unidades || 0) / r.minutos_trabajados * 60 : 0; const efv = r.sam != null && r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null;
+      return `<div class="tvvivo"><i></i><b>${esc((r.w || '').replace('WH/MO/', 'W '))}</b> · desde ${esc(String(r.hora_inicio).slice(0, 5))} · <b>${fmt(r.unidades || 0)} u</b> · ${fmt(uh, 0)} u/h · ${efv == null ? '<span class="malo">falta SAM ' + esc(r.estilo || '') + '</span>' : 'efic. ' + pct(efv)}</div>`; }).join('');
     const pie = per === 'dia'
       ? (ultimo ? `Último: ${esc(ultimo.estilo || ultimo.categoria || '')}${ultimo.w ? ' · ' + esc(ultimo.w.replace('WH/MO/', 'W ')) : ''}` : 'Sin registros todavía')
       : (rs.length ? `${dias} ${dias === 1 ? 'día' : 'días'} con registro` : 'Sin registros en el período');
@@ -2641,8 +2651,8 @@ async function pintarTV() {
       <div class="tvnum"><b>${fmt(real)}</b><span>${mu ? 'de ' + fmt(mu) + ' u' : 'unidades'}</span></div>
       ${mu ? `<div class="tvbar"><div><i style="width:${Math.min(100, pm)}%"></i></div><em>${pm} %</em></div>` : ''}
       ${extra ? `<div class="pequeno" style="margin-top:4px">${extra}</div>` : ''}
-      <div class="tvdat"><div><small>Eficiencia</small><b>${ef == null ? '—' : pct(ef)}</b></div><div><small>Meta efic.</small><b>${efm}</b></div><div><small>${per === 'dia' ? 'Personas' : 'Días'}</small><b>${per === 'dia' ? (personas ? fmt(personas, 1) : '—') : (dias || '—')}</b></div></div>
-      <div class="tvpie">${pie}</div></div>`);
+      <div class="tvdat"><div title="${efm ? 'Meta de eficiencia: ' + efm : 'Sin meta de eficiencia'}"><small>Eficiencia</small><b${faltaSam ? ' style="font-size:13px;color:#A65A00"' : ''}>${ef != null ? pct(ef) : faltaSam && faltaSam.length ? 'falta SAM' : '—'}</b>${efm ? `<small>meta ${efm}</small>` : ''}</div><div title="Unidades hechas frente a las que debería llevar a esta hora según la meta"><small>Eficacia</small><b>${eficacia == null ? '—' : pct(eficacia)}</b>${mu ? '' : '<small>sin meta</small>'}</div><div><small>${per === 'dia' ? 'Personas' : 'Días'}</small><b>${per === 'dia' ? (personas ? fmt(personas, 1) : '—') : (dias || '—')}</b></div></div>
+      ${vivoHtml ? `<div class="tvvivos"><small>En curso ahora</small>${vivoHtml}</div>` : `<div class="tvpie">${pie}</div>`}</div>`);
   };
   lista.forEach(tarjeta);
   const orden = Object.keys(areas).sort((a, b) => ordenArea(a) - ordenArea(b));
