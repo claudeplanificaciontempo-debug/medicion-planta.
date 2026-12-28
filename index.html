@@ -253,6 +253,13 @@ tr.grupo:hover td{background:#E7ECF3!important}
  #ibalv .ihoja th{font-size:12.5px;padding:6px}#ibalv .ihoja td{font-size:15.5px;padding:8px 6px;vertical-align:middle}#ibalv .ihoja td b{font-size:16px}#ibalv .ihoja select{min-width:130px!important;height:42px;font-size:15px}
  #ibalv > .vcerrar{width:46px;height:46px;font-size:22px;margin:0 0 0 8px}}
 @media (max-width:900px){#ibalv .ihoja th:nth-child(5),#ibalv .ihoja td:nth-child(5){display:none}}
+.miclave{background:none;border:0;cursor:pointer;font:inherit;color:inherit;padding:2px 4px;border-radius:6px}.miclave:hover{background:rgba(255,255,255,.14)}.miclave .mcl{font-size:11px;opacity:.75}
+.samfil .noap{font-size:13px;font-weight:700;color:#5C6B80;background:#EEF1F5;border-radius:6px;padding:2px 8px}
+.samfil .noapb{border:1px solid #C9D2DE;background:#fff;color:#12295A;font-weight:700;font-size:12px;border-radius:8px;padding:4px 8px;cursor:pointer;white-space:nowrap}.samfil .noapb:hover{background:#F1F4F8}
+.iqops{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}.iqg{background:#F6F8FB;border-radius:10px;padding:8px 10px}.iqgn{font-size:12px;font-weight:800;text-transform:uppercase;color:#5C6B80;margin-bottom:4px}
+.iqop{display:flex;gap:6px;align-items:flex-start;font-weight:500;margin:3px 0;cursor:pointer}.iqop input{width:auto;margin-top:3px}
+.iqmods{display:flex;flex-wrap:wrap;gap:6px}.iqmod{display:flex;gap:6px;align-items:center;border:1px solid #C9D2DE;border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:600}.iqmod input{width:auto;margin:0}.iqmod.on{background:#12295A;color:#fff;border-color:#12295A}
+.wprep{margin-top:3px;display:flex;gap:4px;flex-wrap:wrap}.wprep .ch{font-size:11.5px}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px;margin-top:6px}.ppcab{grid-column:1/-1;font-size:13px;color:#5C6B80}
 .ppfila{display:grid;grid-template-columns:1fr 112px auto;gap:6px;align-items:center;background:#fff;border:1px solid #E3E7ED;border-radius:10px;padding:5px 8px}.ppfila.inact{opacity:.55;background:#F6F8FB}
 .ppfila input[data-c="nombre"]{height:32px;min-height:0;padding:4px 8px;font-weight:700;border-color:transparent;background:transparent}.ppfila input[data-c="nombre"]:focus,.ppfila input[data-c="nombre"]:hover{border-color:#C9D3E3;background:#fff}
@@ -654,7 +661,7 @@ body.con-ventana{overflow:hidden}
       <h2>Control de planta</h2>
       <p class="pequeno">Ausentismo de los módulos, corte real por talla antes de que el módulo empiece, las personas de cada módulo y el horario de planta.</p>
       <div class="rapidos" id="itabs">
-        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="bal">Balanceo</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button><button data-t="fplan">Fuera de plan <span id="ifpn" class="ch warn" style="display:none"></span></button>
+        <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="prep">Maquila y módulos</button><button data-t="bal">Balanceo</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button><button data-t="fplan">Fuera de plan <span id="ifpn" class="ch warn" style="display:none"></span></button>
       </div>
     </div>
     <div class="tarjeta itab" id="i-aus">
@@ -677,6 +684,13 @@ body.con-ventana{overflow:hidden}
       <div class="fila"><div><label>Buscar W</label><input id="icbuscar" placeholder="W, estilo o cliente"></div><div style="max-width:220px"><label>Mostrar</label><select id="icmostrar"><option value="pend">Por validar</option><option value="ok">Validadas</option><option value="">Todas</option></select></div></div>
       <div id="iclista"></div>
       <div id="iceditor"></div>
+    </div>
+    <div class="tarjeta itab" id="i-prep" style="display:none">
+      <h3>Maquila y reparto entre módulos</h3>
+      <p class="pequeno">Antes de que la W pase al módulo: marca las operaciones que se mandan a maquilar fuera de planta (salen del balanceo de esa W) y, si la W se divide entre varios módulos, cuántas unidades de cada talla van a cada uno. La jefa de cada módulo ve y registra solo lo suyo.</p>
+      <div class="fila"><div><label>Buscar W</label><input id="iqbuscar" placeholder="W, estilo o cliente (si no, salen las W del plan de esta semana)"></div></div>
+      <div id="iqlista"></div>
+      <div id="iqeditor"></div>
     </div>
     <div class="tarjeta itab" id="i-bal" style="display:none">
       <h3>Balanceo antes de entrar al módulo</h3>
@@ -1283,7 +1297,8 @@ async function iniciar() {
   document.body.classList.toggle('rol-jefa', ROL === 'jefa');
   let miNombre = '';
   try { const pf = await sb.from('perfiles').select('nombre,modulo,revisa_ing').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_REVISA = !!(pf.data && pf.data.revisa_ing); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
-  $('quien').innerHTML = `<span class="minombre" title="${esc(nombreCuenta(YO.email))}">${esc(miNombre || nombreCuenta(YO.email))}</span> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  $('quien').innerHTML = `<button type="button" class="minombre miclave" id="bmiclave" title="${esc(nombreCuenta(YO.email))} · toca para cambiar tu clave">${esc(miNombre || nombreCuenta(YO.email))} <span class="mcl">▾</span></button> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  $('bmiclave').onclick = cambiarMiClave;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
@@ -1291,6 +1306,33 @@ async function iniciar() {
   armarMenu();
   if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
   urlsFotos(PEDIDOS.filter(abierto).map(p => p.foto_path)).catch(() => { });
+}
+// Cada usuario puede cambiar su propia clave (o PIN) desde su nombre, arriba a la derecha (pedido de Planificación, 28-dic).
+function cambiarMiClave() {
+  const op = String(YO.email || '').endsWith(DOMINIO_OPERARIO), que = op ? 'PIN' : 'clave';
+  const d = document.createElement('div'); d.className = 'tarjeta';
+  d.innerHTML = `<h3 style="margin:0 0 4px">Cambiar mi ${que}</h3><p class="pequeno" style="margin:0 0 10px">${esc(MI_NOMBRE || nombreCuenta(YO.email))}. ${op ? 'El PIN es de 6 números.' : 'Mínimo 8 caracteres.'} Nadie más la ve; si la olvidas, la administradora te pone una nueva.</p>
+    <label>${op ? 'PIN' : 'Clave'} actual</label><input type="password" data-k="a" autocomplete="current-password" ${op ? 'inputmode="numeric" maxlength="6"' : ''}>
+    <label style="margin-top:8px">${op ? 'PIN' : 'Clave'} nuevo${op ? '' : 'a'}</label><input type="password" data-k="n" autocomplete="new-password" ${op ? 'inputmode="numeric" maxlength="6"' : ''}>
+    <label style="margin-top:8px">Repite ${op ? 'el PIN nuevo' : 'la clave nueva'}</label><input type="password" data-k="r" autocomplete="new-password" ${op ? 'inputmode="numeric" maxlength="6"' : ''}>
+    <div class="botonera"><button class="btn" data-k="ok">Guardar</button></div><div class="mcmsg"></div>`;
+  document.body.appendChild(d);
+  abrirVentana(d, () => d.remove(), '440px');
+  const v = (k) => d.querySelector(`[data-k="${k}"]`).value, m = (t, tipo) => { d.querySelector('.mcmsg').innerHTML = `<div class="${tipo || 'error'}">${t}</div>`; };
+  d.querySelector('[data-k="a"]').focus();
+  d.querySelector('[data-k="ok"]').onclick = async () => {
+    const a = v('a'), n = v('n'), r = v('r');
+    if (!a) return m(`Escribe tu ${que} actual.`);
+    if (op ? !/^[0-9]{6}$/.test(n) : n.length < 8) return m(op ? 'El PIN nuevo tiene que ser de 6 números.' : 'La clave nueva tiene que tener al menos 8 caracteres.');
+    if (n !== r) return m(`No coinciden: repite ${op ? 'el PIN nuevo' : 'la clave nueva'} igual.`);
+    if (n === a) return m(`${op ? 'El PIN nuevo' : 'La clave nueva'} es igual al actual.`);
+    const b = d.querySelector('[data-k="ok"]'); b.disabled = true; m('Guardando…', 'aviso');
+    const { error: e1 } = await sb.auth.signInWithPassword({ email: YO.email, password: a });
+    if (e1) { b.disabled = false; return m(`${op ? 'El PIN' : 'La clave'} actual no es correct${op ? 'o' : 'a'}.`); }
+    const { error: e2 } = await sb.auth.updateUser({ password: n });
+    if (e2) { b.disabled = false; return m('No se cambió: ' + esc(e2.message)); }
+    cerrarVentana(d); aviso(`✓ Listo, ${op ? 'tu PIN' : 'tu clave'} cambió. La próxima vez entra con ${op ? 'el nuevo' : 'la nueva'}.`);
+  };
 }
 const DOMINIO_OPERARIO = '@operario.planta.local';
 const correoLogin = (v) => { v = v.trim(); return v.includes('@') ? v : v.toLowerCase() + DOMINIO_OPERARIO; };
@@ -1693,15 +1735,20 @@ $('vlimpiar').onclick = () => { const [a, b] = rangoV('mes'); $('vdesde').value 
 let ESTADO = null;
 async function cargarEstado() {
   if (ESTADO && Date.now() - ESTADO.t < 120000) return ESTADO;
-  const [ots, rutas, regs] = await Promise.all([
+  const [ots, rutas, regs, repW] = await Promise.all([
     traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin,estado'),
     traerTodo('rutas', 'task_id,centro,orden,anulado'),
-    traerTodo('registros', 'task_id,centro,unidades,termino', q => q.eq('anulado', false))
+    traerTodo('registros', 'task_id,centro,unidades,termino', q => q.eq('anulado', false)),
+    traerTodo('w_modulo_tallas', 'task_id,centro').catch(() => [])
   ]);
   const porW = {}; for (const o of ots) { const m = (porW[o.w] = porW[o.w] || {}); const e = Logica.estadoOT(o); const a = m[o.centro] || { ok: true, proc: false }; a.ok = a.ok && e === 'ok'; a.proc = a.proc || e !== 'pend'; m[o.centro] = a; }
   const porTask = {}; for (const r of rutas) (porTask[r.task_id] = porTask[r.task_id] || []).push(r);
   const hechas = {}, terminado = {};
-  for (const r of regs) if (esModulo(r.centro)) { hechas[r.task_id] = (hechas[r.task_id] || 0) + r.unidades; if (r.termino) terminado[r.task_id] = true; }
+  // W dividida entre módulos: queda terminada cuando cada módulo del reparto la terminó
+  const divMods = {}; for (const x of repW) (divMods[x.task_id] || (divMods[x.task_id] = new Set())).add(x.centro);
+  const termMod = {};
+  for (const r of regs) if (esModulo(r.centro)) { hechas[r.task_id] = (hechas[r.task_id] || 0) + r.unidades; if (r.termino) (termMod[r.task_id] || (termMod[r.task_id] = new Set())).add(r.centro); }
+  for (const [t, ms] of Object.entries(termMod)) terminado[t] = !divMods[t] || [...divMods[t]].every(m => ms.has(m));
   ESTADO = { t: Date.now(), porW, porTask, hechas, terminado };
   return ESTADO;
 }
@@ -1856,9 +1903,9 @@ async function verSAM() {
   const clave = ['CORTE', 'CONFECCION', 'EMPAQUE'].filter(g => grupos.includes(g));
   // Lo que necesita cada estilo: los centros de su ruta de Odoo (o Corte, Confección y Empaque si no tiene ruta)
   for (const e of lista) { const r = grupos.filter(g => e.ruta.has(g)); e.req = r.length ? r : clave; e.sinRuta = !r.length; e.ver = grupos.filter(g => e.req.includes(g) || SAM[e.estilo + '|' + g] || (SAMEXTRA[e.estilo] && SAMEXTRA[e.estilo].has(g))); }
-  const faltaE = (e) => e.req.some(g => !SAM[e.estilo + '|' + g]);
+  const faltaE = (e) => e.req.some(g => !tieneSAM(e.estilo + '|' + g));
   { // Resumen de lo que hay en el filtro (antes de quitar los completos)
-    const tiene = (e, g) => !!SAM[e.estilo + '|' + g];
+    const tiene = (e, g) => tieneSAM(e.estilo + '|' + g);
     const comp = lista.filter(e => !faltaE(e)), nada = lista.filter(e => !grupos.some(g => tiene(e, g))), parc = lista.length - comp.length - nada.length;
     const wsDe = (l) => l.reduce((a, e) => a + e.n, 0), uDe = (l) => l.reduce((a, e) => a + e.u, 0);
     const faltan = lista.filter(faltaE);
@@ -1872,7 +1919,7 @@ async function verSAM() {
   $('sresumen').querySelectorAll('[data-sv]').forEach(d => d.onclick = () => { const v = d.dataset.sv || null; SAMVER = SAMVER === v ? null : v; if (SAMVER && $('sfiltro').value === 'falta') $('sfiltro').value = 'abiertos'; verSAM(); });
   if (SAMVER === 'completo') lista = lista.filter(e => !faltaE(e));
   else if (SAMVER === 'falta') lista = lista.filter(faltaE);
-  else if (SAMVER && SAMVER.startsWith('g:')) { const g = SAMVER.slice(2); lista = lista.filter(e => e.req.includes(g) && !SAM[e.estilo + '|' + g]); }
+  else if (SAMVER && SAMVER.startsWith('g:')) { const g = SAMVER.slice(2); lista = lista.filter(e => e.req.includes(g) && !tieneSAM(e.estilo + '|' + g)); }
   else if (f === 'falta') lista = lista.filter(faltaE);
   lista.sort((a, b) => b.u - a.u);
   LISTA_SAM = lista;
@@ -1883,7 +1930,7 @@ async function verSAM() {
   $('scuenta').textContent = `${lista.length} estilos${lista.length > 120 ? '; se muestran los 120 con más unidades, usa el buscador. La edición masiva sí toma todos los del filtro' : ''}.`;
   textoSel();
   $('sgrid').innerHTML = vista.map(e => {
-    const falta = e.req.filter(g => !SAM[e.estilo + '|' + g]).length, otros = grupos.filter(g => !e.ver.includes(g));
+    const falta = e.req.filter(g => !tieneSAM(e.estilo + '|' + g)).length, otros = grupos.filter(g => !e.ver.includes(g));
     return `<div class="samcard ${falta ? 'falta' : ''} ${SELSAM.has(e.estilo) ? 'elegida' : ''}">
       <div class="samtop">${imgFoto(e.foto, 'fotosam')}<div style="flex:1;min-width:0">
         <div class="samest">Estilo ${esc(e.estilo)}</div>
@@ -1901,9 +1948,13 @@ async function verSAM() {
   $('sgrid').querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { c.checked ? SELSAM.add(c.dataset.sel) : SELSAM.delete(c.dataset.sel); c.closest('.samcard').classList.toggle('elegida', c.checked); textoSel(); });
 }
 // Una fila de SAM: bloqueada, con lápiz para editar y visto para guardar. El SAM normal sale de Ingeniería; si lo cambian aquí, queda quién y por qué.
+// «No aplica»: la ruta de Odoo pide el centro pero la referencia no lo lleva. Se guarda sam = 0 con la nota «No aplica: motivo».
+const noAplica = (k) => String(SAMNOTA[k] || '').startsWith('No aplica');
+const tieneSAM = (k) => !!SAM[k] || noAplica(k);
 const clienteCorto = (c) => String(c || '').replace(/^COMERCIALIZADORA DE ROPA\s+/i, '').replace(/[,\s]+(CIA\.?\s*LTDA\.?|C\.?\s*LTDA\.?|S\.?\s*A\.?\s*S\.?|S\.?\s*A\.?|LTDA\.?)\s*$/i, '').trim();
 function origenSAM(k) {
   if (SAM[k] == null) return '';
+  if (noAplica(k)) { const c = CAMBIOS_SAM.get(k), mot = String(SAMNOTA[k]).replace(/^No aplica:?\s*/, ''); return `<span class="samorig mano" title="Marcado «No aplica»${c ? ' por ' + esc(c.por_nombre || '') : ''}${mot ? ': «' + esc(mot) + '»' : ''}. La W no queda pendiente por este centro.">no aplica${c && c.por_nombre ? ' · ' + esc(c.por_nombre) : ''}</span>`; }
   if (SAMNOTA[k] === 'Desde Ingeniería') return '<span class="samorig ing">de Ingeniería</span>';
   const c = CAMBIOS_SAM.get(k);
   if (c) { const f = String(c.en || ''); return `<span class="samorig mano" title="Cambiado aquí por ${esc(c.por_nombre || '')} el ${esc(f.slice(8, 10) + '-' + f.slice(5, 7))}${c.motivo ? `: «${esc(c.motivo)}»` : ''}.${c.antes ? ` Antes ${esc(c.antes)} min.` : ' Antes no tenía.'}">✎ ${esc(c.por_nombre || 'a mano')}</span>`; }
@@ -1913,13 +1964,14 @@ function filaSAM(estilo, g, req, wsRuta, nW) {
   const k = estilo + '|' + g, v = SAM[k];
   // por qué se pide: cuántas W de este estilo pasan por este centro según su ruta de Odoo
   const quien = v == null && wsRuta && wsRuta.length ? `<span class="samorig" title="Según la ruta de Odoo pasan por ${esc(nombreGrupo(g))}: W ${esc(wsRuta.join(', W '))}. Si no es así, quita el centro en la ruta del pedido (Pedidos).">lo piden ${wsRuta.length === nW ? 'todas las W' : wsRuta.length + (wsRuta.length === 1 ? ' W: ' : ' W: ') + esc(wsRuta.slice(0, 3).join(', ')) + (wsRuta.length > 3 ? '…' : '')}</span>` : '';
-  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k) || quien}</div><span class="val">${v == null ? 'falta' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span><button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button></div>`;
+  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k) || quien}</div><span class="val">${v == null ? 'falta' : noAplica(k) ? '<span class="noap">No aplica</span>' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span><button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button></div>`;
 }
 function editarFilaSAM(f) {
   const v = SAM[f.dataset.e + '|' + f.dataset.g];
   f.classList.add('edit');
-  f.querySelector('.val').innerHTML = `<input type="number" step="0.001" min="0" value="${v ?? ''}" placeholder="min">`;
-  f.querySelector('.lapiz').outerHTML = `<button class="visto" data-visto title="Guardar">✓</button><button class="quita" data-quita title="Cancelar">✕</button>`;
+  const na = noAplica(f.dataset.e + '|' + f.dataset.g);
+  f.querySelector('.val').innerHTML = `<input type="number" step="0.001" min="0" value="${na ? '' : v ?? ''}" placeholder="min">`;
+  f.querySelector('.lapiz').outerHTML = `${na ? '' : '<button class="noapb" data-noap title="Esta referencia no pasa por este centro: la W deja de salir pendiente por él">No aplica</button>'}<button class="visto" data-visto title="Guardar">✓</button><button class="quita" data-quita title="Cancelar">✕</button>`;
   const i = f.querySelector('input'); i.focus(); if (i.select) i.select();
 }
 function repintarFilaSAM(f) {
@@ -1952,7 +2004,22 @@ $('sgrid').addEventListener('click', ev => {
   if (ev.target.closest('[data-lapiz]')) editarFilaSAM(f);
   else if (ev.target.closest('[data-visto]')) guardarFilaSAM(f);
   else if (ev.target.closest('[data-quita]')) repintarFilaSAM(f);
+  else if (ev.target.closest('[data-noap]')) marcarNoAplica(f);
 });
+async function marcarNoAplica(f) {
+  const e = f.dataset.e, g = f.dataset.g, k = e + '|' + g, antes = SAM[k];
+  const motivo = await pedirMotivo(`¿Por qué ${nombreGrupo(g)} no aplica?`, `Estilo <b>${esc(e)}</b>${antes ? ` (hoy tiene <b>${fmt(antes, 3)}</b> min, se quita)` : ''}. La ruta de Odoo pide este centro, pero si la prenda no pasa por él, la W deja de salir pendiente por ${esc(nombreGrupo(g))}. Queda guardado quién lo marcó y por qué. Si después sí aplica, ponle el SAM con el lápiz.`);
+  if (!motivo) return;
+  f.querySelectorAll('button').forEach(b => b.disabled = true);
+  const nota = 'No aplica: ' + motivo;
+  const { error } = await sb.from('sam').upsert({ estilo: e, centro: g, sam: 0, actualizado: new Date().toISOString(), por: YO.id, nota }, { onConflict: 'estilo,centro' });
+  if (error) { f.querySelectorAll('button').forEach(b => b.disabled = false); aviso('No se guardó: ' + esc(error.message), true); return; }
+  await registrarCambio('sam', k, antes, 'No aplica', motivo);
+  SAM[k] = 0; SAMNOTA[k] = nota;
+  CAMBIOS_SAM.set(k, { clave: k, antes: antes == null ? null : String(antes), despues: 'No aplica', motivo, por_nombre: MI_NOMBRE || nombreCuenta(YO.email), en: new Date().toISOString() });
+  repintarFilaSAM(f);
+  aviso(`✓ Estilo ${esc(e)}: ${esc(nombreGrupo(g))} marcado como «No aplica»`);
+}
 $('sgrid').addEventListener('keydown', ev => {
   const f = ev.target.closest && ev.target.closest('.samfil.edit'); if (!f) return;
   if (ev.key === 'Enter') { ev.preventDefault(); guardarFilaSAM(f); } else if (ev.key === 'Escape') repintarFilaSAM(f);
@@ -1967,7 +2034,7 @@ $('smaplicar').onclick = async () => {
   if (!SELSAM.size) return aviso('Primero elige los estilos: márcalos en sus tarjetas o usa Elegir todos los del filtro.', true);
   if (!(v > 0)) return aviso('Pon el SAM en minutos.', true);
   const reqDe = new Map(LISTA_SAM.map(x => [x.estilo, x.req]));
-  let est = [...SELSAM]; if ($('smsolo').checked) est = est.filter(e => !SAM[e + '|' + g] && (!reqDe.has(e) || reqDe.get(e).includes(g)));
+  let est = [...SELSAM]; if ($('smsolo').checked) est = est.filter(e => !tieneSAM(e + '|' + g) && (!reqDe.has(e) || reqDe.get(e).includes(g)));
   if (!est.length) return aviso('Todos los estilos elegidos ya tienen ese SAM. Quita «Solo donde falta» si quieres reemplazarlos.', true);
   if (!confirm(`¿Poner ${v} min como SAM de ${nombreGrupo(g)} a ${est.length} estilos?`)) return;
   const reemplaza = est.filter(e => SAM[e + '|' + g] != null && SAM[e + '|' + g] !== v); let motivo = null;
@@ -3464,6 +3531,7 @@ function pintarBalanceo() {
   const u100 = N * J / sam, uMeta = u100 * E, uBal = J / cmax * E, efBal = sam / (N * cmax);
   const av = [...r.avisos]; if (sinTiempo.length) av.push(`${sinTiempo.length} ${sinTiempo.length === 1 ? 'operación' : 'operaciones'} sin tiempo no entran: ${sinTiempo.map(x => esc(x.nombre)).join(', ')}.`);
   if (sinEns) av.push('La hoja no tiene operaciones marcadas como Ensamble: se balancea toda la Confección.');
+  if (BAL.modo === 'planta' && (BAL.maquila || []).length) av.push(`Van a maquila${BAL.maquila[0].proveedor ? ' (' + esc(BAL.maquila[0].proveedor) + ')' : ''} y no entran al balanceo: ${BAL.maquila.map(x => esc(x.operacion)).join(', ')}.`);
   $('ibalres').innerHTML = `<div class="itot" style="margin-top:12px">
       <div class="itsum"><small>SAM de ${sinEns ? 'Confección' : 'Ensamble'}</small><b>${fmt(sam, 3)}</b><small>min por prenda</small></div>
       <div><small>Meta del día al ${fmt(E * 100)} %</small><b>${fmt(uMeta)}</b><small>u · ${fmt(uMeta / (J / 60), 0)} u por hora</small></div>
@@ -3540,21 +3608,23 @@ async function personasBal(mod) {
 }
 async function abrirBalPlanta(task, centro) {
   const p = PEDIDOS.find(y => y.task_id === task) || {}, ref = String(p.estilo || '').toUpperCase();
-  const [{ data: lr }, { data: rr }, { data: cfg }] = await Promise.all([
+  const [{ data: lr }, { data: rr }, { data: cfg }, { data: mqW }] = await Promise.all([
     sb.from('ing_ref_ops').select('*').eq('referencia', ref).order('orden'),
     sb.from('ing_referencias').select('*').eq('referencia', ref).maybeSingle(),
-    sb.from('ing_config').select('*').eq('clave', 'puntadas_por_minuto')
+    sb.from('ing_config').select('*').eq('clave', 'puntadas_por_minuto'),
+    sb.from('w_maquila').select('operacion_id,operacion,proveedor').eq('task_id', task)
   ]);
   if (!(lr || []).length) return aviso('Esta referencia no tiene hoja de operaciones. Pídela a Ingeniería.', true);
+  const fueraMq = new Set((mqW || []).map(x => x.operacion_id));
   const { data: os } = await sb.from('ing_operaciones').select('*').in('id', lr.map(x => x.operacion_id));
   const ppm = Number((cfg || [])[0]?.valor) || 700, om = new Map((os || []).map(o => [o.id, o]));
-  const confP = lr.map(l => ({ l, o: om.get(l.operacion_id) })).filter(x => x.o && x.o.grupo === 'CONFECCION'), ensP = confP.filter(x => esEnsamble(x.o));
+  const confP = lr.map(l => ({ l, o: om.get(l.operacion_id) })).filter(x => x.o && x.o.grupo === 'CONFECCION' && !fueraMq.has(x.o.id)), ensP = confP.filter(x => esEnsamble(x.o));
   const todas = (ensP.length ? ensP : confP).map(({ l, o }, i) => {
     const v = Number(l.veces) || 1, m = o.tipo === 'puntadas' ? (l.puntadas != null ? Number(l.puntadas) / ppm * v : null) : ((l.minutos ?? o.minutos) == null ? null : Number(l.minutos ?? o.minutos) * v);
     return { id: o.id, nombre: o.nombre, maq: o.maquina || 'Manual', min: m, seq: i };
   });
   const foto = p.foto_path || rr?.foto_path || null; if (foto) await urlsFotos([foto]);
-  BAL = { modo: 'planta', ref, w: p.w, nombre: rr?.nombre || nomPed(p), cat: rr?.categoria || p.categoria || '', foto, ops: todas.filter(x => x.min != null && x.min > 0), sinTiempo: todas.filter(x => x.min == null), fuera: ensP.length ? confP.length - ensP.length : 0, sinEns: !ensP.length, modulo: centro || '', personas: [], asig: {} };
+  BAL = { modo: 'planta', ref, w: p.w, nombre: rr?.nombre || nomPed(p), cat: rr?.categoria || p.categoria || '', foto, ops: todas.filter(x => x.min != null && x.min > 0), sinTiempo: todas.filter(x => x.min == null), fuera: ensP.length ? confP.length - ensP.length : 0, sinEns: !ensP.length, maquila: mqW || [], modulo: centro || '', personas: [], asig: {} };
   $('ibalmodbox').style.display = '';
   $('ibalmod').innerHTML = '<option value="">Elige el módulo…</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   $('ibalmod').value = BAL.modulo; $('ibalmod').disabled = ROL === 'jefa';
@@ -3778,8 +3848,8 @@ async function pintarTiempos() {
   await Promise.all([pintarCorriendoLista(), pintarPlanModulo(), pintarHoyModulo()]);
 }
 // lo hecho antes por talla en todos los módulos (sin contar el tiempo abierto)
-async function hechoPorTalla(task, sinId) {
-  const mods = modulosActivos().map(x => x.nombre);
+async function hechoPorTalla(task, sinId, soloCentro) {
+  const mods = soloCentro ? [soloCentro] : modulosActivos().map(x => x.nombre);
   const { data: regs } = await sb.from('registros').select('id,unidades').eq('task_id', task).eq('anulado', false).in('centro', mods);
   const ids = (regs || []).filter(r => r.id !== sinId).map(r => r.id), out = { _total: 0 };
   if (!ids.length) return out;
@@ -3910,14 +3980,19 @@ async function abrirCorriendo(a, modo) {
 async function cargarCorriendo(id, modo) {
   const { data: a } = await sb.from('registros').select('*').eq('id', id).single();
   if (!a || a.hora_fin || a.anulado) { aviso('Ese tiempo ya está cerrado.'); cerrarVentana(ventanaCorre()); refrescarListas(); return; }
-  const [pz, rt, pt, antes] = await Promise.all([
+  const { data: repW } = await sb.from('w_modulo_tallas').select('centro,talla,unidades').eq('task_id', a.task_id);
+  const dividida = (repW || []).length > 0, miRep = (repW || []).filter(x => x.centro === a.centro);
+  const [pz, rt, pt0, antes, mq] = await Promise.all([
     sb.from('pausas').select('*').eq('registro_id', a.id).order('inicio'),
     sb.from('registro_tallas').select('talla,unidades').eq('registro_id', a.id),
     sb.from('pedido_tallas').select('talla,orden,pedido,cortado,validado_en').eq('task_id', a.task_id).order('orden'),
-    hechoPorTalla(a.task_id, a.id)
+    hechoPorTalla(a.task_id, a.id, dividida ? a.centro : null),
+    sb.from('w_maquila').select('operacion,proveedor').eq('task_id', a.task_id)
   ]);
+  // W dividida entre módulos: este módulo ve solo sus tallas, con lo asignado como tope (en lugar de lo cortado)
+  const pt = { data: !dividida ? pt0.data : miRep.map((x, i) => { const o = (pt0.data || []).find(y => y.talla === x.talla) || {}; return { talla: x.talla, orden: o.orden ?? 100 + i, pedido: null, cortado: x.unidades, validado_en: o.validado_en || null }; }).sort((x, y) => x.orden - y.orden) };
   if (CR && CR.reloj) clearInterval(CR.reloj);
-  await ponerReparto([a]); CR = { a, pausas: pz.data || [], rtallas: rt.data || [], ptallas: pt.data || [], hechoAntes: antes, reloj: null, modo: modo || null };
+  await ponerReparto([a]); CR = { a, pausas: pz.data || [], rtallas: rt.data || [], ptallas: pt.data || [], hechoAntes: antes, reloj: null, modo: modo || null, dividida, maquila: mq.data || [] };
   pintarCorriendo();
 }
 function refrescarListas() {
@@ -3937,9 +4012,11 @@ function pintarCorriendo() {
   const g = grupoDe(a.centro), sam = SAM[p.estilo + '|' + g];
   const baseTxt = (t) => { const b = base(t); if (b == null) return ''; return ((CR.ptallas.find(y => y.talla === t) || {}).cortado != null ? 'cortadas ' : 'pedidas ') + fmt(b); };
   const jefa = ROL === 'jefa', hayCorte = CR.ptallas.some(t => t.cortado != null);
-  const tlistaHtml = `<div class="tlista">
-          <div class="tfila tcabt"><span>Talla</span><span>${hayCorte ? 'Cortado' : 'Pedido'}</span><span>Hechas</span><span>Faltan</span><span>Agregar</span></div>
-          ${tallas.map(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t), g0 = ahora(t), an = antes(t) + g0, comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-guardado="${g0}" data-tope="${b == null ? '' : Math.max(0, b - an)}"${comp ? ' disabled data-bloq="1"' : ''} value="" placeholder="0" title="Lo que hicieron desde el último avance guardado; se suma a lo que ya está"></label>`; }).join('')}
+  const notaPrep = (CR.dividida ? `<div class="aviso" style="margin:6px 0">${CR.ptallas.length ? 'Esta W está dividida entre módulos: aquí salen solo las tallas de ' + esc(nombreCentro(a.centro)) + '.' : 'Esta W está dividida entre módulos y ' + esc(nombreCentro(a.centro)) + ' no tiene tallas asignadas. Pide a ingeniería o supervisión que revisen el reparto en Control de planta.'}</div>` : '')
+    + (CR.maquila.length ? `<div class="pequeno" style="margin:4px 0"><b>Van a maquila${CR.maquila[0].proveedor ? ' (' + esc(CR.maquila[0].proveedor) + ')' : ''}:</b> ${esc(CR.maquila.map(x => x.operacion).join(', '))}</div>` : '');
+  const tlistaHtml = notaPrep + `<div class="tlista">
+          <div class="tfila tcabt"><span>Talla</span><span>${CR.dividida ? 'Para tu módulo' : hayCorte ? 'Cortado' : 'Pedido'}</span><span>Hechas</span><span>Faltan</span><span>Agregar</span></div>
+          ${tallas.map(t => { const b = t === 'Total' ? (CR.dividida ? 0 : Number(p.cantidad) || null) : base(t), g0 = ahora(t), an = antes(t) + g0, comp = b != null && an >= b; return `<label class="tfila${comp ? ' tcomp' : ''}" data-fila="${esc(t)}"><b>${esc(t)}</b><span>${b == null ? '—' : fmt(b)}</span><span class="tya">${fmt(an)}</span><span class="tfal" data-b="${b ?? ''}" data-an="${an}">—</span><input type="number" min="0" inputmode="numeric" data-talla="${esc(t)}" data-guardado="${g0}" data-tope="${b == null ? '' : Math.max(0, b - an)}"${comp ? ' disabled data-bloq="1"' : ''} value="" placeholder="0" title="Lo que hicieron desde el último avance guardado; se suma a lo que ya está"></label>`; }).join('')}
           <div class="tfila ttot"><b>Total</b><span id="ttb">—</span><span id="tta">—</span><span id="ttf">—</span><span id="ttotal">0</span></div></div>
         ${PRIV_TALLA() && tallas.some(t => { const b = t === 'Total' ? Number(p.cantidad) || null : base(t); return b != null && antes(t) >= b; }) ? '<button type="button" class="btn claro chico" id="tdesbloq">Cambiar una talla completa</button>' : ''}
         <div id="texceso" class="pequeno" style="display:none;margin:6px 0"></div>
@@ -4333,6 +4410,7 @@ async function verIngenieros() {
   if (ITAB === 'aus') { pintarHistorialAus().catch(() => { }); return pintarAusentismo(); }
   if (ITAB === 'corte') return pintarCortes();
   if (ITAB === 'bal') return pintarBalPlanta();
+  if (ITAB === 'prep') return pintarPrep();
   if (ITAB === 'pers') return pintarPersonas();
   if (ITAB === 'fplan') return pintarFueraPlan();
   if (ITAB === 'hor') { $('ihini').value = JORNADA.ini; $('ihfin').value = JORNADA.fin; $('ihguardar').disabled = ROL !== 'admin'; if (ROL !== 'admin') msg('ihmsg', 'aviso', 'Solo la administradora cambia el horario general.'); pintarHorarioCentros(); pintarHorarioDias(); }
@@ -4449,6 +4527,112 @@ async function pintarCortes() {
   }).join('')}</table></div>` : `<p class="pequeno">${t.length >= 2 ? 'No se encontró esa W.' : most === 'pend' ? 'Todas las W del plan de esta semana ya tienen el corte validado.' : 'No hay W en el plan de esta semana.'}</p>`;
   $('iclista').querySelectorAll('[data-icw]').forEach(b => b.onclick = () => abrirCorte(b.dataset.icw));
   if (ICW) abrirCorte(ICW, true);
+}
+// ---- Maquila y reparto entre módulos (pedido de Planificación, 28-dic) ----
+$('iqbuscar').oninput = () => pintarPrep();
+async function prepDe(ids) {
+  if (!ids.length) return { maq: [], rep: [] };
+  const [{ data: maq }, { data: rep }] = await Promise.all([
+    sb.from('w_maquila').select('*').in('task_id', ids),
+    sb.from('w_modulo_tallas').select('*').in('task_id', ids)
+  ]);
+  return { maq: maq || [], rep: rep || [] };
+}
+const chipsPrep = (task, pr, corto) => {
+  const mq = pr.maq.filter(x => x.task_id === task), rp = pr.rep.filter(x => x.task_id === task);
+  const mods = [...new Set(rp.map(x => x.centro))].sort((a, b) => ordenCentro(a) - ordenCentro(b));
+  const prov = [...new Set(mq.map(x => x.proveedor).filter(Boolean))];
+  return [mq.length ? `<span class="ch warn" title="${esc(mq.map(x => x.operacion).join(', '))}">Maquila: ${mq.length} op${prov.length ? ' · ' + esc(prov.join(', ')) : ''}</span>` : '',
+    mods.length ? `<span class="ch" title="${esc(mods.map(m => nombreCentro(m) + ': ' + fmt(rp.filter(x => x.centro === m).reduce((t, x) => t + x.unidades, 0)) + ' u').join('\n'))}">${corto ? 'En ' + mods.length + ' módulos' : 'Dividida: ' + esc(mods.map(m => nombreCentro(m) + ' ' + fmt(rp.filter(x => x.centro === m).reduce((t, x) => t + x.unidades, 0))).join(' · '))}</span>` : ''].filter(Boolean).join(' ');
+};
+async function pintarPrep() {
+  const t = $('iqbuscar').value.trim();
+  const lista = t.length >= 2 ? buscarPedidos(t, PEDIDOS.filter(abierto)).slice(0, 40).map(p => ({ task_id: p.task_id, centro: '' })) : await wsDeLaSemana();
+  const pr = await prepDe(lista.map(x => x.task_id));
+  await urlsFotos(lista.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).foto_path));
+  $('iqlista').innerHTML = lista.length ? `<div class="tabla" style="max-height:420px"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th>Módulo en el plan</th><th class="n">Pedido</th><th>Maquila y módulos</th><th></th></tr>${lista.map(x => {
+    const p = PEDIDOS.find(y => y.task_id === x.task_id) || {};
+    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '')}</b></td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td>${esc(nombreCentro(x.centro))}</td><td class="n">${fmt(p.cantidad)}</td><td>${chipsPrep(x.task_id, pr) || '<span class="pequeno">Todo en planta, un módulo</span>'}</td><td><button class="btn claro chico" data-iqw="${esc(x.task_id)}">Definir</button></td></tr>`;
+  }).join('')}</table></div>` : `<p class="pequeno">${t.length >= 2 ? 'No se encontró esa W.' : 'No hay W en el plan de esta semana. Búscala por W, estilo o cliente.'}</p>`;
+  $('iqlista').querySelectorAll('[data-iqw]').forEach(b => b.onclick = () => abrirPrep(b.dataset.iqw));
+}
+async function abrirPrep(task) {
+  const p = PEDIDOS.find(y => y.task_id === task) || {}, ref = String(p.estilo || '').toUpperCase();
+  const [{ data: lr }, { data: pt }, pr, { data: pl }] = await Promise.all([
+    sb.from('ing_ref_ops').select('*').eq('referencia', ref).order('orden'),
+    sb.from('pedido_tallas').select('*').eq('task_id', task).order('orden'),
+    prepDe([task]),
+    sb.from('plan').select('centro').eq('task_id', task).in('centro', modulosActivos().map(x => x.nombre))
+  ]);
+  const { data: os } = (lr || []).length ? await sb.from('ing_operaciones').select('id,nombre,grupo,subproceso,maquina').in('id', lr.map(x => x.operacion_id)) : { data: [] };
+  const om = new Map((os || []).map(o => [o.id, o]));
+  const ops = (lr || []).map(l => om.get(l.operacion_id)).filter(Boolean).filter((o, i, a) => a.findIndex(y => y.id === o.id) === i && !/CORTE|EMPAQUE/.test(o.grupo));
+  const marc = new Set(pr.maq.map(x => x.operacion_id)); let prov0 = (pr.maq.find(x => x.proveedor) || {}).proveedor || '', nota0 = (pr.maq.find(x => x.nota) || {}).nota || '';
+  const tallas = (pt || []).map(x => ({ talla: x.talla, base: x.cortado != null ? x.cortado : x.pedido, cort: x.cortado != null }));
+  const rep = {}; for (const x of pr.rep) (rep[x.centro] || (rep[x.centro] = {}))[x.talla] = x.unidades;
+  const mods = modulosActivos().map(x => x.nombre);
+  let elegidos = Object.keys(rep).length ? Object.keys(rep) : [...new Set((pl || []).map(x => x.centro))];
+  const v = $('iqeditor');
+  const pinta = () => {
+    elegidos = elegidos.filter(m => mods.includes(m)).sort((a, b) => ordenCentro(a) - ordenCentro(b));
+    const porGrupo = {}; for (const o of ops) (porGrupo[o.grupo] || (porGrupo[o.grupo] = [])).push(o);
+    v.innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><b>${esc(p.w || '')}</b> · estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')}<br><span class="pequeno">Pedido ${fmt(p.cantidad)} u</span></div></div>
+      <h3 style="margin:14px 0 4px">1. Operaciones a maquilar</h3>
+      ${ops.length ? `<p class="pequeno" style="margin:0 0 6px">Marca las que se hacen fuera de planta. Salen del balanceo de esta W y la jefa las ve marcadas.</p>
+      <div class="iqops">${Object.entries(porGrupo).sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0])).map(([g, l]) => `<div class="iqg"><div class="iqgn">${esc(nombreGrupo(g))}</div>${l.map(o => `<label class="iqop"><input type="checkbox" data-mq="${o.id}" ${marc.has(o.id) ? 'checked' : ''}> ${esc(o.nombre)}${o.subproceso ? ` <span class="pequeno">· ${esc(o.subproceso)}</span>` : ''}</label>`).join('')}</div>`).join('')}</div>
+      <div class="fila" style="margin-top:6px"><div><label>Maquila (quién la hace)</label><input id="iqprov" value="${esc(prov0)}" placeholder="Ej.: Taller Rosita"></div><div><label>Nota</label><input id="iqnota" value="${esc(nota0)}" placeholder="Ej.: sale el lunes, vuelve el miércoles"></div></div>`
+      : '<p class="pequeno">Esta referencia no tiene hoja de operaciones en Ingeniería, así que no hay operaciones para marcar.</p>'}
+      <h3 style="margin:16px 0 4px">2. Dividir entre módulos</h3>
+      ${tallas.length ? `<p class="pequeno" style="margin:0 0 6px">Elige los módulos y pon cuántas de cada talla van a cada uno. Con un solo módulo no hace falta: la W entera va a ese módulo.</p>
+      <div class="iqmods">${mods.map(m => `<label class="iqmod${elegidos.includes(m) ? ' on' : ''}"><input type="checkbox" data-iqm="${esc(m)}" ${elegidos.includes(m) ? 'checked' : ''}> ${esc(nombreCentro(m))}</label>`).join('')}</div>
+      ${elegidos.length >= 2 ? `<div class="tabla compacta" style="margin-top:8px"><table><tr><th>Talla</th><th class="n">${tallas.some(x => x.cort) ? 'Cortado' : 'Pedido'}</th>${elegidos.map(m => `<th class="n">${esc(nombreCentro(m))}</th>`).join('')}<th class="n">Sin asignar</th></tr>
+        ${tallas.map((x, i) => `<tr><td><b>${esc(x.talla)}</b></td><td class="n">${x.base != null ? fmt(x.base) : '—'}</td>${elegidos.map(m => `<td class="n"><input type="number" min="0" data-iqt="${i}" data-iqc="${esc(m)}" value="${(rep[m] || {})[x.talla] ?? ''}" style="max-width:90px;text-align:right"></td>`).join('')}<td class="n" data-iqs="${i}"></td></tr>`).join('')}
+        <tr><td><b>Total</b></td><td class="n"><b>${fmt(tallas.reduce((t, x) => t + (x.base || 0), 0))}</b></td>${elegidos.map(m => `<td class="n"><b data-iqtot="${esc(m)}"></b></td>`).join('')}<td class="n" data-iqs="tot"></td></tr></table></div>
+        <div style="margin-top:6px"><button class="btn claro chico" id="iqparejo">Repartir lo que falta en partes iguales</button></div>` : ''}`
+      : '<p class="pequeno">Esta W todavía no tiene tallas. Cárgalas primero en Corte por tallas.</p>'}
+      <div class="botonera"><button class="btn" id="iqguardar">Guardar</button></div><div id="iqmsg"></div>`;
+    const leer = (i, m) => { const el = v.querySelector(`[data-iqt="${i}"][data-iqc="${CSS.escape(m)}"]`); return el ? Math.max(0, parseInt(el.value) || 0) : 0; };
+    const suma = () => {
+      let tot = 0;
+      tallas.forEach((x, i) => { const a = elegidos.reduce((t, m) => t + leer(i, m), 0), c = v.querySelector(`[data-iqs="${i}"]`); if (!c) return; const r = x.base != null ? x.base - a : null; tot += r || 0; c.innerHTML = r == null ? '' : r < 0 ? `<span class="malo">${fmt(-r)} de más</span>` : r ? fmt(r) : '<span class="bueno">✓</span>'; });
+      elegidos.forEach(m => { const b = v.querySelector(`[data-iqtot="${CSS.escape(m)}"]`); if (b) b.textContent = fmt(tallas.reduce((t, x, i) => t + leer(i, m), 0)); });
+      const ct = v.querySelector('[data-iqs="tot"]'); if (ct) ct.textContent = tot ? fmt(tot) : '';
+    };
+    v.querySelectorAll('[data-iqt]').forEach(i => i.oninput = () => { (rep[i.dataset.iqc] || (rep[i.dataset.iqc] = {}))[tallas[+i.dataset.iqt].talla] = i.value === '' ? undefined : Math.max(0, parseInt(i.value) || 0); suma(); }); suma();
+    v.querySelectorAll('[data-iqm]').forEach(c => c.onchange = () => { const m = c.dataset.iqm; elegidos = c.checked ? [...elegidos, m] : elegidos.filter(x => x !== m); if ($('iqprov')) { prov0 = $('iqprov').value; nota0 = $('iqnota').value; } pinta(); });
+    v.querySelectorAll('[data-mq]').forEach(k => k.onchange = () => { const id = +k.dataset.mq; k.checked ? marc.add(id) : marc.delete(id); });
+    if ($('iqparejo')) $('iqparejo').onclick = () => {
+      tallas.forEach((x, i) => { if (x.base == null) return; const libres = elegidos.filter(m => (rep[m] || {})[x.talla] == null); if (!libres.length) return;
+        const ya = elegidos.reduce((t, m) => t + leer(i, m), 0), falta = Math.max(0, x.base - ya), q = Math.floor(falta / libres.length); let resto = falta - q * libres.length;
+        libres.forEach(m => { (rep[m] || (rep[m] = {}))[x.talla] = q + (resto-- > 0 ? 1 : 0); }); });
+      if ($('iqprov')) { prov0 = $('iqprov').value; nota0 = $('iqnota').value; } pinta();
+    };
+    $('iqguardar').onclick = async () => {
+      const filasR = [];
+      if (elegidos.length >= 2) {
+        for (const [i, x] of tallas.entries()) {
+          const a = elegidos.reduce((t, m) => t + leer(i, m), 0);
+          if (x.base != null && a > x.base) return msg('iqmsg', 'error', `Talla ${esc(x.talla)}: repartiste ${fmt(a)} y hay ${fmt(x.base)}.`);
+          for (const m of elegidos) { const u = leer(i, m); if (u > 0) filasR.push({ task_id: task, centro: m, talla: x.talla, unidades: u, por: YO.id }); }
+        }
+        if (!filasR.length) return msg('iqmsg', 'error', 'Pon cuántas de cada talla van a cada módulo.');
+        const sinNada = elegidos.filter(m => !filasR.some(f => f.centro === m));
+        if (sinNada.length) return msg('iqmsg', 'error', `${esc(sinNada.map(nombreCentro).join(', '))} no tiene ninguna talla. Ponle unidades o quítale el visto.`);
+      }
+      const prov = $('iqprov') ? $('iqprov').value.trim() || null : null, nota = $('iqnota') ? $('iqnota').value.trim() || null : null;
+      const filasM = ops.filter(o => marc.has(o.id)).map(o => ({ task_id: task, operacion_id: o.id, operacion: o.nombre, proveedor: prov, nota, por: YO.id }));
+      $('iqguardar').disabled = true;
+      const e1 = (await sb.from('w_maquila').delete().eq('task_id', task)).error || (filasM.length ? (await sb.from('w_maquila').insert(filasM)).error : null);
+      const e2 = e1 || (await sb.from('w_modulo_tallas').delete().eq('task_id', task)).error || (filasR.length ? (await sb.from('w_modulo_tallas').insert(filasR)).error : null);
+      $('iqguardar').disabled = false;
+      if (e2) return msg('iqmsg', 'error', 'No se guardó: ' + esc(e2.message));
+      await registrarCambio('preparar_w', p.w || task, null, [filasM.length ? `maquila ${filasM.length} op${prov ? ' (' + prov + ')' : ''}` : 'sin maquila', filasR.length ? 'dividida en ' + elegidos.map(nombreCentro).join(', ') : 'un módulo'].join('; '), null);
+      aviso(`✓ ${esc(p.w || '')}: ${filasM.length ? filasM.length + ' operaciones a maquila' : 'sin maquila'}${filasR.length ? ', dividida en ' + elegidos.length + ' módulos' : ''}.`);
+      cerrarVentana(v); pintarPrep();
+    };
+  };
+  pinta();
+  abrirVentana(v, () => { v.innerHTML = ''; }, '820px');
 }
 const TALLAS_RAPIDAS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2', '4', '6', '8', '10', '12', '14', '16'];
 async function abrirCorte(task, quieto) {
@@ -4789,17 +4973,22 @@ async function pintarEnProceso() {
   const { data: np } = idsP.length ? await sb.from('personas').select('id,nombre').in('id', idsP) : { data: [] };
   const nombresDe = (a) => (rp || []).filter(x => x.registro_id === a.id).map(x => ((np || []).find(y => y.id === x.persona_id) || {}).nombre).filter(Boolean);
   const tids = [...new Set(lista.map(a => a.task_id))];
-  const [{ data: rh }, { data: pt }] = await Promise.all([
-    sb.from('registros').select('task_id,unidades').in('task_id', tids).eq('anulado', false).in('centro', modulosActivos().map(x => x.nombre)),
-    sb.from('pedido_tallas').select('task_id,pedido').in('task_id', tids)
+  const [{ data: rh }, { data: pt }, prW] = await Promise.all([
+    sb.from('registros').select('task_id,centro,unidades').in('task_id', tids).eq('anulado', false).in('centro', modulosActivos().map(x => x.nombre)),
+    sb.from('pedido_tallas').select('task_id,pedido').in('task_id', tids),
+    prepDe(tids).catch(() => ({ maq: [], rep: [] }))
   ]);
+  // W dividida entre módulos: cada módulo cuenta lo suyo (lo asignado y lo que hizo ese módulo)
+  const repDe = (a) => prW.rep.filter(x => x.task_id === a.task_id), divi = (a) => repDe(a).length > 0;
+  const regsDe = (a) => (rh || []).filter(x => x.task_id === a.task_id && (!divi(a) || x.centro === a.centro));
   const faltanDe = (a) => {
-    const ped = (pt || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.pedido) || 0), 0) || Number((PEDIDOS.find(x => x.task_id === a.task_id) || {}).cantidad) || 0;
+    const ped = divi(a) ? repDe(a).filter(x => x.centro === a.centro).reduce((s2, x) => s2 + x.unidades, 0) : (pt || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.pedido) || 0), 0) || Number((PEDIDOS.find(x => x.task_id === a.task_id) || {}).cantidad) || 0;
     if (!ped) return null;
-    const hechas = (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
+    const hechas = regsDe(a).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
     return { ped, falta: Math.max(0, ped - hechas) };
   };
-  const totalW = (a) => (rh || []).filter(x => x.task_id === a.task_id).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
+  const totalW = (a) => regsDe(a).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
+  const chipW = (a) => { const c = chipsPrep(a.task_id, prW, true); return c ? `<div class="wprep">${c}</div>` : ''; };
   const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button><button class="btn claro" data-bal title="Ver cómo repartir las operaciones entre las personas del módulo">Balanceo</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
   const gruposMT = [...new Set(lista.map(a => a.centro))].sort((x, y) => ordenCentro(x) - ordenCentro(y)).map(c => [c, lista.filter(a => a.centro === c)]);
@@ -4808,7 +4997,7 @@ async function pintarEnProceso() {
   if (ROL === 'jefa') {
     caja.innerHTML = `<div class="tarjeta"><div class="tcab"><h3 style="margin:0 0 4px">En proceso (${lista.length})</h3>${lista.length > 1 ? `<button class="btn claro" data-jtodo>${lista.some(a => MTPLEG.has('r' + a.id)) ? 'Abrir todas' : 'Plegar todas'}</button>` : ''}</div>${lista.map(a => {
       const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
-      return `<div class="enproc jcard${viejo ? ' viejo' : ''}${MTPLEG.has('r' + a.id) ? ' plegada' : ''}" data-r="${a.id}"><div class="jtop" data-jpleg="${a.id}" style="cursor:pointer">${imgFoto(p.foto_path, 'fotog')}<div style="flex:1"><b class="ew">${MTPLEG.has('r' + a.id) ? '▸' : '▾'} ${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div></div></div>
+      return `<div class="enproc jcard${viejo ? ' viejo' : ''}${MTPLEG.has('r' + a.id) ? ' plegada' : ''}" data-r="${a.id}"><div class="jtop" data-jpleg="${a.id}" style="cursor:pointer">${imgFoto(p.foto_path, 'fotog')}<div style="flex:1"><b class="ew">${MTPLEG.has('r' + a.id) ? '▸' : '▾'} ${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div>${chipW(a)}</div></div>
         <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div><div><small>Eficiencia</small><b data-efi>—</b></div></div>
         ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Pida a un supervisor o a ingeniería que lo cierre con la hora real. Después puede iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
     }).join('')}</div>`;
@@ -4817,7 +5006,7 @@ async function pintarEnProceso() {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy();
     const tw = totalW(a), f = faltanDe(a), nom = nombresDe(a);
     return `<div class="enproc wfila${viejo ? ' viejo' : ''}" data-r="${a.id}">${imgFoto(p.foto_path, 'fotog')}
-      <div class="wid"><b class="ew">${esc(p.w || '')}</b> <span class="pequeno">estilo <b>${esc(p.estilo || '')}</b></span><div class="pequeno wcli" title="${esc(p.cliente || '')}">${esc(p.cliente || '')}</div><div class="pequeno">empezó ${a.hora_inicio.slice(0, 5)}${viejo ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</div></div>
+      <div class="wid"><b class="ew">${esc(p.w || '')}</b> <span class="pequeno">estilo <b>${esc(p.estilo || '')}</b></span><div class="pequeno wcli" title="${esc(p.cliente || '')}">${esc(p.cliente || '')}</div><div class="pequeno">empezó ${a.hora_inicio.slice(0, 5)}${viejo ? ' del ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ''}</div>${chipW(a)}</div>
       <div class="wn"><small>${viejo ? 'Trabajado' : 'Tiempo'}</small><b data-reloj>0:00:00</b></div>
       <div class="wn" title="${esc(nom.join(', '))}"><small>Personas</small><b>${fmt(a.personas, 0)}</b></div>
       <div class="wn"><small>${viejo ? 'U ese día' : 'U hoy'}</small><b>${fmt(a.unidades || 0)}</b>${tw > (a.unidades || 0) ? `<small>${fmt(tw)} total</small>` : ''}</div>
