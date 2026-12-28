@@ -545,8 +545,8 @@ body.rol-jefa .ventana > .vcerrar{width:48px;height:48px;font-size:22px}
 .av b{color:#12295A}.av>div{flex:1}
 #vfondo{position:fixed;inset:0;background:rgba(18,41,90,.38);z-index:65;display:none}
 .ventana{position:fixed !important;left:50%;top:50%;transform:translate(-50%,-50%);width:min(var(--ancho,760px),94vw);max-height:88vh;overflow:auto;z-index:70;background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(18,41,90,.32);padding:16px 20px 20px !important;margin:0 !important;display:block !important;border:0 !important}
-.ventana > .vcerrar{position:sticky;top:0;float:right;z-index:2;margin:-4px -6px 0 10px;width:34px;height:34px;border-radius:50%;border:1px solid #C9D3E3;background:#fff;color:#12295A;font-size:16px;font-weight:700;cursor:pointer}
-.ventana > .vcerrar:hover{background:#EEF2F8}
+.ventana > .vcerrar{position:sticky;top:0;float:right;z-index:2;margin:-4px -6px 0 10px;width:40px;height:40px;border-radius:50%;border:2px solid #12295A;background:#12295A;color:#fff;font-size:19px;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(18,41,90,.3)}
+.ventana > .vcerrar:hover{background:#A32D2D;border-color:#A32D2D}
 body.con-ventana{overflow:hidden}
 @media (max-width:700px){.ventana{top:auto;bottom:0;transform:translateX(-50%);width:100vw;max-height:90vh;border-radius:14px 14px 0 0}}
 #menu button .flecha{font-size:11px;opacity:.8;margin-left:2px}
@@ -3872,7 +3872,11 @@ function pintarCorriendo() {
     };
     $('tpmotivo').onchange = () => $('tpmotivo').classList.remove('falta');
   }
-  if ($('tavance')) $('tavance').onclick = async () => { $('tavance').disabled = true; const r = await guardarTallas(true); if (r != null) { cerrarVentana(ventanaCorre()); refrescarListas(); } else if ($('tavance')) $('tavance').disabled = false; };
+  if ($('tavance')) $('tavance').onclick = async () => {
+    const insA = [...c.querySelectorAll('input[data-talla]')];
+    if (insA.some(i => (parseInt(i.value) || 0) < 0)) return aviso('Las unidades no pueden ser negativas.', true);
+    if (!insA.some(i => (parseInt(i.value) || 0) > 0)) { const pri = insA.find(i => !i.disabled); if (pri && pri.focus) pri.focus(); const m = $('texceso'); if (m) { m.style.display = ''; m.innerHTML = '<span class="malo">Pon un número mayor a 0 en al menos una talla. Si no hicieron nada nuevo, cierra con la ✕.</span>'; } return aviso('Pon un número mayor a 0 en al menos una talla. Si no hay avance, cierra la ventana con la ✕.', true); }
+    $('tavance').disabled = true; const r = await guardarTallas(true); if (r != null) { cerrarVentana(ventanaCorre()); refrescarListas(); } else if ($('tavance')) $('tavance').disabled = false; };
   if ($('tcerrar')) $('tcerrar').onclick = () => abrirCierre();
   if ($('thecho')) $('thecho').onclick = () => abrirCierre();
 }
