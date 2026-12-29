@@ -270,6 +270,10 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .balest{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap}.balest.frena{background:#E08A00;color:#fff}.balest.alto{background:#FDEBD0;color:#8A5300}.balest.ok{background:#E3F2E6;color:#2E7D32}.balest.libre{background:#EAF2FB;color:#1F5C99}
 .baldet{margin-top:10px}.baldet summary{cursor:pointer;font-weight:700;color:#4A5F8D;font-size:13px}
 @media (max-width:900px){.balres{grid-template-columns:1fr}}
+.pedw{cursor:pointer}.pedw:hover td{background:#F1F6FC}
+.movr{border:1px solid #E3E7ED;border-radius:10px;padding:8px 12px;margin-top:8px}.movh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.movh span{color:#4A5F8D}
+.movd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}.movd div{background:#F6F8FB;border-radius:8px;padding:4px 8px}.movd small{display:block;font-size:11px;color:#5C6B80}.movd b{font-size:15px}
+@media (max-width:700px){.movd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px;margin-top:6px}.ppcab{grid-column:1/-1;font-size:13px;color:#5C6B80}
 .ppfila{display:grid;grid-template-columns:1fr 112px auto;gap:6px;align-items:center;background:#fff;border:1px solid #E3E7ED;border-radius:10px;padding:5px 8px}.ppfila.inact{opacity:.55;background:#F6F8FB}
 .ppfila input[data-c="nombre"]{height:32px;min-height:0;padding:4px 8px;font-weight:700;border-color:transparent;background:transparent}.ppfila input[data-c="nombre"]:focus,.ppfila input[data-c="nombre"]:hover{border-color:#C9D3E3;background:#fff}
@@ -2546,9 +2550,45 @@ function pintarPedidos(regs, h) {
       const ped = ws.reduce((a, x) => a + (+x.p.cantidad || 0), 0), per = ws.reduce((a, x) => a + x.per, 0), tot = ws.reduce((a, x) => a + estado(x.p).u, 0), atr = ws.filter(x => estado(x.p).tarde).length;
       const ab = PEDABIERTOS.has(g), nom = por === 'modulo' ? nombreCentro(g) : g;
       return `<tr class="grupo" data-pg="${esc(g)}" style="cursor:pointer"><td><b>${ab ? '▾' : '▸'} ${esc(nom)}</b> <span class="pequeno">· ${ws.length} W</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n"><b>${fmt(ped)}</b></td><td class="n"><b>${fmt(per)}</b></td><td class="n"><b>${fmt(tot)}</b></td><td class="n"><b>${pct(ped ? tot / ped : null)}</b></td><td>${atr ? `<span class="malo">${atr} atrasada${atr > 1 ? 's' : ''}</span>` : ''}</td></tr>` +
-        (ab ? ws.map(x => { const e = estado(x.p); return `<tr><td style="padding-left:22px">${x.p.w ? esc(x.p.w) : '<span class="pequeno">Del tablero</span>'}</td><td>${imgFoto(x.p.foto_path)}</td><td>${esc(x.p.estilo || '')}</td><td class="n">${samTxt(x.p)}</td><td class="pequeno">${esc([...x.donde].join(', '))}</td><td class="pequeno">${esc(x.p.cliente || '')}</td><td>${esc(x.p.fecha_entrega || '')}</td><td class="n">${fmt(x.p.cantidad)}</td><td class="n">${fmt(x.per)}</td><td class="n">${fmt(e.u)}</td><td class="n">${pct(e.av)}</td><td>${e.txt}</td></tr>`; }).join('') : '');
+        (ab ? ws.map(x => { const e = estado(x.p); return `<tr class="pedw" data-pw="${esc(x.p.task_id)}" title="Ver los movimientos de esta W"><td style="padding-left:22px">${x.p.w ? esc(x.p.w) : '<span class="pequeno">Del tablero</span>'}</td><td>${imgFoto(x.p.foto_path)}</td><td>${esc(x.p.estilo || '')}</td><td class="n">${samTxt(x.p)}</td><td class="pequeno">${esc([...x.donde].join(', '))}</td><td class="pequeno">${esc(x.p.cliente || '')}</td><td>${esc(x.p.fecha_entrega || '')}</td><td class="n">${fmt(x.p.cantidad)}</td><td class="n">${fmt(x.per)}</td><td class="n">${fmt(e.u)}</td><td class="n">${pct(e.av)}</td><td>${e.txt}</td></tr>`; }).join('') : '');
     }).join('') || '<tr><td colspan="12">Sin W trabajadas en módulos en esas fechas.</td></tr>');
   $('epedidos').querySelectorAll('[data-pg]').forEach(tr => tr.onclick = () => { const g = tr.dataset.pg; PEDABIERTOS.has(g) ? PEDABIERTOS.delete(g) : PEDABIERTOS.add(g); pintarPedidos(); });
+  $('epedidos').querySelectorAll('[data-pw]').forEach(tr => tr.onclick = () => verMovimientosW(tr.dataset.pw));
+}
+// Movimientos de una W (pedido de Planificación, 29-dic): cada tiempo con su horario, paros, unidades por talla, personas y quién lo registró o cambió
+async function verMovimientosW(task) {
+  const p = PEDIDOS.find(x => x.task_id === task) || {}, v = ventanaGeneral(); v.style.display = '';
+  v.innerHTML = '<p class="pequeno">Cargando…</p>'; abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '980px');
+  const { data: rs } = await sb.from('v_registros').select('*').eq('task_id', task).eq('anulado', false).order('fecha').order('hora_inicio');
+  const ids = (rs || []).map(r => r.id);
+  const [{ data: pz }, { data: rt }, { data: rp }, { data: pf }, { data: cb }, { data: pt }] = ids.length ? await Promise.all([
+    sb.from('pausas').select('*').in('registro_id', ids).order('inicio'),
+    sb.from('registro_tallas').select('*').in('registro_id', ids),
+    sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', ids),
+    sb.from('perfiles').select('id,nombre').then(x => x, () => ({ data: [] })),
+    sb.from('cambios').select('*').in('clave', ids.map(String)).then(x => x, () => ({ data: [] })),
+    sb.from('pedido_tallas').select('talla,pedido,cortado').eq('task_id', task).order('orden')
+  ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const idsP = [...new Set((rp || []).map(x => x.persona_id))];
+  const { data: np } = idsP.length ? await sb.from('personas').select('id,nombre').in('id', idsP) : { data: [] };
+  const nomP = (id) => ((np || []).find(x => x.id === id) || {}).nombre || '', quien = (id) => ((pf || []).find(x => x.id === id) || {}).nombre || '';
+  const hm = (iso) => iso ? horaDe(iso) : 'ahora', mins = (a, b) => Math.max(0, ((b ? Date.parse(b) : Date.now()) - Date.parse(a)) / 60000);
+  const tot = (rs || []).reduce((t, r) => t + (r.unidades || 0), 0), cant = Number(p.cantidad) || 0;
+  const base = (pt || []).reduce((t, x) => t + ((x.cortado ?? x.pedido) || 0), 0);
+  await urlsFotos([p.foto_path]).catch(() => { });
+  v.innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><h3 style="margin:0">Movimientos de la ${esc(p.w || '')}</h3><span class="pequeno">estilo <b>${esc(p.estilo || '')}</b> · ${esc(p.cliente || '')} · pedido ${fmt(cant)} u${base && base !== cant ? ` · cortado ${fmt(base)}` : ''} · SAM ${SAM[p.estilo + '|CONFECCION'] ? fmt(SAM[p.estilo + '|CONFECCION'], 3) : 'falta'}</span></div></div>
+    <div class="aviso" style="margin:8px 0;${tot > (base || cant) && (base || cant) ? '' : 'display:none'}">Suma <b>${fmt(tot)} u</b> y el ${base ? 'corte' : 'pedido'} es de <b>${fmt(base || cant)}</b>: hay ${fmt(tot - (base || cant))} de más. Revisa abajo qué tiempo tiene las unidades que sobran.</div>
+    ${(rs || []).length ? (rs || []).map(r => {
+      const pzs = (pz || []).filter(x => x.registro_id === r.id), tls = (rt || []).filter(x => x.registro_id === r.id && x.unidades), per = (rp || []).filter(x => x.registro_id === r.id).map(x => nomP(x.persona_id)).filter(Boolean), cs = (cb || []).filter(x => x.clave === String(r.id));
+      const ef = r.sam != null && r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null;
+      return `<div class="movr"><div class="movh"><b>${esc(Logica.nombrePeriodo(r.fecha, 'dia'))} · ${esc(nombreCentro(r.centro))}</b><span>${esc(String(r.hora_inicio).slice(0, 5))} a ${r.hora_fin ? esc(String(r.hora_fin).slice(0, 5)) : '<b>sigue corriendo</b>'}</span>${r.termino ? '<span class="ch ok">W terminada</span>' : ''}</div>
+        <div class="movd"><div><small>Unidades</small><b>${fmt(r.unidades || 0)}</b></div><div><small>Personas</small><b>${fmt(r.personas, 0)}</b></div><div><small>Paros</small><b>${fmt(pzs.reduce((t, x) => t + mins(x.inicio, x.fin), 0), 0)} min</b></div><div><small>Eficiencia</small><b>${ef == null ? '—' : pct(ef)}</b></div><div><small>Registró</small><b style="font-size:13px">${esc(quien(r.por) || '—')}</b></div></div>
+        ${tls.length ? `<div class="pequeno"><b>Tallas:</b> ${tls.map(x => `${esc(x.talla)} ${fmt(x.unidades)}${x.motivo_exceso ? ` (se pasó: «${esc(x.motivo_exceso)}»)` : ''}`).join(' · ')}</div>` : r.unidades ? '<div class="pequeno malo">Sin tallas: estas unidades no están repartidas por talla.</div>' : ''}
+        ${pzs.length ? `<div class="pequeno"><b>Paros:</b> ${pzs.map(x => `${esc(x.motivo)} ${hm(x.inicio)}–${hm(x.fin)} (${fmt(mins(x.inicio, x.fin), 0)} min)`).join(' · ')}</div>` : '<div class="pequeno">Sin paros.</div>'}
+        ${per.length ? `<div class="pequeno"><b>Personas:</b> ${esc(per.join(', '))}</div>` : ''}
+        ${r.notas ? `<div class="pequeno"><b>Nota:</b> ${esc(r.notas)}</div>` : ''}
+        ${cs.length ? `<div class="pequeno"><b>Cambios:</b> ${cs.map(c => `${esc(c.por_nombre || '')} el ${esc(String(c.en || '').slice(8, 10) + '-' + String(c.en || '').slice(5, 7))}: ${esc(c.antes || '')} → ${esc(c.despues || '')}${c.motivo ? ` («${esc(c.motivo)}»)` : ''}`).join(' · ')}</div>` : ''}</div>`;
+    }).join('') : '<p class="pequeno">Esta W no tiene tiempos registrados.</p>'}`;
 }
 const PEDFOTOS = new Set();
 const MABIERTOS = new Set(); let MCUMPL = [];
@@ -4293,7 +4333,15 @@ function frenoExceso() {
 }
 const excesoTalla = (i) => i.dataset.tope === '' || i.dataset.tope == null ? 0 : Math.max(0, (parseInt(i.value) || 0) - Number(i.dataset.tope));
 function excesoCorte() {
-  return [...ventanaCorre().querySelectorAll('input[data-talla]')].filter(i => !i.disabled && excesoTalla(i) > 0).map(i => `${i.dataset.talla} (solo faltan ${fmt(Number(i.dataset.tope))})`);
+  const ins = [...ventanaCorre().querySelectorAll('input[data-talla]')];
+  const out = ins.filter(i => !i.disabled && excesoTalla(i) > 0).map(i => `${i.dataset.talla} (solo faltan ${fmt(Number(i.dataset.tope))})`);
+  // Tiempos viejos guardados sin tallas no entran en el tope de cada talla: se controla también el total (29-dic, 30279 pasó del pedido)
+  if (CR && CR.hechoAntes && CR.hechoAntes._sinTalla > 0 && CR.ptallas.length) {
+    const baseT = CR.ptallas.reduce((t, x) => t + ((x.cortado ?? x.pedido) || 0), 0);
+    const ya = (CR.hechoAntes._total || 0) + CR.rtallas.reduce((t, x) => t + (x.unidades || 0), 0), nuevo = ins.reduce((t, i) => t + (parseInt(i.value) || 0), 0);
+    if (baseT && nuevo > 0 && ya + nuevo > baseT) out.push(`el total (solo faltan ${fmt(Math.max(0, baseT - ya))}: ya hay ${fmt(CR.hechoAntes._sinTalla)} u registradas sin tallas)`);
+  }
+  return out;
 }
 async function guardarTallas(avisar) {
   if (frenoExceso()) return null;
