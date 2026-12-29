@@ -693,6 +693,36 @@ body:not(.rol-jefa) .btn.chico:not(#s-tiempos .btn):not(#s-mitrabajo .btn){paddi
 .cdagr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cdagr>span{font-size:12.5px;color:var(--texto-2);font-weight:600}
 tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{background:#e3e8f1!important}
 .cdfl{display:inline-block;width:14px;color:var(--acento)}
+
+/* Centros por persona: Pulido (29-dic) */
+#s-tiempos #tpp{display:none}#s-tiempos.pp #tpp{display:block}
+#s-tiempos.pp > .tarjeta:not(:first-child), #s-tiempos.pp #tmsg{display:none!important}
+.ppk{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
+.ppk>div{background:var(--suave);border:1px solid var(--nlinea);border-radius:8px;padding:10px 14px}.ppk small{display:block;font-size:13px;color:var(--texto-2);font-weight:600}
+.ppk b{font-size:30px;color:var(--tinta)}.ppk i{font-size:15px;font-style:normal;color:var(--texto-2);font-weight:500}
+.ppk .ok b{color:#2F7D1E}.ppk .warn b{color:#B26A00}.ppk .bad{background:#FDE8E5;border-color:#C4533F}.ppk .bad b{color:#B71C1C}
+.pptoca{background:#FFF1DB;border:1px solid #E7C27D;border-left:6px solid #F28C1B;border-radius:8px;padding:10px 14px;font-weight:700;color:#7A4A00;margin:6px 0 10px;font-size:16px}
+.ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.ppc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#fff;border:1px solid var(--nlinea);border-left:6px solid #2F9E44;border-radius:12px;padding:14px 16px;min-height:96px;cursor:pointer;color:var(--tinta)}
+.ppc:hover{box-shadow:0 2px 10px rgba(27,42,65,.12)}
+.ppc b{font-size:18px}.ppc .ppest{font-size:13.5px;color:var(--texto-2)}.ppc .ppnum{font-size:15px}.ppc .ppnum strong{font-size:17px}.ppc .ppult{font-size:12.5px;color:var(--texto-2)}
+.ppc.cerrada{border-left-color:#B5BCC8;background:#FAFAF8}.ppc.cerrada b{color:#5b6474}.ppc.novino{border-left-color:#B5BCC8;opacity:.6}
+.ppc.nd{border-left-color:#9DBDE6}.ppc.warn{border-left-color:#D69A2D}.ppc.bad{border-left-color:#C4533F;background:#FDF0EE}
+.ppc.tarde{border:2px solid #F28C1B;border-left:6px solid #F28C1B}.ppc.tarde .ppult{color:#B25E00;font-weight:700}
+.ppv h2{margin:0;font-size:24px}.ppv h3{font-size:21px;margin:4px 0 6px}
+.ppvet{margin-top:14px;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--texto-2)}
+.ppalms{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0}
+.ppalm{display:flex;flex-direction:column;align-items:center;gap:4px;background:#fff;border:1.5px solid #C9D3E3;border-radius:10px;padding:14px 8px;cursor:pointer;color:var(--tinta)}
+.ppalm b{font-size:28px}.ppalm small{font-size:13px;color:var(--texto-2)}.ppalm:hover{border-color:var(--acento);background:#F4F7FB}
+.ppalm.siempre{background:var(--acento-suave);border:2px solid var(--tinta)}.ppalm.siempre small{color:var(--tinta);font-weight:700}
+.ppalm.ancho{grid-column:span 2}.ppalm.ancho b{font-size:18px}
+.ppotra{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--suave);border-radius:10px;padding:12px 14px}.ppotra input{max-width:160px;min-width:0}
+.ppvcab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-right:44px}.ppvres{font-size:16px;align-self:center}
+.ppwl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ppwb{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:1px solid var(--nlinea);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:15px;color:var(--tinta)}.ppwb:hover{border-color:var(--acento);background:#F4F7FB}
+.ppsel{margin:10px 0;font-size:16px}
+.pptl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}.pptl label{font-weight:700;color:var(--tinta);font-size:15px}.pptl input{font-size:20px;height:50px;text-align:center}.pptl small{font-size:12px;color:var(--texto-2)}
+@media (max-width:600px){.ppalm.ancho{grid-column:span 1}}
 </style>
 </head>
 <body>
@@ -741,14 +771,15 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
     </div>
     <div class="tarjeta"><h3>Terminado hoy en este módulo</h3><div class="tabla"><table id="thoy"></table></div></div>
     <div id="tmsg"></div>
+    <div id="tpp"></div>
   </section>
 
   <!-- INGENIEROS -->
   <section id="s-ingenieros">
     <div class="tarjeta">
-      <h2>Control de planta</h2>
-      <p class="pequeno">Ausentismo de los módulos, corte real por talla antes de que el módulo empiece, las personas de cada módulo y el horario de planta.</p>
-      <div class="rapidos" id="itabs">
+      <h2 id="ititulo">Control de planta</h2>
+      <p class="pequeno" id="idesc"></p>
+      <div class="rapidos" id="itabs" style="display:none">
         <button class="activo" data-t="aus">Ausentismo</button><button data-t="corte">Corte por tallas</button><button data-t="prep">Maquila y módulos</button><button data-t="bal">Balanceo</button><button data-t="pers">Personas por módulo</button><button data-t="hor">Horario</button><button data-t="fplan">Fuera de plan <span id="ifpn" class="ch warn" style="display:none"></span></button>
       </div>
     </div>
@@ -1428,9 +1459,16 @@ let ELEGIDO = null;
 const PANTALLAS = {
   tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
   mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
-  ingenieros: { nombre: 'Control de planta', roles: ['admin', 'supervisor', 'ingeniero'] },
+  ingenieros: { nombre: 'Control de planta', roles: [] }, // sus pestañas pasaron a ser opciones de cada menú (pedido de Planificación, 29-dic)
+  ausentismo: { nombre: 'Ausentismo', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'aus', d: 'Quién faltó o salió antes en cada módulo, y a qué hora.' },
+  personas: { nombre: 'Personas por módulo', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'pers', d: 'Las personas de cada módulo y centro.' },
+  corte: { nombre: 'Corte por tallas', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'corte', d: 'El corte real por talla de cada W, antes de que el módulo empiece.' },
+  balanceo: { nombre: 'Balanceo', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'bal', d: 'Cómo se reparten las operaciones entre las personas del módulo.' },
+  maquila: { nombre: 'Maquila y módulos', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'prep', d: 'Qué W van a maquila y a qué módulo va cada una.' },
+  fueraplan: { nombre: 'Fuera de plan', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'fplan', d: 'W que los módulos trabajaron sin estar en el plan.' },
+  horario: { nombre: 'Horario de planta', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'hor', d: 'Hora de entrada y salida de cada centro.' },
   registro: { nombre: 'Registrar a mano', roles: [] }, // quitada del menú a pedido de Planificación (18-dic)
-  cerradas: { nombre: 'Cerradas', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
+  cerradas: { nombre: 'Tiempos cerrados', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
@@ -1537,9 +1575,9 @@ function ventanaGeneral() { let d = document.getElementById('vgen'); if (!d) { d
 
 const MENU = [
   ['mitrabajo'],
-  ['Producción', ['tiempos', 'cerradas', 'pedidos', 'metas', 'validar']],
-  ['Ingeniería', ['ingenieros', 'sam', 'ingenieria']],
-  ['Planificación', ['cargar', 'centros']],
+  ['Producción', ['tiempos', 'cerradas', 'ausentismo', 'personas', 'corte']],
+  ['Ingeniería', ['sam', 'ingenieria', 'balanceo']],
+  ['Planificación', ['pedidos', 'maquila', 'fueraplan', 'metas', 'horario', 'centros', 'cargar', 'validar']],
   ['Reportes', ['reportes', 'tv']],
   ['usuarios']
 ];
@@ -1568,13 +1606,17 @@ function armarMenu() {
   if (!window.MENU_LISTO) { window.MENU_LISTO = true; document.addEventListener('click', cerrarSubmenu); window.addEventListener('resize', cerrarSubmenu); $('menu').addEventListener('scroll', cerrarSubmenu); window.addEventListener('scroll', cerrarSubmenu, true); }
   ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0]);
 }
+const TAB_PANT = (t) => Object.keys(PANTALLAS).find(k => PANTALLAS[k].tab === t) || 'ausentismo';
 function ir(id) {
   while (VENTANAS.length) cerrarVentana();
-  document.querySelectorAll('section').forEach(s => s.classList.toggle('activo', s.id === 's-' + id));
+  if (id === 'ingenieros') id = TAB_PANT(ITAB);
+  const tab = PANTALLAS[id] && PANTALLAS[id].tab;
+  if (tab) { ITAB = tab; document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + tab ? '' : 'none'); $('ititulo').textContent = PANTALLAS[id].nombre; $('idesc').textContent = PANTALLAS[id].d || ''; }
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('activo', s.id === 's-' + (tab ? 'ingenieros' : id)));
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id || (b.dataset.hijos || '').split(',').includes(id)));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[id]();
+  ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[tab ? 'ingenieros' : id]();
 }
 
 async function cargarBase() {
@@ -4113,7 +4155,7 @@ $('ipasar').onclick = async () => {
 async function verUsuarios() {
   $('omod').innerHTML = '<option value="">—</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th title="Le llegan a Mi trabajo los cambios y pedidos de borrado de Ingeniería">Revisa Ingeniería</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="revisa_ing" ${u.revisa_ing ? 'checked' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th title="Le llegan a Mi trabajo los cambios y pedidos de borrado de Ingeniería">Revisa Ingeniería</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${centrosJefa().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="revisa_ing" ${u.revisa_ing ? 'checked' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
     const op = (b.dataset.correo || '').endsWith(DOMINIO_OPERARIO);
     const c = prompt(op ? 'Nuevo PIN de 6 números para ' + nombreCuenta(b.dataset.correo) + ':' : 'Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
@@ -4218,12 +4260,170 @@ function minutosAusentismo(ausencias, presentes, iniMin, finMin) {
 let TJ = { mod: null, personas: [], asis: [], ausencias: [], abiertos: [], ocupados: new Map(), editarAsis: false, relojMT: null };
 let CR = null; // el tiempo abierto en la ventana grande: { a, pausas, rtallas, ptallas, hechoAntes, reloj }
 
+// ======================= Centros que se miden por persona: Pulido (pedido de Planificación, 29-dic) =======================
+// La supervisora abre a cada persona con su hora de almuerzo y, cada hora, anota lo que pulió cada una: W y tallas.
+const POR_PERSONA = ['PULIDO'];
+const esPorPersona = (c) => POR_PERSONA.includes(c);
+const centrosJefa = () => [...modulosActivos(), ...CENTROS.filter(c => c.activo && esPorPersona(c.nombre)).sort((a, b) => a.orden - b.orden)];
+const PP = { mod: null, pers: [], dia: [], uni: [], aus: [], hist: [], alm: 30 };
+const PP_HORAS = ['12:00', '12:30', '13:00', '13:30', '14:00'];
+const sumaMin = (h, m) => { const t = aMin(h) + m; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+async function pintarPP(mod) {
+  const f = hoy(), caja = $('tpp'); PP.mod = mod;
+  const [pers, dia, uni, aus, hist, cfg] = await Promise.all([
+    sb.from('personas').select('id,nombre').eq('centro', mod).eq('activo', true).order('nombre'),
+    sb.from('persona_dia').select('*').eq('fecha', f).eq('centro', mod),
+    sb.from('unidades_persona').select('*').eq('fecha', f).eq('centro', mod).eq('anulado', false).order('hora'),
+    sb.from('v_ausencias').select('*').eq('fecha', f).eq('centro', mod).then(x => x, () => ({ data: [] })),
+    sb.from('persona_dia').select('persona_id,almuerzo,sale').eq('centro', mod).gte('fecha', sumarDias(f, -30)).lt('fecha', f),
+    sb.from('ing_config').select('valor').eq('clave', 'almuerzo_minutos').then(x => x, () => ({ data: [] }))
+  ]);
+  if (pers.error || dia.error || uni.error) { caja.innerHTML = '<div class="tarjeta error">No pude leer las personas o lo anotado hoy: ' + esc((pers.error || dia.error || uni.error).message) + '</div>'; return; }
+  Object.assign(PP, { pers: pers.data || [], dia: dia.data || [], uni: uni.data || [], aus: aus.data || [], hist: hist.data || [], alm: Number(((cfg.data || [])[0] || {}).valor) > 0 ? Number(cfg.data[0].valor) : 30 });
+  const ids = [...new Set(PP.uni.map(u => u.task_id))].filter(t => !PEDIDOS.some(p => p.task_id === t));
+  if (ids.length) { const { data: px } = await sb.from('pedidos').select('task_id,w,estilo,cliente,cantidad,foto_path').in('task_id', ids); if (px) PEDIDOS.push(...px); }
+  const filas = PP.pers.map(p => ({ p, ...ppDatos(p) }));
+  const abiertas = filas.filter(x => x.d && !x.d.no_vino), u = filas.reduce((t, x) => t + x.u, 0);
+  const cs = filas.filter(x => x.ef != null), efA = cs.length ? cs.reduce((t, x) => t + x.prod, 0) / cs.reduce((t, x) => t + x.disp, 0) : null;
+  const tarde = filas.filter(x => x.tarde), sinAbrir = filas.filter(x => !x.d), conSiempre = sinAbrir.filter(x => ppSiempre(x.p.id));
+  const colEf = (e) => e == null ? 'nd' : e >= 0.8 ? 'ok' : e >= 0.6 ? 'warn' : 'bad';
+  caja.innerHTML = `<div class="tarjeta">
+    <div class="ppk"><div><small>Personas abiertas</small><b>${fmt(abiertas.length)}<i> de ${fmt(filas.length)}</i></b></div><div><small>Unidades pulidas hoy</small><b>${fmt(u)}</b></div>
+      <div class="${colEf(efA)}"><small>Eficiencia del área</small><b>${efA == null ? '—' : pct(efA)}</b></div></div>
+    ${tarde.length ? `<div class="pptoca">⏰ Toca anotar: ${tarde.map(x => esc(x.p.nombre.split(' ')[0])).join(', ')} ${tarde.length === 1 ? 'lleva' : 'llevan'} más de una hora sin unidades anotadas.</div>` : ''}
+    ${!filas.length ? '<p class="pequeno">No hay personas cargadas en este centro. Agrégalas en Personas por módulo.</p>' : ''}
+    ${conSiempre.length > 1 ? `<div class="acciones"><button class="btn claro" id="ppabrirtodas">Abrir a ${fmt(conSiempre.length)} con su almuerzo de siempre</button></div>` : ''}
+    <p class="pequeno" style="margin:6px 0 10px">${sinAbrir.length ? 'Toca a cada persona para abrirla con su hora de almuerzo.' : 'Toca a una persona para anotar lo que pulió.'} Cada hora, anota las unidades de cada una.</p>
+    <div class="ppgrid">${filas.map(x => `<button class="ppc ${!x.d ? 'cerrada' : x.d.no_vino ? 'novino' : colEf(x.ef)}${x.tarde ? ' tarde' : ''}" data-pp="${x.p.id}">
+      <b>${esc(x.p.nombre)}</b>
+      <span class="ppest">${!x.d ? 'Sin abrir' : x.d.no_vino ? 'No vino' : x.d.sale && !x.d.almuerzo ? `No almuerza · sale ${esc(x.d.sale.slice(0, 5))}` : `Almuerzo ${esc(String(x.d.almuerzo || '').slice(0, 5))}${x.d.sale ? ' · sale ' + esc(x.d.sale.slice(0, 5)) : ''}`}</span>
+      ${x.d && !x.d.no_vino ? `<span class="ppnum"><strong>${fmt(x.u)}</strong> u · <strong>${x.ef == null ? (x.sinSam ? 'falta SAM' : '—') : pct(x.ef)}</strong></span><span class="ppult">${x.ult ? 'Anotó a las ' + esc(x.ult) : 'Sin unidades todavía'}</span>` : ''}
+    </button>`).join('')}</div></div>`;
+  caja.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { const p = PP.pers.find(x => x.id === +b.dataset.pp), d = PP.dia.find(x => x.persona_id === p.id); d ? ppUnidades(p) : ppAlmuerzo(p); });
+  const bt = $('ppabrirtodas'); if (bt) bt.onclick = async () => {
+    bt.disabled = true;
+    const filasIns = conSiempre.map(x => { const s = ppSiempre(x.p.id); return { fecha: f, persona_id: x.p.id, centro: mod, almuerzo: s.almuerzo, sale: s.sale }; });
+    const { error } = await sb.from('persona_dia').upsert(filasIns, { onConflict: 'fecha,persona_id' });
+    if (error) { bt.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); }
+    aviso(`✓ Abiertas ${fmt(filasIns.length)} personas con su almuerzo de siempre`); pintarPP(mod);
+  };
+  if (TJ.relojPP) clearInterval(TJ.relojPP);
+  TJ.relojPP = setInterval(() => { if ($('s-tiempos').classList.contains('activo') && TJ.mod === mod && !VENTANAS.length) pintarPP(mod); else if (!$('s-tiempos').classList.contains('activo')) { clearInterval(TJ.relojPP); TJ.relojPP = null; } }, 180000);
+}
+// La hora de almuerzo y de salida más usada por la persona en los últimos 30 días
+function ppSiempre(pid) {
+  const h = PP.hist.filter(x => x.persona_id === pid && (x.almuerzo || x.sale)); if (!h.length) return null;
+  const c = {}; for (const x of h) { const k = (x.almuerzo || '') + '|' + (x.sale || ''); c[k] = (c[k] || 0) + 1; }
+  const [k] = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; const [almuerzo, sale] = k.split('|');
+  return { almuerzo: almuerzo || null, sale: sale || null };
+}
+// Minutos y unidades de la persona hoy: desde la entrada hasta ahora (o hasta que sale), menos almuerzo y ausencias
+function ppDatos(p) {
+  const f = hoy(), d = PP.dia.find(x => x.persona_id === p.id), us = PP.uni.filter(x => x.persona_id === p.id);
+  const c = CENTROS.find(x => x.nombre === PP.mod) || {}, g = c.grupo_sam || PP.mod;
+  const u = us.reduce((t, x) => t + x.unidades, 0);
+  let prod = 0, sinSam = false; for (const x of us) { const pe = PEDIDOS.find(y => y.task_id === x.task_id) || {}, s = Number(SAM[pe.estilo + '|' + g]); if (s > 0) prod += x.unidades * s; else if (SAM[pe.estilo + '|' + g] !== 0) sinSam = true; }
+  const j = jornadaDe(PP.mod, f), ini = aMin(j.ini), finJ = aMin(j.fin), ahora = ahoraMin();
+  let disp = 0, ef = null;
+  if (d && !d.no_vino && !j.libre) {
+    const fin = Math.min(ahora, finJ, d.sale ? aMin(d.sale) : 1e9);
+    const sol = (a, b) => Math.max(0, Math.min(b, fin) - Math.max(a, ini));
+    const alm = d.almuerzo ? sol(aMin(d.almuerzo), aMin(d.almuerzo) + PP.alm) : 0;
+    const aus = PP.aus.filter(x => x.persona_id === p.id).reduce((t, x) => t + (x.nota === 'No vino' ? sol(ini, finJ) : sol(aMin(x.sale), x.vuelve ? aMin(x.vuelve) : finJ)), 0);
+    disp = Math.max(0, fin - ini - alm - aus);
+    if (disp > 0 && prod > 0) ef = prod / disp;
+  }
+  const ultIso = us.length ? us[us.length - 1].hora : null, ult = ultIso ? horaDe(ultIso) : null;
+  const desde = ultIso ? minutosDelDia(ultIso, f) : d ? Math.max(ini, d.en ? minutosDelDia(d.en, f) : ini) : null;
+  const enAlm = d && d.almuerzo && ahora >= aMin(d.almuerzo) && ahora < aMin(d.almuerzo) + PP.alm;
+  const tarde = !!(d && !d.no_vino && !enAlm && desde != null && ahora - desde > 60 && ahora < Math.min(finJ, d.sale ? aMin(d.sale) : 1e9));
+  return { d, u, prod, disp, ef, sinSam, ult, tarde };
+}
+function ppVentana(html, ancho) { const v = document.createElement('div'); document.body.appendChild(v); v.innerHTML = html; abrirVentana(v, () => v.remove(), ancho || '760px'); return v; }
+// Paso 1: abrir a la persona con su hora de almuerzo
+function ppAlmuerzo(p, cambiar) {
+  const s = ppSiempre(p.id), f = hoy();
+  const bt = (h) => { const es = s && s.almuerzo && s.almuerzo.slice(0, 5) === h && !s.sale; return `<button class="ppalm${es ? ' siempre' : ''}" data-alm="${h}"><b>${h}</b><small>${es ? 'Su almuerzo de siempre' : 'a ' + sumaMin(h, PP.alm)}</small></button>`; };
+  const v = ppVentana(`<div class="ppv"><h2>${esc(p.nombre)}</h2><span class="pequeno">${esc(Logica.nombrePeriodo(f, 'dia'))}</span>
+    <div class="ppvet">Registro de entrada</div><h3>¿A qué hora sale a almorzar hoy?</h3>
+    <p class="pequeno">El almuerzo dura ${fmt(PP.alm)} minutos y queda guardado para todo el día. Con esto el sistema le resta ese tiempo.</p>
+    <div class="ppalms">${PP_HORAS.map(bt).join('')}
+      <button class="ppalm ancho${s && !s.almuerzo && s.sale ? ' siempre' : ''}" data-sale="14:00"><b>No almuerza: sale a las 14:00</b><small>${s && !s.almuerzo && s.sale ? 'Lo de siempre · ' : ''}Lactancia</small></button></div>
+    <div class="ppotra"><label style="margin:0">Otra hora</label><input type="time" id="ppotrah"><button class="btn claro" id="ppotrab">Usar esta hora</button></div>
+    <div class="acciones"><button class="btn claro" id="ppnovino">No vino hoy</button><button class="btn claro" id="ppcancel">Cancelar</button></div><div id="ppamsg"></div></div>`, '780px');
+  const guardar = async (fila) => {
+    v.querySelectorAll('button').forEach(b => b.disabled = true);
+    const { error } = await sb.from('persona_dia').upsert({ fecha: f, persona_id: p.id, centro: PP.mod, almuerzo: null, sale: null, no_vino: false, ...fila }, { onConflict: 'fecha,persona_id' });
+    if (error) { v.querySelectorAll('button').forEach(b => b.disabled = false); return msg('ppamsg', 'error', 'No se guardó: ' + esc(error.message)); }
+    cerrarVentana(v); aviso(fila.no_vino ? `${esc(p.nombre)}: no vino hoy` : `✓ ${esc(p.nombre)} abierta`); await pintarPP(PP.mod);
+    if (!fila.no_vino && !cambiar) ppUnidades(p);
+  };
+  v.querySelectorAll('[data-alm]').forEach(b => b.onclick = () => guardar({ almuerzo: b.dataset.alm }));
+  v.querySelector('[data-sale]').onclick = () => guardar({ sale: '14:00' });
+  $('ppotrab').onclick = () => { const h = $('ppotrah').value; if (!h) { $('ppotrah').classList.add('falta'); return; } guardar({ almuerzo: h }); };
+  $('ppnovino').onclick = () => guardar({ no_vino: true });
+  $('ppcancel').onclick = () => cerrarVentana(v);
+}
+// Paso 2 (cada hora): lo que pulió, W y tallas
+function ppUnidades(p) {
+  if (!PP.dia.some(d => d.persona_id === p.id)) return ppAlmuerzo(p);
+  const x = ppDatos(p), f = hoy(), us = PP.uni.filter(y => y.persona_id === p.id), g = (CENTROS.find(c => c.nombre === PP.mod) || {}).grupo_sam || PP.mod;
+  const por = new Map(); for (const y of us) { const k = y.task_id; if (!por.has(k)) por.set(k, []); por.get(k).push(y); }
+  const v = ppVentana(`<div class="ppv"><div class="ppvcab"><div><h2>${esc(p.nombre)}</h2><span class="pequeno">${esc(Logica.nombrePeriodo(f, 'dia'))} · ${x.d.no_vino ? 'no vino' : x.d.almuerzo ? 'almuerzo ' + esc(String(x.d.almuerzo).slice(0, 5)) : 'sale ' + esc(String(x.d.sale || '').slice(0, 5))} · <a href="#" id="ppcamb">cambiar</a></span></div>
+      <div class="ppvres"><b>${fmt(x.u)}</b> u hoy · eficiencia <b>${x.ef == null ? '—' : pct(x.ef)}</b></div></div>
+    ${x.d.no_vino ? '<div class="aviso">Está marcada como que no vino hoy. Toca "cambiar" si sí vino.</div>' : `<div class="ppvet">Unidades pulidas</div><h3>¿Qué W pulió?</h3>
+    <input id="ppw" inputmode="numeric" autocomplete="off" placeholder="Número de W o estilo. Ej.: 30113"><div id="ppwl" class="ppwl"></div><div id="pptallas"></div>`}
+    ${us.length ? `<h3 style="margin-top:16px">Anotado hoy</h3><div class="tabla"><table><tr><th>Hora</th><th>W</th><th>Tallas</th><th class="n">Unidades</th><th></th></tr>${[...por.entries()].map(([t, ys]) => { const pe = PEDIDOS.find(z => z.task_id === t) || {};
+      return ys.map(y => `<tr><td>${esc(horaDe(y.hora))}</td><td><b>${esc((pe.w || '').replace('WH/MO/', 'W '))}</b> <span class="pequeno">estilo ${esc(pe.estilo || '')}${Number(SAM[pe.estilo + '|' + g]) > 0 ? '' : ' · <span class="malo">falta SAM</span>'}</span></td><td>${esc(y.talla || '—')}</td><td class="n">${fmt(y.unidades)}</td><td><button class="btn claro chico" data-ppx="${y.id}" title="Quitar este registro">✕</button></td></tr>`).join(''); }).join('')}</table></div>` : ''}
+    <div id="ppumsg"></div></div>`, '820px');
+  $('ppcamb').onclick = (e) => { e.preventDefault(); cerrarVentana(v); ppAlmuerzo(p, true); };
+  v.querySelectorAll('[data-ppx]').forEach(b => b.onclick = async () => {
+    if (!confirm('¿Quitar este registro de unidades?')) return;
+    const { error } = await sb.from('unidades_persona').update({ anulado: true }).eq('id', +b.dataset.ppx);
+    if (error) return aviso('No se quitó: ' + esc(error.message), true);
+    cerrarVentana(v); await pintarPP(PP.mod); ppUnidades(p);
+  });
+  if (x.d.no_vino) return;
+  const busca = async () => {
+    const t = normT($('ppw').value), l = t.length < 2 ? [] : PEDIDOS.filter(pe => normT((pe.w || '') + ' ' + (pe.estilo || '')).includes(t)).sort((a, b) => (b.w || '').localeCompare(a.w || '')).slice(0, 8);
+    await urlsFotos(l.map(pe => pe.foto_path).filter(Boolean)).catch(() => { });
+    $('ppwl').innerHTML = l.map(pe => `<button class="ppwb" data-ppt="${esc(pe.task_id)}">${imgFoto(pe.foto_path)}<span><b>${esc(pe.w || '')}</b><br><span class="pequeno">estilo ${esc(pe.estilo || '')} · ${esc(clienteCorto(pe.cliente || ''))}${Number(SAM[pe.estilo + '|' + g]) > 0 ? '' : ' · <span class="malo">falta SAM de pulido</span>'}</span></span></button>`).join('') || (t.length >= 2 ? '<p class="pequeno">No encuentro esa W.</p>' : '');
+    $('ppwl').querySelectorAll('[data-ppt]').forEach(b => b.onclick = () => ppTallas(p, b.dataset.ppt, v));
+  };
+  $('ppw').oninput = () => { clearTimeout(busca._t); busca._t = setTimeout(busca, 200); };
+  setTimeout(() => { const w = $('ppw'); if (w && w.focus) w.focus(); }, 50);
+}
+async function ppTallas(p, task, v) {
+  const pe = PEDIDOS.find(z => z.task_id === task) || {}, caja = $('pptallas');
+  $('ppwl').innerHTML = ''; $('ppw').value = pe.w || '';
+  const [{ data: tl }, { data: ya }] = await Promise.all([
+    sb.from('pedido_tallas').select('talla,orden,pedido,cortado').eq('task_id', task).order('orden'),
+    sb.from('unidades_persona').select('talla,unidades').eq('task_id', task).eq('centro', PP.mod).eq('anulado', false)
+  ]);
+  const hechas = (t) => (ya || []).filter(y => (y.talla || null) === t).reduce((s, y) => s + y.unidades, 0);
+  const tallas = (tl || []).length ? tl : [{ talla: null }];
+  caja.innerHTML = `<div class="ppsel"><b>${esc(pe.w || '')}</b> · estilo ${esc(pe.estilo || '')} · ${esc(clienteCorto(pe.cliente || ''))}</div>
+    <div class="pptl">${tallas.map((t, i) => `<div><label>${t.talla ? 'Talla ' + esc(t.talla) : 'Unidades'}</label><input type="number" min="0" step="1" inputmode="numeric" data-pti="${i}" placeholder="0"><small>${t.talla ? `pulidas ${fmt(hechas(t.talla))}${t.cortado || t.pedido ? ' de ' + fmt(t.cortado || t.pedido) : ''}` : `pulidas ${fmt(hechas(null))}`}</small></div>`).join('')}</div>
+    <div class="acciones"><button class="btn grande verde" id="ppguardar">✓ Guardar</button><span class="pequeno" id="pptot"></span></div>`;
+  const ins = [...caja.querySelectorAll('[data-pti]')];
+  const tot = () => { const n = ins.reduce((s, i) => s + (Math.max(0, Math.floor(Number(i.value) || 0))), 0); $('pptot').textContent = n ? `${fmt(n)} u en total` : ''; return n; };
+  ins.forEach(i => i.oninput = tot); setTimeout(() => { if (ins[0] && ins[0].focus) ins[0].focus(); }, 50);
+  $('ppguardar').onclick = async () => {
+    const filas = ins.map(i => ({ i, n: Math.floor(Number(i.value) || 0) })).filter(x => x.n > 0).map(x => ({ fecha: hoy(), persona_id: p.id, centro: PP.mod, task_id: task, talla: tallas[+x.i.dataset.pti].talla, unidades: x.n }));
+    if (!filas.length) return msg('ppumsg', 'error', 'Escribe cuántas pulió en al menos una talla.');
+    $('ppguardar').disabled = true;
+    const { error } = await sb.from('unidades_persona').insert(filas);
+    if (error) { $('ppguardar').disabled = false; return msg('ppumsg', 'error', 'No se guardó: ' + esc(error.message)); }
+    aviso(`✓ ${esc(p.nombre)}: ${fmt(filas.reduce((s, x) => s + x.unidades, 0))} u de ${esc((pe.w || '').replace('WH/MO/', 'W '))}`);
+    cerrarVentana(v); await pintarPP(PP.mod);
+  };
+}
 async function verTiempos() {
   const sel = $('tmod');
   if (ROL === 'jefa') { TJ.mod = MI_MODULO; $('tmodcaja').style.display = 'none'; }
   else {
     $('tmodcaja').style.display = '';
-    const mods = modulosActivos();
+    const mods = centrosJefa();
     let guardado = null; try { guardado = localStorage.getItem('medicion_tmod'); } catch (e) { }
     sel.innerHTML = mods.map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
     TJ.mod = TJ.mod || (mods.some(x => x.nombre === guardado) ? guardado : mods[0] && mods[0].nombre);
@@ -4237,6 +4437,8 @@ $('tmod').onchange = () => { TJ.mod = $('tmod').value; TJ.editarAsis = false; tr
 async function pintarTiempos() {
   const mod = TJ.mod, f = hoy();
   $('tmodnombre').textContent = nombreCentro(mod);
+  $('s-tiempos').classList.toggle('pp', esPorPersona(mod));
+  if (esPorPersona(mod)) { $('tsub').textContent = `${Logica.nombrePeriodo(f, 'dia')} · ${jornadaDe(mod, f).libre ? 'día no laborable' : 'horario ' + jornadaDe(mod, f).ini + ' a ' + jornadaDe(mod, f).fin} · se mide por persona`; return pintarPP(mod); }
   $('tsub').textContent = `${Logica.nombrePeriodo(f, 'dia')} · ${jornadaDe(mod, f).libre ? 'día no laborable' : 'horario ' + jornadaDe(mod, f).ini + ' a ' + jornadaDe(mod, f).fin}${jornadaDe(mod, f).nota ? ' (' + jornadaDe(mod, f).nota + ')' : ''}`;
   const [pers, asis, aus, abiertos] = await Promise.all([
     sb.from('personas').select('id,nombre').eq('centro', mod).eq('activo', true).order('nombre'),
@@ -4868,7 +5070,7 @@ async function pintarHoyModulo() {
 let ITAB = 'aus';
 $('itabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ITAB = b.dataset.t; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + ITAB ? '' : 'none'); verIngenieros(); };
 async function verIngenieros() {
-  const opc = modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  const opc = centrosJefa().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   for (const id of ['iamod', 'ipmod']) { const v = $(id).value; $(id).innerHTML = opc; if (v) $(id).value = v; }
   if (!$('iafecha').value) $('iafecha').value = hoy();
   if (ITAB === 'aus') { pintarHistorialAus().catch(() => { }); return pintarAusentismo(); }
@@ -5188,7 +5390,7 @@ $('ipmod').onchange = pintarPersonas;
 async function pintarPersonas() {
   const mod = $('ipmod').value;
   const { data } = await sb.from('personas').select('*').eq('centro', mod).order('activo', { ascending: false }).order('nombre');
-  const opc = (v) => modulosActivos().map(x => `<option value="${esc(x.nombre)}" ${x.nombre === v ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('');
+  const opc = (v) => centrosJefa().map(x => `<option value="${esc(x.nombre)}" ${x.nombre === v ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('');
   const lista = data || [];
   $('iptabla').innerHTML = lista.length ? `<div class="ppcab"><b>${fmt(lista.filter(p => p.activo).length)}</b> activas${lista.some(p => !p.activo) ? ` · ${fmt(lista.filter(p => !p.activo).length)} inactivas` : ''}</div>` + lista.map(p => `<div class="ppfila${p.activo ? '' : ' inact'}"><input data-pp="${p.id}" data-c="nombre" value="${esc(p.nombre)}" title="Nombre"><select data-pp="${p.id}" data-c="centro" title="Módulo">${opc(p.centro)}</select><label class="pptog" title="Activa"><input type="checkbox" data-pp="${p.id}" data-c="activo" ${p.activo ? 'checked' : ''}>Activa</label></div>`).join('') : '<div class="pequeno">Este módulo no tiene personas todavía.</div>';
   $('iptabla').querySelectorAll('[data-pp]').forEach(el => el.onchange = async () => {
@@ -5363,11 +5565,11 @@ async function refrescarAvisos() {
 function pintarAvisos() {
   $('mtsub').textContent = `Revisado a las ${horaCorta()} · se revisa solo cada 3 minutos mientras la página esté abierta`;
   $('mtnotif').style.display = 'Notification' in window && Notification.permission === 'default' ? '' : 'none';
-  $('mtlista').innerHTML = AVISOS.length ? AVISOS.map((a, i) => `<div class="av ${a.n}"><div><b>${esc(a.t)}</b><br><span class="pequeno">${esc(a.d)}</span></div>${PANTALLAS[a.ir] && PANTALLAS[a.ir].roles.includes(ROL) ? `<button class="btn claro chico" data-av="${i}">Ir</button>` : ''}</div>`).join('') : '<div class="tarjeta"><b>Todo al día.</b> <span class="pequeno">No hay tiempos abiertos fuera de horario ni pendientes.</span></div>';
+  $('mtlista').innerHTML = AVISOS.length ? AVISOS.map((a, i) => `<div class="av ${a.n}"><div><b>${esc(a.t)}</b><br><span class="pequeno">${esc(a.d)}</span></div>${(x => PANTALLAS[x] && PANTALLAS[x].roles.includes(ROL))(a.ir === 'ingenieros' ? TAB_PANT(a.tab) : a.ir) ? `<button class="btn claro chico" data-av="${i}">Ir</button>` : ''}</div>`).join('') : '<div class="tarjeta"><b>Todo al día.</b> <span class="pequeno">No hay tiempos abiertos fuera de horario ni pendientes.</span></div>';
   $('mtlista').querySelectorAll('[data-av]').forEach(b => b.onclick = () => {
     const a = AVISOS[+b.dataset.av];
     if (a.ir === 'tiempos' && a.mod && ROL !== 'jefa') { TJ.mod = a.mod; try { localStorage.setItem('medicion_tmod', a.mod); } catch (e) { } }
-    if (a.ir === 'ingenieros' && a.tab) { ITAB = a.tab; $('itabs').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x.dataset.t === a.tab)); document.querySelectorAll('#s-ingenieros .itab').forEach(s => s.style.display = s.id === 'i-' + a.tab ? '' : 'none'); }
+    if (a.ir === 'ingenieros' && a.tab) { ITAB = a.tab; return ir(TAB_PANT(a.tab)); }
     ir(a.ir);
   });
 }
@@ -5431,6 +5633,7 @@ const guardarPleg = () => { try { localStorage.setItem('mtpleg', JSON.stringify(
 // Mismo cálculo que la TV: personas por la jornada que va, menos almuerzo y ausencias; meta en unidades por la capacidad del módulo.
 async function pintarModsHoy() {
   const caja = $('mtmods'), h = hoy();
+  if (ROL === 'jefa' && esPorPersona(MI_MODULO)) { caja.innerHTML = ''; return; }
   const todos = ROL === 'jefa' ? [MI_MODULO].filter(Boolean) : modulosActivos().map(x => x.nombre).filter(esModulo);
   if (!todos.length) { caja.innerHTML = ''; return; }
   const [regs0, vivos0, { data: cfgM }, { data: efHoy }] = await Promise.all([
@@ -5490,6 +5693,7 @@ async function pintarEnProceso() {
   const caja = $('mtproc');
   if (TJ.relojMT) { clearInterval(TJ.relojMT); TJ.relojMT = null; }
   if (!PUEDE_PROC()) { caja.style.display = 'none'; caja.innerHTML = ''; return; }
+  if (ROL === 'jefa' && esPorPersona(MI_MODULO)) { caja.style.display = ''; caja.innerHTML = `<div class="tarjeta"><h3 style="margin:0">${esc(nombreCentro(MI_MODULO))}</h3><p class="pequeno">Aquí se anota por persona: abre a cada una con su almuerzo y, cada hora, anota lo que pulió.</p><button class="btn grande" id="mtirpp">Ir a Registrar</button></div>`; $('mtirpp').onclick = () => ir('tiempos'); return; }
   const mods = ROL === 'jefa' ? [MI_MODULO].filter(Boolean) : modulosActivos().map(x => x.nombre);
   caja.style.display = '';
   if (!mods.length) { caja.innerHTML = '<div class="tarjeta"><h3 style="margin:0">En proceso</h3><p class="pequeno">Tu usuario no tiene módulo asignado.</p></div>'; return; }
