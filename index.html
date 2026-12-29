@@ -3089,12 +3089,13 @@ async function pintarTV() {
   const enCurso = desde <= hoyF && hoyF <= hasta, esHoy = per === 'dia' && f === hoyF;
   const ahora = horaCorta();
   const ritmoHoy = Logica.avanceJornada(ahora);
-  const [regs0, { data: metas }, vivos] = await Promise.all([
+  const [regs0, { data: metas }, vivos, porPersonaTV] = await Promise.all([
     traerTodo('v_registros', '*', q => q.gte('fecha', desde).lte('fecha', hasta)),
     sb.from('metas').select('*').gte('fecha', desde).lte('fecha', hasta),
-    registrosVivos(desde, hasta).catch(() => [])
+    registrosVivos(desde, hasta).catch(() => []),
+    registrosPorPersona(desde, hasta).catch(() => [])
   ]);
-  const regs = [...regs0, ...vivos, ...(await registrosPorPersona(desde, hasta).catch(() => []))];
+  const regs = [...regs0, ...vivos, ...porPersonaTV];
   // Meta de cada centro: la del período si existe; si no, la suma de las diarias.
   const metaDe = (c) => {
     const ms = (metas || []).filter(m => m.centro === c && m.unidades > 0);
@@ -3200,8 +3201,13 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   if (!esHoy) { caja.innerHTML = ''; return; }
   const mods = lista.filter(c => esModulo(c.nombre));
   if (filtroArea && !mods.length) { caja.innerHTML = ''; return; }
-  const st = await cargarEstado().catch(() => null);
-  await urlsFotos(vivos.map(v => v.foto_path).filter(Boolean));
+  // Más rápido (29-dic): solo las unidades de las W que corren, no todo el estado de la planta; fotos y lecturas en paralelo
+  const tidsV = [...new Set(vivos.map(v => v.task_id))];
+  const [st] = await Promise.all([
+    (tidsV.length ? sb.from('registros').select('task_id,centro,unidades').in('task_id', tidsV).eq('anulado', false) : Promise.resolve({ data: [] }))
+      .then(({ data }) => { const hechas = {}; for (const r of data || []) if (esModulo(r.centro)) hechas[r.task_id] = (hechas[r.task_id] || 0) + (r.unidades || 0); return { hechas }; }, () => null),
+    urlsFotos(vivos.map(v => v.foto_path).filter(Boolean)).catch(() => { })
+  ]);
   const colEf = (e) => e == null ? '#9AA6B8' : e >= 0.8 ? '#2F9E44' : e >= 0.6 ? '#D69A2D' : '#C4533F';
   const dona = (e, txt) => { const r = 34, c = 2 * Math.PI * r, v = e == null ? 0 : Math.max(0, Math.min(1, e)); return `<svg viewBox="0 0 84 84" class="tvdona"><circle cx="42" cy="42" r="${r}" fill="none" stroke="#E6EBF2" stroke-width="10"/><circle cx="42" cy="42" r="${r}" fill="none" stroke="${colEf(e)}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/><text x="42" y="${txt ? 40 : 47}" text-anchor="middle" class="tvdt">${e == null ? '—' : Math.round(e * 100) + '%'}</text>${txt ? `<text x="42" y="56" text-anchor="middle" class="tvds">${txt}</text>` : ''}</svg>`; };
   const ahoraMs = Date.now(), dur = (m) => m >= 60 ? `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')} min` : `${Math.round(m)} min`;
@@ -3210,17 +3216,17 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   // no solo desde que se inició cada W. El tiempo en que no corrió ninguna W cuenta como no producido. Se resta el almuerzo y el ausentismo.
   const rM = regs.filter(r => esModulo(r.centro)), vM = vivos.filter(v => esModulo(v.centro));
   const h = hoy(), nomMods = mods.map(c => c.nombre), idsM = [...new Set(rM.map(r => r.id).filter(Boolean))];
-  const { data: cfgM } = await sb.from('ing_config').select('clave,valor').in('clave', ['eficiencia_meta', 'almuerzo_minutos']).then(x => x, () => ({ data: [] }));
-  const cfgV = (k, d) => { const f = (cfgM || []).find(x => x.clave === k); return f && Number(f.valor) > 0 ? Number(f.valor) : d; };
-  const EF_META = cfgV('eficiencia_meta', 80) / 100, ALM_DEF = cfgV('almuerzo_minutos', 30);
-  const { data: efHoy } = await sb.from('metas').select('centro,eficiencia').eq('fecha', hoy()).eq('periodo', 'dia').then(x => x, () => ({ data: [] }));
-  const efMetaDe = (c) => { const f = (efHoy || []).find(x => x.centro === c && x.eficiencia != null && Number(x.eficiencia) > 0); return f ? Number(f.eficiencia) / 100 : EF_META; };
-  const [{ data: asisH }, { data: ausH }, { data: rpH }, { data: pzH }] = await Promise.all([
+  const [{ data: cfgM }, { data: efHoy }, { data: asisH }, { data: ausH }, { data: rpH }, { data: pzH }] = await Promise.all([
+    sb.from('ing_config').select('clave,valor').in('clave', ['eficiencia_meta', 'almuerzo_minutos']).then(x => x, () => ({ data: [] })),
+    sb.from('metas').select('centro,eficiencia').eq('fecha', hoy()).eq('periodo', 'dia').then(x => x, () => ({ data: [] })),
     sb.from('asistencia').select('persona_id,centro,presente').eq('fecha', h).in('centro', nomMods),
     sb.from('v_ausencias').select('*').eq('fecha', h).in('centro', nomMods),
     idsM.length ? sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', idsM) : Promise.resolve({ data: [] }),
     idsM.length ? sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', idsM) : Promise.resolve({ data: [] })
-  ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]);
+  ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }]);
+  const cfgV = (k, d) => { const f = (cfgM || []).find(x => x.clave === k); return f && Number(f.valor) > 0 ? Number(f.valor) : d; };
+  const EF_META = cfgV('eficiencia_meta', 80) / 100, ALM_DEF = cfgV('almuerzo_minutos', 30);
+  const efMetaDe = (c) => { const f = (efHoy || []).find(x => x.centro === c && x.eficiencia != null && Number(x.eficiencia) > 0); return f ? Number(f.eficiencia) / 100 : EF_META; };
   const efDia = (c, rs) => {
     const j = jornadaDe(c, h), ini = aMin(j.ini), fin = Math.min(ahoraMin(), aMin(j.fin)); if (fin <= ini) return null;
     const ids = new Set(rs.map(r => r.id));
