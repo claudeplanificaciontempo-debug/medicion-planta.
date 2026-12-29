@@ -273,6 +273,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .movt td{vertical-align:top}.movcb{font-size:11.5px;color:#4A5F8D;background:#EEF1F5;border-radius:6px;padding:1px 6px;cursor:help}
 #tipv{position:fixed;z-index:9999;display:none;max-width:400px;background:#1F2A44;color:#fff;font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;white-space:pre-line;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 [data-tip]{cursor:help}td[data-tip]{text-decoration:underline dotted #9AA8C4;text-underline-offset:3px}
+.samlock{font-size:14px;opacity:.55;cursor:help;padding:0 6px}
 .pedw{cursor:pointer}.pedw:hover td{background:#F1F6FC}
 .movr{border:1px solid #E3E7ED;border-radius:10px;padding:8px 12px;margin-top:8px}.movh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.movh span{color:#4A5F8D}
 .movd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}.movd div{background:#F6F8FB;border-radius:8px;padding:4px 8px}.movd small{display:block;font-size:11px;color:#5C6B80}.movd b{font-size:15px}
@@ -1190,8 +1191,8 @@ function tipR(r, q) {
   if (!r.hora_fin) return 'Este tiempo sigue abierto: el cálculo sale cuando se cierre.';
   const pm = Number(r.minutos_pausa) || 0, tr = r.minutos_trabajados != null ? Number(r.minutos_trabajados) : Math.max(0, Logica.minutosEntre(r.hora_inicio, r.hora_fin) - pm);
   const p = Number(r.personas) || 0, pe = r.personas_ef != null ? Number(r.personas_ef) : p, hh = x => String(x || '').slice(0, 5);
-  if (q === 'prod') return r.sam == null ? 'Esta W no tiene SAM, así que sus minutos producidos no se pueden calcular.' : `Minutos producidos = unidades × SAM\n${fmt(r.unidades)} u × ${fmt(r.sam, 3)} = ${fmt(r.minutos_producidos)}\n\nEl SAM es el que tenía la W al cerrar el tiempo; si después cambia, este día no se mueve.`;
-  if (q === 'ef') return r.sam == null ? 'Esta W no tiene SAM, así que no entra en la eficiencia.' : `Eficiencia = minutos producidos ÷ minutos disponibles\n${fmt(r.minutos_producidos)} ÷ ${fmt(r.minutos_disponibles)} = ${pct(r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null)}\n\n100 % quiere decir que las personas produjeron justo lo que dice el SAM en el tiempo que estuvieron.`;
+  if (q === 'prod') return r.no_aplica ? 'El SAM de este centro está en «No aplica»: no cuenta en la eficiencia ni como unidades sin SAM.' : r.sam == null ? 'Esta W no tiene SAM, así que sus minutos producidos no se pueden calcular.' : `Minutos producidos = unidades × SAM\n${fmt(r.unidades)} u × ${fmt(r.sam, 3)} = ${fmt(r.minutos_producidos)}\n\nEl SAM es el que tenía la W al cerrar el tiempo; si después cambia, este día no se mueve.`;
+  if (q === 'ef') return r.no_aplica ? 'El SAM de este centro está en «No aplica»: no cuenta en la eficiencia.' : r.sam == null ? 'Esta W no tiene SAM, así que no entra en la eficiencia.' : `Eficiencia = minutos producidos ÷ minutos disponibles\n${fmt(r.minutos_producidos)} ÷ ${fmt(r.minutos_disponibles)} = ${pct(r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null)}\n\n100 % quiere decir que las personas produjeron justo lo que dice el SAM en el tiempo que estuvieron.`;
   let t = `Minutos disponibles = personas × minutos trabajados\n${fmt(pe, pe % 1 ? 2 : 0)} personas × ${fmt(tr)} min = ${fmt(r.minutos_disponibles)}\n\nMinutos trabajados: de ${hh(r.hora_inicio)} a ${hh(r.hora_fin)} son ${fmt(tr + pm)} min${pm ? `, menos ${fmt(pm)} min de pausas` : ''}.`;
   if (p && Math.abs(pe - p) > 0.005) t += `\nPersonas: eran ${fmt(p)}, pero en esas horas también trabajaban en otras W del módulo${r.minutos_ausentismo ? ' o alguien salió' : ''}, así que a esta W le tocan ${fmt(pe, 2)} en promedio.`;
   if (r.minutos_ausentismo) t += `\nAusentismo: ${fmt(r.minutos_ausentismo)} min de personas que salieron; esos minutos ya no cuentan.`;
@@ -2034,7 +2035,7 @@ function filaSAM(estilo, g, req, wsRuta, nW) {
   const k = estilo + '|' + g, v = SAM[k];
   // por qué se pide: cuántas W de este estilo pasan por este centro según su ruta de Odoo
   const quien = v == null && wsRuta && wsRuta.length ? `<span class="samorig" title="Según la ruta de Odoo pasan por ${esc(nombreGrupo(g))}: W ${esc(wsRuta.join(', W '))}. Si no es así, quita el centro en la ruta del pedido (Pedidos).">lo piden ${wsRuta.length === nW ? 'todas las W' : wsRuta.length + (wsRuta.length === 1 ? ' W: ' : ' W: ') + esc(wsRuta.slice(0, 3).join(', ')) + (wsRuta.length > 3 ? '…' : '')}</span>` : '';
-  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k) || quien}</div><span class="val">${v == null ? 'falta' : noAplica(k) ? '<span class="noap">No aplica</span>' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span><button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button></div>`;
+  return `<div class="samfil${v == null ? ' vacio' : ''}" data-e="${esc(estilo)}" data-g="${esc(g)}" data-req="${req ? 1 : 0}"><div class="izq"><span class="nom">${esc(nombreGrupo(g))}</span>${origenSAM(k) || quien}</div><span class="val">${v == null ? 'falta' : noAplica(k) ? '<span class="noap">No aplica</span>' : `${Number(v).toLocaleString('es-EC', { maximumFractionDigits: 3 })} <small>min</small>`}</span>${SAMNOTA[k] === 'Desde Ingeniería' ? `<span class="samlock" title="Sale de la hoja de operaciones de Ingeniería. Para cambiarlo, abre «Ver operaciones», corrige el tiempo de la operación y escribe por qué; luego «Guardar operaciones y pasar a SAM».">🔒</span>` : '<button class="lapiz" data-lapiz title="Editar el SAM de ${esc(nombreGrupo(g))}">✎</button>'}</div>`;
 }
 function editarFilaSAM(f) {
   const v = SAM[f.dataset.e + '|' + f.dataset.g];
@@ -2120,7 +2121,10 @@ $('smaplicar').onclick = async () => {
   if (!(v > 0)) return aviso('Pon el SAM en minutos.', true);
   const reqDe = new Map(LISTA_SAM.map(x => [x.estilo, x.req]));
   let est = [...SELSAM]; if ($('smsolo').checked) est = est.filter(e => !tieneSAM(e + '|' + g) && (!reqDe.has(e) || reqDe.get(e).includes(g)));
-  if (!est.length) return aviso('Todos los estilos elegidos ya tienen ese SAM. Quita «Solo donde falta» si quieres reemplazarlos.', true);
+  // lo que viene de Ingeniería no se reemplaza desde aquí: se cambia en su hoja de operaciones, con motivo
+  const deIng = est.filter(e => SAMNOTA[e + '|' + g] === 'Desde Ingeniería'); est = est.filter(e => SAMNOTA[e + '|' + g] !== 'Desde Ingeniería');
+  if (!est.length) return aviso(deIng.length ? 'Esos estilos ya tienen el SAM de Ingeniería; se cambia en su hoja de operaciones.' : 'Todos los estilos elegidos ya tienen ese SAM. Quita «Solo donde falta» si quieres reemplazarlos.', true);
+  if (deIng.length) aviso(`${fmt(deIng.length)} estilos tienen el SAM de Ingeniería y no se tocan.`);
   if (!confirm(`¿Poner ${v} min como SAM de ${nombreGrupo(g)} a ${est.length} estilos?`)) return;
   const reemplaza = est.filter(e => SAM[e + '|' + g] != null && SAM[e + '|' + g] !== v); let motivo = null;
   if (pideMotivo()) { motivo = await pedirMotivo('¿Por qué pones estos SAM aquí?', `SAM de ${esc(nombreGrupo(g))} en <b>${fmt(est.length)}</b> estilos${reemplaza.length ? `; <b>${fmt(reemplaza.length)}</b> ya tenían otro valor` : ''}. El SAM sale de Ingeniería: queda guardado quién lo puso y por qué.`); if (!motivo) return; }
@@ -2824,7 +2828,7 @@ async function registrosVivos(desde, hasta) {
     const pAb = (pz || []).find(x => x.registro_id === a.id && !x.fin);
     return { ...a, vivo: true, pausa: pAb ? { motivo: pAb.motivo, inicio: pAb.inicio } : null, pers: n, hora_fin: horaCorta() + ':00', minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: 0,
       estilo: p.estilo, cliente: p.cliente, w: p.w, oc: p.oc, fecha_entrega: p.fecha_entrega, categoria: p.categoria, categoria_padre: p.categoria_padre, foto_path: p.foto_path,
-      grupo_sam: c.grupo_sam, es_modulo: c.es_modulo, sam, minutos_trabajados: trab, personas_ef: MV.has(a.id) && trab > 0 ? MV.get(a.id) / trab : null, minutos_disponibles: MV.has(a.id) ? MV.get(a.id) : n * trab, minutos_producidos: sam == null ? null : (a.unidades || 0) * sam };
+      grupo_sam: c.grupo_sam, es_modulo: c.es_modulo, sam, no_aplica: SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] === 0, minutos_trabajados: trab, personas_ef: MV.has(a.id) && trab > 0 ? MV.get(a.id) / trab : null, minutos_disponibles: MV.has(a.id) ? MV.get(a.id) : n * trab, minutos_producidos: sam == null ? null : (a.unidades || 0) * sam };
   });
 }
 let TV_PER = 'dia';
@@ -2899,7 +2903,7 @@ async function pintarTV() {
     const efm = m && m.ef != null ? fmt(m.ef, 0) + ' %' : null;
     // eficacia: lo hecho frente a lo que debería llevar a esta hora (o frente a la meta si el período ya pasó)
     const base = mu ? (enCurso ? m.esperado : mu) : 0, eficacia = base > 0 ? real / base : null;
-    const faltaSam = ef == null && rs.some(r => r.sam == null) ? [...new Set(rs.filter(r => r.sam == null).map(r => r.estilo).filter(Boolean))] : null;
+    const faltaSam = ef == null && rs.some(r => r.sam == null && !r.no_aplica) ? [...new Set(rs.filter(r => r.sam == null && !r.no_aplica).map(r => r.estilo).filter(Boolean))] : null;
     const vivos = per === 'dia' && esHoy ? rs.filter(r => r.vivo) : [];
     const vivoHtml = vivos.map(r => { const uh = r.minutos_trabajados > 0 ? (r.unidades || 0) / r.minutos_trabajados * 60 : 0; const efv = r.sam != null && r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null;
       return `<div class="tvvivo"><i></i><b>${esc((r.w || '').replace('WH/MO/', 'W '))}</b> · desde ${esc(String(r.hora_inicio).slice(0, 5))} · <b>${fmt(r.unidades || 0)} u</b> · ${fmt(uh, 0)} u/h · ${efv == null ? '<span class="malo">falta SAM ' + esc(r.estilo || '') + '</span>' : 'efic. ' + pct(efv)}</div>`; }).join('');
@@ -2983,7 +2987,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
     const ji = aMin(j.ini), jf = aMin(j.fin);
     const ausDia = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + (x.nota === 'No vino' ? jf - ji : Math.max(0, Math.min(jf, x.vuelve ? aMin(x.vuelve) : jf) - Math.max(ji, aMin(x.sale)))), 0);
     const capDia = Math.max(0, n * (jf - ji - Math.max(alm, ALM_DEF)) - ausDia);
-    return { ef: cs.length ? prod / disp : null, prod, disp, n, deDonde, ini: j.ini, mins: fin - ini - alm, sinSam: rs.some(r => r.sam == null), capDia };
+    return { ef: cs.length ? prod / disp : null, prod, disp, n, deDonde, ini: j.ini, mins: fin - ini - alm, sinSam: rs.some(r => r.sam == null && !r.no_aplica), capDia };
   };
   // Meta por capacidad del módulo (pedido de Planificación, 29-dic): minutos de las personas × eficiencia meta ÷ SAM de lo que corre
   const metaCap = (c, rs, d) => {
@@ -3013,7 +3017,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
     const pausa = x.vs.find(v => v.pausa), corre = x.vs.length > 0;
     const estado = pausa ? `<span class="tvest pausa">En pausa · ${esc(pausa.pausa.motivo || '')} · ${dur((ahoraMs - Date.parse(pausa.pausa.inicio)) / 60000)}</span>` : corre ? '<span class="tvest corre"><i></i>Trabajando</span>' : '<span class="tvest para">Sin W corriendo</span>';
     const efc = x.m && x.m.esperado > 0 ? x.u / x.m.esperado : null, uhM = x.d && x.d.mins > 0 ? x.u / x.d.mins * 60 : x.vs.reduce((a, v) => a + (v.minutos_trabajados > 0 ? (v.unidades || 0) / v.minutos_trabajados * 60 : 0), 0);
-    const sinSam = x.ef == null && x.rs.some(r => r.sam == null);
+    const sinSam = x.ef == null && x.rs.some(r => r.sam == null && !r.no_aplica);
     const ws = x.vs.map(v => { const p = PEDIDOS.find(y => y.task_id === v.task_id) || {}, cant = Number(p.cantidad) || 0, hechas = st && st.hechas[v.task_id] != null ? st.hechas[v.task_id] : (v.unidades || 0), av = cant ? Math.min(1, hechas / cant) : 0;
       const uhv = v.minutos_trabajados > 0 ? (v.unidades || 0) / v.minutos_trabajados * 60 : 0, efv = v.sam != null && v.minutos_disponibles > 0 ? v.minutos_producidos / v.minutos_disponibles : null;
       return `<div class="tvw">${imgFoto(v.foto_path, 'tvwfoto')}<div class="tvwd"><div><b>${esc((v.w || '').replace('WH/MO/', 'W '))}</b> · estilo ${esc(v.estilo || '')}</div><div class="tvwm">desde ${esc(String(v.hora_inicio).slice(0, 5))} · ${dur(v.minutos_trabajados || 0)} trabajando</div>
@@ -3026,7 +3030,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   const rank = activos.filter(x => x.ef != null).sort((a, b) => b.ef - a.ef);
   const avisos = [];
   for (const v of enPausa) { const m = (ahoraMs - Date.parse(v.pausa.inicio)) / 60000; avisos.push({ cl: m > 15 ? 'bad' : 'warn', t: `${nombreCentro(v.centro)} en pausa hace ${dur(m)}`, d: v.pausa.motivo || '' }); }
-  const sinSamE = [...new Set(vM.filter(v => v.sam == null).map(v => v.estilo).filter(Boolean))];
+  const sinSamE = [...new Set(vM.filter(v => v.sam == null && !v.no_aplica).map(v => v.estilo).filter(Boolean))];
   if (sinSamE.length) avisos.push({ cl: 'warn', t: `Falta SAM: estilo ${sinSamE.join(', ')}`, d: 'Sin SAM no se calcula la eficiencia. Se pone en la pestaña SAM o se pasa desde Ingeniería.' });
   if (!metaU && mods.length) avisos.push({ cl: 'info', t: 'No hay meta cargada para hoy', d: 'Sin meta no se calcula la eficacia. Se carga en Cargar archivos (metas o plan).' });
   for (const x of activos) if (x.ef != null && x.ef < 0.6 && x.vs.length) avisos.push({ cl: 'bad', t: `${nombreCentro(x.c.nombre)} con eficiencia baja: ${pct(x.ef)}`, d: 'Por debajo del 60 %.' });

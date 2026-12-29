@@ -271,7 +271,8 @@
       a.perdidos += r.minutos_perdidos || 0;
       a.registros += 1;
       // la eficiencia solo usa registros con SAM; sin SAM sus unidades quedan aparte en sinSam
-      if (r.sam == null) a.sinSam += r.unidades || 0; else { a.producidos += Number(r.minutos_producidos) || 0; a.disponibles += Number(r.minutos_disponibles) || 0; }
+      // «No aplica»: ni eficiencia ni unidades sin SAM (pedido de Planificación, 29-dic)
+      if (r.sam == null) { if (!r.no_aplica) a.sinSam += r.unidades || 0; } else { a.producidos += Number(r.minutos_producidos) || 0; a.disponibles += Number(r.minutos_disponibles) || 0; }
     }
     for (const p of plan || []) {
       const id = k(p);
