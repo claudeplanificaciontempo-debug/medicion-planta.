@@ -726,6 +726,8 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
 
 .pppers{display:flex;flex-wrap:wrap;gap:8px}.pppb{background:#fff;border:1.5px solid #C9D3E3;border-radius:22px;padding:10px 16px;font-size:16px;font-weight:600;color:var(--tinta);cursor:pointer}
 .pppb:hover{border-color:var(--acento)}.pppb.on{background:var(--acento);border-color:var(--acento);color:#fff}.pppb.on::before{content:"✓ "}
+
+.ppsel{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ppsel img.ppfoto{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--nlinea);cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -4431,7 +4433,8 @@ async function ppTallas(task) {
   ]);
   const hechas = (t) => (ya || []).filter(y => (y.talla || null) === t).reduce((s, y) => s + y.unidades, 0);
   const tallas = (tl || []).length ? tl : [{ talla: null }], vino = PP.pers.filter(p => !ppDatos(p).novino);
-  caja.innerHTML = `<div class="ppsel"><b>${esc(pe.w || '')}</b> · estilo ${esc(pe.estilo || '')} · ${esc(clienteCorto(pe.cliente || ''))} <button class="btn claro chico" id="ppotraw">Otra W</button></div>
+  if (pe.foto_path) await urlsFotos([pe.foto_path]).catch(() => { });
+  caja.innerHTML = `<div class="ppsel">${imgFoto(pe.foto_path, 'foto ppfoto')}<div><b>${esc(pe.w || '')}</b><br>estilo ${esc(pe.estilo || '')} · ${esc(clienteCorto(pe.cliente || ''))}</div><button class="btn claro chico" id="ppotraw">Otra W</button></div>
     <h3 style="margin:10px 0 6px">2. ¿Quién la pulió?</h3><div class="pppers">${vino.map(p => `<button type="button" class="pppb" data-ppp="${p.id}">${esc(p.nombre)}</button>`).join('')}</div>
     <p class="pequeno" id="ppvarias" style="display:none;margin:6px 0 0">Si escoges a varias, las unidades se reparten entre ellas por igual.</p>
     <h3 style="margin:14px 0 6px">3. ¿Cuántas de cada talla?</h3>
