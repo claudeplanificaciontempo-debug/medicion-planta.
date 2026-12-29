@@ -275,6 +275,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 [data-tip]{cursor:help}td[data-tip]{text-decoration:underline dotted #9AA8C4;text-underline-offset:3px}
 .samlock{font-size:14px;opacity:.55;cursor:help;padding:0 6px}
 .avhora{font-size:12.5px;color:#5C6B80;margin-top:6px}.avhora.tarde{color:#8A4B00;background:#FFF4DE;border-radius:8px;padding:5px 8px}
+.lnkfalta{background:none;border:0;padding:0;color:#B0301E;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
 .pedw{cursor:pointer}.pedw:hover td{background:#F1F6FC}
 .movr{border:1px solid #E3E7ED;border-radius:10px;padding:8px 12px;margin-top:8px}.movh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.movh span{color:#4A5F8D}
 .movd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}.movd div{background:#F6F8FB;border-radius:8px;padding:4px 8px}.movd small{display:block;font-size:11px;color:#5C6B80}.movd b{font-size:15px}
@@ -1989,6 +1990,8 @@ let SAMVER = null; // filtro tocado en el resumen de SAM
 let CAMBIOS_SAM = new Map();
 let RUTASAM = null, RUTASAM_EN = 0; const SAMEXTRA = {}; // ruta de Odoo por pedido (para saber qué SAM necesita cada estilo) y centros agregados a mano en la tarjeta
 async function rutasSAM() { if (!RUTASAM || Date.now() - RUTASAM_EN > 300000) { const l = await traerTodo('rutas', 'task_id,centro,anulado'); RUTASAM = new Map(); for (const r of l) { if (r.anulado) continue; if (!RUTASAM.has(r.task_id)) RUTASAM.set(r.task_id, new Set()); RUTASAM.get(r.task_id).add(grupoDe(r.centro)); } RUTASAM_EN = Date.now(); } return RUTASAM; }
+// abre la pestaña SAM con ese estilo, para poner lo que falta
+function irASAM(estilo) { SAMVER = null; $('sbuscar').value = estilo || ''; $('sfiltro').value = 'falta'; $('slinea').value = ''; $('scat').value = ''; ir('sam'); }
 async function verSAM() {
   let RUTAS_SAM_V = null; try { RUTAS_SAM_V = await rutasSAM(); } catch (e) { /* sin rutas */ }
   try { const cs = await traerTodo('cambios', 'clave,antes,despues,motivo,por_nombre,en', q => q.eq('tipo', 'sam').order('en')); CAMBIOS_SAM = new Map(cs.map(c => [c.clave, c])); } catch (e) { /* sin registro */ }
@@ -2521,11 +2524,14 @@ async function verReportes() {
   { const EFD = await efMetaDefecto();
     const efDe = (c, f) => { const r = metasTodas.find(m => m.centro === c && (m.periodo || 'dia') === 'dia' && m.fecha === f && Number(m.eficiencia) > 0); return r ? Number(r.eficiencia) / 100 : EFD; };
     const cubierta = (c, f) => metas.some(m => m.centro === c && f >= m.fecha && f <= m.fin);
+    // por módulo y día: todos los minutos disponibles (W cerradas, en vivo y sin W) × eficiencia meta ÷ SAM promedio de lo que se trabajó
     const g = new Map();
-    for (const r of regs) { if (r.sinW || r.vivo || !r.hora_fin || r.sam == null || !(Number(r.sam) > 0) || cubierta(r.centro, r.fecha)) continue;
-      const k = r.centro + '|' + r.fecha, a = g.get(k) || { centro: r.centro, fecha: r.fecha, fin: r.fecha, periodo: 'dia', unidades: 0, real: 0, capacidad: true };
-      a.unidades += Number(r.minutos_disponibles || 0) * efDe(r.centro, r.fecha) / Number(r.sam); a.real += r.unidades || 0; g.set(k, a); }
-    for (const a of g.values()) { a.unidades = Math.round(a.unidades); if (a.unidades > 0) cumpl.push({ ...a, enCurso: a.fecha >= h && a.real < a.unidades }); } }
+    for (const r of regs) { if (cubierta(r.centro, r.fecha)) continue;
+      const k = r.centro + '|' + r.fecha, a = g.get(k) || { centro: r.centro, fecha: r.fecha, fin: r.fecha, periodo: 'dia', disp: 0, w: 0, ws: 0, real: 0, capacidad: true };
+      a.disp += Number(r.minutos_disponibles || 0); a.real += r.unidades || 0;
+      if (!r.sinW && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0) { a.w += Number(r.minutos_disponibles); a.ws += Number(r.minutos_disponibles) * Number(r.sam); }
+      g.set(k, a); }
+    for (const a of g.values()) { if (!(a.w > 0)) continue; a.unidades = Math.round(a.disp * efDe(a.centro, a.fecha) / (a.ws / a.w)); if (a.unidades > 0) cumpl.push({ ...a, enCurso: a.fecha >= h }); } }
   const cerradas = cumpl.filter(m => !m.enCurso); const dCumple = cerradas.filter(m => m.real >= m.unidades).length;
   const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
   const fc = cerradas.length ? dCumple / cerradas.length : null;
@@ -4875,9 +4881,10 @@ async function pintarCortes() {
   await urlsFotos(lista.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).foto_path));
   $('iclista').innerHTML = lista.length ? `<div class="tabla" style="max-height:340px"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th>Módulo en el plan</th><th class="n">Pedido</th><th>Corte</th><th></th></tr>${lista.map(x => {
     const p = PEDIDOS.find(y => y.task_id === x.task_id) || {}, e = est(x.task_id), sam = SAM[p.estilo + '|CONFECCION'];
-    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '')}</b></td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}${sam ? '' : ' · <span class="malo">falta SAM</span>'}</span></td><td>${esc(nombreCentro(x.centro))}</td><td class="n">${fmt(p.cantidad)}</td><td>${e.val ? `<span class="ch ok">${fmt(e.cort)} cortadas</span>` : e.n ? '<span class="ch warn">sin validar</span>' : '<span class="ch nd">sin tallas</span>'}</td><td><button class="btn claro chico" data-icw="${esc(x.task_id)}">Abrir</button></td></tr>`;
+    return `<tr><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || '')}</b></td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}${sam ? '' : ` · <button class="lnkfalta" data-irsam="${esc(p.estilo || '')}" title="Ir a poner el SAM de este estilo">falta SAM ›</button>`}</span></td><td>${esc(nombreCentro(x.centro))}</td><td class="n">${fmt(p.cantidad)}</td><td>${e.val ? `<span class="ch ok">${fmt(e.cort)} cortadas</span>` : e.n ? '<span class="ch warn">sin validar</span>' : '<span class="ch nd">sin tallas</span>'}</td><td><button class="btn claro chico" data-icw="${esc(x.task_id)}">Abrir</button></td></tr>`;
   }).join('')}</table></div>` : `<p class="pequeno">${t.length >= 2 ? 'No se encontró esa W.' : most === 'pend' ? 'Todas las W del plan de esta semana ya tienen el corte validado.' : 'No hay W en el plan de esta semana.'}</p>`;
   $('iclista').querySelectorAll('[data-icw]').forEach(b => b.onclick = () => abrirCorte(b.dataset.icw));
+  $('iclista').querySelectorAll('[data-irsam]').forEach(b => b.onclick = (ev) => { ev.stopPropagation(); irASAM(b.dataset.irsam); });
   if (ICW) abrirCorte(ICW, true);
 }
 // ---- Maquila y reparto entre módulos (pedido de Planificación, 28-dic) ----
