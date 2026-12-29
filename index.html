@@ -1192,13 +1192,13 @@ function tipR(r) {
   if (p && Math.abs(pe - p) > 0.005) t += `\nPersonas: eran ${fmt(p)}, pero a la vez trabajaban otras W del módulo, así que el tiempo se reparte y a esta le tocan ${fmt(pe, 2)}`;
   if (r.sam != null) t += `\n\nMinutos producidos = unidades × SAM\n${fmt(r.unidades)} u × ${fmt(r.sam, 3)} = ${fmt(r.minutos_producidos)}\n\nEficiencia = ${fmt(r.minutos_producidos)} ÷ ${fmt(r.minutos_disponibles)} = ${pct(r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null)}`;
   else t += '\n\nEsta W no tiene SAM, así que no entra en la eficiencia.';
-  if (r.minutos_ausentismo) t += `\n\nAusentismo: ${fmt(r.minutos_ausentismo)} min. Se muestran aparte y no se restan de los disponibles.`;
+  if (r.minutos_ausentismo) t += `\n\nAusentismo: ${fmt(r.minutos_ausentismo)} min. Las personas que salieron no cuentan en esos minutos, así que ya están fuera de los disponibles.`;
   return t;
 }
 function tipA(a) {
-  let t = `Suma de ${fmt(a.registros || 0)} ${a.registros === 1 ? 'tiempo registrado' : 'tiempos registrados'}.\n\nMinutos disponibles: en cada tiempo, personas × (hora de fin − hora de inicio − pausas). Si las mismas personas tenían varias W a la vez, el tiempo se reparte entre ellas.\nTotal: ${fmt(a.disponibles)} min (≈ ${fmt(a.disponibles / 60)} horas)\n\nMinutos producidos: en cada tiempo, unidades × SAM.\nTotal: ${fmt(a.producidos)} min\n\nEficiencia = ${fmt(a.producidos)} ÷ ${fmt(a.disponibles)} = ${pct(a.disponibles > 0 ? a.producidos / a.disponibles : null)}`;
+  let t = `Suma de ${fmt(a.registros || 0)} ${a.registros === 1 ? 'tiempo registrado' : 'tiempos registrados'}.\n\nMinutos disponibles: en cada tiempo, personas × (hora de fin − hora de inicio − pausas). Cada minuto de cada persona se reparte entre las W en que está; las pausas y las ausencias no cuentan. Así el módulo nunca pasa de sus personas.\nTotal: ${fmt(a.disponibles)} min (≈ ${fmt(a.disponibles / 60)} horas)\n\nMinutos producidos: en cada tiempo, unidades × SAM.\nTotal: ${fmt(a.producidos)} min\n\nEficiencia = ${fmt(a.producidos)} ÷ ${fmt(a.disponibles)} = ${pct(a.disponibles > 0 ? a.producidos / a.disponibles : null)}`;
   if (a.sinSam) t += `\n\n${fmt(a.sinSam)} u de W sin SAM no entran en el cálculo.`;
-  if (a.ausentismo) t += `\nAusentismo: ${fmt(a.ausentismo)} min, aparte; no se restan de los disponibles.`;
+  if (a.ausentismo) t += `\nAusentismo: ${fmt(a.ausentismo)} min; las personas que salieron no cuentan en esos minutos (ya están fuera de los disponibles).`;
   return t;
 }
 const dtip = (t) => ` data-tip="${esc(t)}"`;
@@ -2976,10 +2976,10 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
     const sinSam = x.ef == null && x.rs.some(r => r.sam == null);
     const ws = x.vs.map(v => { const p = PEDIDOS.find(y => y.task_id === v.task_id) || {}, cant = Number(p.cantidad) || 0, hechas = st && st.hechas[v.task_id] != null ? st.hechas[v.task_id] : (v.unidades || 0), av = cant ? Math.min(1, hechas / cant) : 0;
       const uhv = v.minutos_trabajados > 0 ? (v.unidades || 0) / v.minutos_trabajados * 60 : 0, efv = v.sam != null && v.minutos_disponibles > 0 ? v.minutos_producidos / v.minutos_disponibles : null;
-      return `<div class="tvw">${imgFoto(v.foto_path, 'tvwfoto')}<div class="tvwd"><div><b>${esc((v.w || '').replace('WH/MO/', 'W '))}</b> · estilo ${esc(v.estilo || '')}</div><div class="tvwm">desde ${esc(String(v.hora_inicio).slice(0, 5))} · ${dur(v.minutos_trabajados || 0)} trabajando · ${fmt(v.pers || 0, 0)} personas</div>
+      return `<div class="tvw">${imgFoto(v.foto_path, 'tvwfoto')}<div class="tvwd"><div><b>${esc((v.w || '').replace('WH/MO/', 'W '))}</b> · estilo ${esc(v.estilo || '')}</div><div class="tvwm">desde ${esc(String(v.hora_inicio).slice(0, 5))} · ${dur(v.minutos_trabajados || 0)} trabajando</div>
         <div class="tvwbar"><i style="width:${Math.round(av * 100)}%"></i></div><div class="tvwm"><b>${fmt(hechas)}</b> de ${fmt(cant)} u del pedido · hoy ${fmt(v.unidades || 0)} u · ${fmt(uhv, 0)} u/h · ${efv == null ? '<span class="malo">falta SAM</span>' : 'efic. ' + pct(efv)}</div></div></div>`; }).join('');
     return `<div class="tvmv ${pausa ? 'pausa' : corre ? 'corre' : ''}"><div class="tvmvh"><h3>${esc(nombreCentro(x.c.nombre))}</h3>${estado}</div>
-      <div class="tvmvk"><div class="tvdcol">${dona(x.ef, sinSam ? 'falta SAM' : 'eficiencia')}${x.d ? `<small class="tvdnota" title="${fmt(x.d.n, 0)} personas ${x.d.deDonde} desde las ${esc(x.d.ini)}, menos almuerzo y ausentismo. El tiempo sin W corriendo cuenta como no producido.${x.d.sinSam ? ' Hay W sin SAM que no suman.' : ''}">del día · ${fmt(x.d.n, 0)} pers. desde ${esc(x.d.ini)}${x.d.sinSam ? ' · hay W sin SAM' : ''}</small>` : ''}</div><div class="tvmvn"><div><b>${fmt(x.u)}</b><small>unidades hoy${x.m ? ' de ' + fmt(x.m.u) : ''}</small></div><div><b>${efc == null ? '—' : pct(efc)}</b><small>eficacia${x.m ? '' : ' · sin meta'}</small></div><div><b>${uhM ? fmt(uhM, 0) : '—'}</b><small>u por hora en el día</small></div></div></div>
+      <div class="tvmvk"><div class="tvdcol">${dona(x.ef, sinSam ? 'falta SAM' : 'eficiencia')}${x.d ? `<small class="tvdnota" title="${fmt(x.d.n, 0)} personas ${x.d.deDonde} desde las ${esc(x.d.ini)}, menos almuerzo y ausentismo. El tiempo sin W corriendo cuenta como no producido.${x.d.sinSam ? ' Hay W sin SAM que no suman.' : ''}">del día desde ${esc(x.d.ini)}${x.d.sinSam ? ' · hay W sin SAM' : ''}</small>` : ''}</div><div class="tvmvn"><div><b>${fmt(x.u)}</b><small>unidades hoy${x.m ? ' de ' + fmt(x.m.u) : ''}</small></div><div><b>${efc == null ? '—' : pct(efc)}</b><small>eficacia${x.m ? '' : ' · sin meta'}</small></div><div><b>${uhM ? fmt(uhM, 0) : '—'}</b><small>u por hora en el día</small></div></div></div>
       ${ws || '<div class="tvwm" style="margin-top:8px">Sin W corriendo ahora.</div>'}</div>`;
   };
   // ranking y avisos
@@ -4013,7 +4013,7 @@ const opcionesMotivo = (conPausas) => (conPausas ? `<optgroup label="Pausa (no e
 const PAUSA_REABIERTO = 'Estuvo cerrado';
 if ($('rmotivo')) $('rmotivo').innerHTML = '<option value="">Ninguno</option>' + opcionesMotivo(false);
 const tipoPausa = (m) => m === PAUSA_REABIERTO ? 'pausa' : (MOTIVOS_PAUSA.find(x => x.m === m) || { t: 'paro' }).t;
-const MOTIVOS_AUSENCIA = ['Cita médica', 'Enfermedad', 'Calamidad doméstica', 'Permiso personal', 'Trámite', 'Salió sin aviso', 'Otro'];
+const MOTIVOS_AUSENCIA = ['Cita médica', 'Enfermedad', 'Maternidad', 'Calamidad doméstica', 'Permiso personal', 'Trámite', 'Salió sin aviso', 'Otro'];
 const aMin = (h) => { const [a, b] = String(h || '0:0').slice(0, 5).split(':').map(Number); return a * 60 + b; };
 const deMin = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
 const durTexto = (min) => { min = Math.max(0, Math.round(min)); const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h ${m} min` : `${m} min`; };
