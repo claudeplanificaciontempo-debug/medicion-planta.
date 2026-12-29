@@ -673,6 +673,20 @@ body:not(.rol-jefa) .btn.claro:not(#s-tiempos .btn):not(#s-mitrabajo .btn):hover
 body:not(.rol-jefa) .btn.peligro:not(#s-tiempos .btn):not(#s-mitrabajo .btn){background:var(--tarjeta)!important;color:var(--bad)!important;border:1px solid #e3a5a5!important}
 body:not(.rol-jefa) .btn.chico:not(#s-tiempos .btn):not(#s-mitrabajo .btn){padding:4px 10px;font-size:12px}
 .ventana{border-radius:10px}
+
+/* Mi trabajo: eficiencia de los módulos (29-dic) */
+.mtm{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-bottom:12px}
+.mtmc{display:flex;gap:18px;align-items:center;background:#fff;border:1px solid var(--nlinea);border-left:10px solid #2F9E44;border-radius:10px;padding:14px 18px}
+.mtmc.nd{border-left-color:#9AA6B8}.mtmc.warn{border-left-color:#D69A2D;background:#FFF6E3}
+.mtmc.bad{border:2px solid #C4533F;border-left:10px solid #C4533F;background:#FDE8E5;animation:mtpulso 1.3s ease-in-out infinite}
+@keyframes mtpulso{50%{box-shadow:0 0 0 7px rgba(196,83,63,.30)}}
+@media (prefers-reduced-motion:reduce){.mtmc.bad{animation:none}}
+.mtmef{font-size:46px;font-weight:800;line-height:1;color:#2F9E44;min-width:150px;font-variant-numeric:tabular-nums;cursor:help}
+.mtmef small{display:block;font-size:13px;font-weight:600;color:var(--texto-2);margin-bottom:4px}.mtmef i{font-size:18px;font-style:normal;color:#A65A00}
+.mtmc.warn .mtmef{color:#B26A00}.mtmc.bad .mtmef{color:#B71C1C}.mtmc.nd .mtmef{color:#5b6474}
+.mtmd{flex:1;display:flex;flex-direction:column;gap:4px;font-size:15px}.mtmd b{font-size:19px;color:var(--tinta)}.mtmd strong{font-size:18px}
+.mtmbar{height:10px;background:#E6EBF2;border-radius:6px;overflow:hidden}.mtmbar i{display:block;height:100%;background:var(--acento)}
+.mtmal{margin-top:4px;background:#C4533F;color:#fff;font-weight:700;font-size:15px;padding:7px 12px;border-radius:6px}.mtmal.w{background:#D69A2D}
 </style>
 </head>
 <body>
@@ -823,6 +837,7 @@ body:not(.rol-jefa) .btn.chico:not(#s-tiempos .btn):not(#s-mitrabajo .btn){paddi
       <div class="tcab"><div><h2 style="margin:0">Mi trabajo</h2><span class="pequeno" id="mtsub"></span></div>
         <div><button class="btn claro chico" id="mtactualizar">Actualizar</button> <button class="btn claro chico" id="mtnotif" style="display:none">Avisarme también en este equipo</button></div></div>
     </div>
+    <div id="mtmods"></div>
     <div id="mtproc" style="display:none"></div>
     <div id="mting" style="display:none"></div>
     <div id="mtlista"></div>
@@ -5381,7 +5396,66 @@ const DUPLICADO = (e) => e && (e.code === '23505' || /duplicate key|unique/i.tes
 const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero', 'operativo'].includes(ROL);
 let MTPLEG; try { MTPLEG = new Set(JSON.parse(localStorage.getItem('mtpleg') || '[]')); } catch (e) { MTPLEG = new Set(); }
 const guardarPleg = () => { try { localStorage.setItem('mtpleg', JSON.stringify([...MTPLEG])); } catch (e) { } };
+// Eficiencia de los módulos en Mi trabajo (pedido de Planificación, 29-dic): la jefa ve su módulo; los demás, los módulos que trabajan hoy.
+// Mismo cálculo que la TV: personas por la jornada que va, menos almuerzo y ausencias; meta en unidades por la capacidad del módulo.
+async function pintarModsHoy() {
+  const caja = $('mtmods'), h = hoy();
+  const todos = ROL === 'jefa' ? [MI_MODULO].filter(Boolean) : modulosActivos().map(x => x.nombre).filter(esModulo);
+  if (!todos.length) { caja.innerHTML = ''; return; }
+  const [regs0, vivos0, { data: cfgM }, { data: efHoy }] = await Promise.all([
+    traerTodo('v_registros', '*', q => q.eq('fecha', h).in('centro', todos)),
+    registrosVivos(h, h).catch(() => []),
+    sb.from('ing_config').select('clave,valor').in('clave', ['eficiencia_meta', 'almuerzo_minutos']).then(x => x, () => ({ data: [] })),
+    sb.from('metas').select('centro,eficiencia').eq('fecha', h).eq('periodo', 'dia').then(x => x, () => ({ data: [] }))
+  ]);
+  const regs = [...regs0, ...vivos0.filter(v => todos.includes(v.centro))];
+  const mods = todos.filter(c => regs.some(r => r.centro === c));
+  if (!mods.length) { caja.innerHTML = ROL === 'jefa' ? '<div class="mtm"><div class="mtmc nd"><div class="mtmd"><b>' + esc(nombreCentro(MI_MODULO)) + '</b><span>Todavía no hay W iniciadas hoy.</span></div></div></div>' : ''; return; }
+  const cfgV = (k, d) => { const f = (cfgM || []).find(x => x.clave === k); return f && Number(f.valor) > 0 ? Number(f.valor) : d; };
+  const EF_META = cfgV('eficiencia_meta', 80) / 100, ALM_DEF = cfgV('almuerzo_minutos', 30);
+  const efMetaDe = (c) => { const f = (efHoy || []).find(x => x.centro === c && Number(x.eficiencia) > 0); return f ? Number(f.eficiencia) / 100 : EF_META; };
+  const ids = [...new Set(regs.map(r => r.id).filter(Boolean))];
+  const [{ data: asisH }, { data: ausH }, { data: rpH }, { data: pzH }] = await Promise.all([
+    sb.from('asistencia').select('persona_id,centro,presente').eq('fecha', h).in('centro', mods),
+    sb.from('v_ausencias').select('*').eq('fecha', h).in('centro', mods),
+    ids.length ? sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', ids) : Promise.resolve({ data: [] }),
+    ids.length ? sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', ids) : Promise.resolve({ data: [] })
+  ]);
+  const fila = (c) => {
+    const rs = regs.filter(r => r.centro === c), j = jornadaDe(c, h), ini = aMin(j.ini), fin = Math.min(ahoraMin(), aMin(j.fin));
+    const u = rs.reduce((a, r) => a + (r.unidades || 0), 0), EFM = efMetaDe(c);
+    const idc = new Set(rs.map(r => r.id));
+    let n = (asisH || []).filter(x => x.centro === c && x.presente).length;
+    if (!n) n = new Set((rpH || []).filter(x => idc.has(x.registro_id)).map(x => x.persona_id)).size;
+    if (!n) n = Math.max(0, ...rs.map(r => Number(r.personas) || 0));
+    let ef = null, disp = 0, prod = 0, capDia = 0;
+    if (n && fin > ini) {
+      const tramos = (pzH || []).filter(x => idc.has(x.registro_id) && /almuerzo/i.test(x.motivo || '')).map(x => [Math.max(ini, minutosDelDia(x.inicio, h)), Math.min(fin, x.fin ? minutosDelDia(x.fin, h) : fin)]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+      let alm = 0, hasta = -1; for (const [a, b] of tramos) { const a2 = Math.max(a, hasta); if (b > a2) alm += b - a2; hasta = Math.max(hasta, b); }
+      const aus = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + Math.min(minutosAusencia(x), fin - ini), 0);
+      disp = n * (fin - ini - alm) - aus;
+      const cs = rs.filter(r => r.sam != null); prod = cs.reduce((t, r) => t + Number(r.minutos_producidos || 0), 0);
+      if (disp > 0 && cs.length) ef = prod / disp;
+      const ji = aMin(j.ini), jf = aMin(j.fin);
+      const ausDia = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + (x.nota === 'No vino' ? jf - ji : Math.max(0, Math.min(jf, x.vuelve ? aMin(x.vuelve) : jf) - Math.max(ji, aMin(x.sale)))), 0);
+      capDia = Math.max(0, n * (jf - ji - Math.max(alm, ALM_DEF)) - ausDia);
+    }
+    const cs = rs.filter(r => r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0);
+    let meta = null, esp = null;
+    if (cs.length && capDia > 0) { const w = cs.reduce((t, r) => t + Number(r.minutos_disponibles), 0), samR = cs.reduce((t, r) => t + Number(r.sam) * Number(r.minutos_disponibles), 0) / w; meta = Math.round(capDia * EFM / samR); esp = Math.round(Math.max(0, disp) * EFM / samR); }
+    const sinSam = rs.some(r => r.sam == null && !r.no_aplica);
+    const cl = ef == null ? 'nd' : ef >= EFM ? 'ok' : ef >= EFM * 0.75 ? 'warn' : 'bad';
+    const alerta = cl === 'bad' ? `<div class="mtmal">⚠ Eficiencia muy baja: la meta es ${pct(EFM)}</div>` : cl === 'warn' ? `<div class="mtmal w">Por debajo de la meta de ${pct(EFM)}</div>` : '';
+    const tip = `Eficiencia del día: minutos producidos (unidades × SAM) ÷ minutos de ${fmt(n, 0)} personas desde las ${j.ini}, menos almuerzo y ausencias. El tiempo sin W corriendo cuenta como no producido.${sinSam ? ' Hay W sin SAM que no suman.' : ''}`;
+    const tipU = meta ? `Meta del día por la capacidad del módulo: minutos de las personas en la jornada × ${pct(EFM)} ÷ SAM de lo que se cose. A esta hora debería llevar ${fmt(esp)} u.` : 'Sin meta: falta el SAM de lo que se cose.';
+    return `<div class="mtmc ${cl}"><div class="mtmef" data-tip="${esc(tip)}"><small>Eficiencia</small>${ef == null ? (sinSam ? '<i>falta SAM</i>' : '—') : pct(ef)}</div>
+      <div class="mtmd"><b>${esc(nombreCentro(c))}</b><span data-tip="${esc(tipU)}"><strong>${fmt(u)}</strong> u hechas hoy${meta ? ` de <strong>${fmt(meta)}</strong> de meta` : ''}</span>
+      ${meta ? `<div class="mtmbar"><i style="width:${Math.min(100, Math.round(100 * u / meta))}%"></i></div><span class="pequeno">${pct(u / meta)} de la meta · a esta hora debería llevar ${fmt(esp)} u</span>` : ''}${alerta}</div></div>`;
+  };
+  caja.innerHTML = `<div class="mtm">${mods.map(fila).join('')}</div>`;
+}
 async function pintarEnProceso() {
+  pintarModsHoy().catch(() => { $('mtmods').innerHTML = ''; });
   const caja = $('mtproc');
   if (TJ.relojMT) { clearInterval(TJ.relojMT); TJ.relojMT = null; }
   if (!PUEDE_PROC()) { caja.style.display = 'none'; caja.innerHTML = ''; return; }
