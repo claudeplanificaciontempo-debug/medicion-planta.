@@ -938,7 +938,7 @@ body.con-ventana{overflow:hidden}
   <section id="s-metas">
     <div class="tarjeta">
       <h2>Metas</h2>
-      <p class="pequeno">Meta en unidades de cada centro y, si la tienes, la eficiencia meta. Puede ser del día, de la semana o del mes. Se guarda al salir de cada casilla y aparece ✓ Guardado en la fila. La TV usa las metas diarias de los módulos.</p>
+      <p class="pequeno">La meta es la eficiencia: todos los centros usan 80 % salvo que pongas otra. Las unidades de la meta no se escriben: salen solas de los minutos disponibles de las personas × la eficiencia meta ÷ el SAM de lo que se trabaja. Se guarda al salir de cada casilla.</p>
       <div class="fila" style="max-width:900px">
         <div><label>Tipo de meta</label><select id="mperiodo"><option value="dia">Diaria</option><option value="semana">Semanal</option><option value="mes">Mensual</option></select></div>
         <div><label>Fecha</label><input id="mfecha" type="date"></div>
@@ -1181,6 +1181,8 @@ const CLAVE_SB = 'sb_publishable_kVOYZvQfSVT5viTFFz0btA_si1iN4Za';
 const sb = supabase.createClient(URL_SB, CLAVE_SB);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let EFMETA_CACHE = null;
+async function efMetaDefecto() { if (EFMETA_CACHE != null) return EFMETA_CACHE; try { const { data } = await sb.from('ing_config').select('valor').eq('clave', 'eficiencia_meta'); const v = data && data[0] ? Number(data[0].valor) : 0; EFMETA_CACHE = (v > 0 ? v : 80) / 100; } catch (e) { EFMETA_CACHE = 0.8; } return EFMETA_CACHE; }
 const fmt = (n, d = 0) => n == null || isNaN(n) ? '' : Number(n).toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maximumFractionDigits: 1 }) + ' %';
 // texto del cálculo que aparece al pasar el mouse
@@ -2465,6 +2467,7 @@ async function verReportes() {
   const planDia = plan.filter(p => (p.periodo || 'dia') === 'dia' && pasa(p.centro) && p.fecha >= desde);
   plan = [...planDia];
   planSem.forEach(p => { for (let i = 0; i < 5; i++) { const f = sumarDias(p.fecha, i); if (f >= desde && f <= hasta) plan.push({ ...p, fecha: f, unidades: (p.unidades || 0) / 5 }); } });
+  const metasTodas = metas || [];
   metas = metas.filter(m => pasa(m.centro) && m.unidades > 0).map(m => ({ ...m, periodo: m.periodo || 'dia', fin: Logica.finPeriodo(m.fecha, m.periodo || 'dia') })).filter(m => m.fin >= desde);
   let regsMeta = [];
   if (metas.length) {
@@ -2472,6 +2475,15 @@ async function verReportes() {
     regsMeta = await traerTodo('registros', 'fecha,centro,unidades', q => q.eq('anulado', false).gte('fecha', ini).lte('fecha', fin));
   }
   const cumpl = metas.map(m => { const real = regsMeta.filter(r => r.centro === m.centro && r.fecha >= m.fecha && r.fecha <= m.fin).reduce((a, r) => a + (r.unidades || 0), 0); return { ...m, real, enCurso: m.fin >= h && real < m.unidades }; });
+  // Sin meta en unidades: la meta sale de la capacidad, minutos disponibles × eficiencia meta ÷ SAM (pedido de Planificación, 29-dic)
+  { const EFD = await efMetaDefecto();
+    const efDe = (c, f) => { const r = metasTodas.find(m => m.centro === c && (m.periodo || 'dia') === 'dia' && m.fecha === f && Number(m.eficiencia) > 0); return r ? Number(r.eficiencia) / 100 : EFD; };
+    const cubierta = (c, f) => metas.some(m => m.centro === c && f >= m.fecha && f <= m.fin);
+    const g = new Map();
+    for (const r of regs) { if (r.vivo || !r.hora_fin || r.sam == null || !(Number(r.sam) > 0) || cubierta(r.centro, r.fecha)) continue;
+      const k = r.centro + '|' + r.fecha, a = g.get(k) || { centro: r.centro, fecha: r.fecha, fin: r.fecha, periodo: 'dia', unidades: 0, real: 0, capacidad: true };
+      a.unidades += Number(r.minutos_disponibles || 0) * efDe(r.centro, r.fecha) / Number(r.sam); a.real += r.unidades || 0; g.set(k, a); }
+    for (const a of g.values()) { a.unidades = Math.round(a.unidades); if (a.unidades > 0) cumpl.push({ ...a, enCurso: a.fecha >= h && a.real < a.unidades }); } }
   const cerradas = cumpl.filter(m => !m.enCurso); const dCumple = cerradas.filter(m => m.real >= m.unidades).length;
   const kc = (x, ok, warn) => ({ ok: '', warn: ' k-warn', bad: ' k-bad', nd: ' k-nd' })[nivel(x, ok, warn)];
   const fc = cerradas.length ? dCumple / cerradas.length : null;
@@ -2744,28 +2756,31 @@ async function verMetas() {
   if (error) return msg('mmsg', 'error', 'No se pudieron leer las metas: ' + esc(error.message));
   const m = new Map((data || []).map(x => [x.centro, x]));
   let area = '';
-  $('mtabla').innerHTML = '<tr><th>Centro</th><th>Meta en unidades</th><th>Eficiencia meta</th><th>Nota</th><th></th></tr>' + centrosMeta().map(c => {
-    const x = m.get(c.nombre) || {}; const a = areaDe(c.nombre); const sub = a !== area ? `<tr class="harea"><td colspan="5">${esc(a)}</td></tr>` : ''; area = a;
-    return `${sub}<tr${x.unidades != null ? ' class="propio"' : ''}><td><b>${esc(nombreCentro(c.nombre))}</b></td><td><span class="mcaja"><input class="meta" type="number" min="0" inputmode="numeric" placeholder="0" data-m="${esc(c.nombre)}" data-c="unidades" value="${x.unidades ?? ''}"><i>u</i></span></td><td><span class="mcaja"><input class="meta" type="number" min="0" max="200" step="0.1" inputmode="decimal" placeholder="—" data-m="${esc(c.nombre)}" data-c="eficiencia" value="${x.eficiencia ?? ''}"><i>%</i></span></td><td><input class="mnota" placeholder="Opcional" data-m="${esc(c.nombre)}" data-c="nota" value="${esc(x.nota || '')}"></td><td class="estmeta" data-est="${esc(c.nombre)}">${x.unidades != null ? '✓ Guardada' : ''}</td></tr>`;
+  const EFD = Math.round(await efMetaDefecto() * 100);
+  $('mtabla').innerHTML = '<tr><th>Centro</th><th>Eficiencia meta</th><th>Nota</th><th></th></tr>' + centrosMeta().map(c => {
+    const x = m.get(c.nombre) || {}; const a = areaDe(c.nombre); const sub = a !== area ? `<tr class="harea"><td colspan="4">${esc(a)}</td></tr>` : ''; area = a;
+    return `${sub}<tr${x.eficiencia != null ? ' class="propio"' : ''}><td><b>${esc(nombreCentro(c.nombre))}</b></td><td><span class="mcaja"><input class="meta" type="number" min="1" max="200" step="0.1" inputmode="decimal" placeholder="${EFD}" data-m="${esc(c.nombre)}" data-c="eficiencia" value="${x.eficiencia ?? ''}"><i>%</i></span></td><td><input class="mnota" placeholder="Opcional" data-m="${esc(c.nombre)}" data-c="nota" value="${esc(x.nota || '')}"></td><td class="estmeta" data-est="${esc(c.nombre)}">${x.eficiencia != null ? '✓ Propia' : `usa ${EFD} %`}</td></tr>`;
   }).join('');
-  $('mtabla').querySelectorAll('[data-m]').forEach(el => el.onchange = () => guardarMeta(f, per, el.dataset.m));
-  $('mmsg').innerHTML = '';
+  const soloVer = ROL !== 'admin';
+  $('mcopiar').style.display = soloVer ? 'none' : '';
+  $('mtabla').querySelectorAll('[data-m]').forEach(el => { if (soloVer) el.disabled = true; else el.onchange = () => guardarMeta(f, per, el.dataset.m); });
+  $('mmsg').innerHTML = soloVer ? '<div class="aviso">Solo el administrador puede cambiar las metas; aquí las puedes ver.</div>' : '';
 }
 async function guardarMeta(fecha, periodo, centro) {
-  const v = (c) => $('mtabla').querySelector(`[data-m="${CSS.escape(centro)}"][data-c="${c}"]`).value;
+  const v = (c) => { const el = $('mtabla').querySelector(`[data-m="${CSS.escape(centro)}"][data-c="${c}"]`); return el ? el.value : ''; };
   const est = $('mtabla').querySelector(`[data-est="${CSS.escape(centro)}"]`);
   const u = v('unidades'), e = v('eficiencia'), nota = v('nota').trim() || null;
-  if (u === '' && e === '' && !nota) {
+  if (e === '' && !nota) {
     const { error } = await sb.from('metas').delete().eq('fecha', fecha).eq('centro', centro).eq('periodo', periodo);
     if (error) return aviso('No se borró la meta: ' + esc(error.message), true);
-    est.textContent = ''; return aviso(`Meta de ${esc(nombreCentro(centro))} quitada`);
+    est.textContent = 'usa la de todos'; return aviso(`${esc(nombreCentro(centro))} vuelve a usar la eficiencia meta de todos`);
   }
-  if (u === '') { est.textContent = 'Falta la meta en unidades'; return; }
+  if (e === '') { est.textContent = 'Falta la eficiencia meta'; return; }
   est.textContent = 'Guardando…';
-  const { error } = await sb.from('metas').upsert({ fecha, periodo, centro, unidades: Math.round(+u), eficiencia: e === '' ? null : +e, nota, por: YO.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,centro,periodo' });
+  const { error } = await sb.from('metas').upsert({ fecha, periodo, centro, unidades: u === '' ? null : Math.round(+u), eficiencia: e === '' ? null : +e, nota, por: YO.id, actualizado: new Date().toISOString() }, { onConflict: 'fecha,centro,periodo' });
   if (error) { est.textContent = 'No se guardó'; return aviso('No se guardó la meta: ' + esc(error.message), true); }
   est.textContent = '✓ Guardado ' + horaCorta();
-  aviso(`✓ Meta guardada: ${esc(nombreCentro(centro))}, ${fmt(+u)} u`);
+  aviso(u === '' ? `✓ Eficiencia meta guardada: ${esc(nombreCentro(centro))}, ${fmt(+e, 1)} %` : `✓ Meta guardada: ${esc(nombreCentro(centro))}, ${fmt(+u)} u`);
 }
 $('mfecha').onchange = verMetas; $('mperiodo').onchange = verMetas;
 $('mcopiar').onclick = async () => {
@@ -2840,6 +2855,7 @@ async function pintarTV() {
     return { u, ef, esperado: enCurso ? esperado : u, tipo: 'dia' };
   };
   const nomPer = Logica.nombrePeriodo(desde, per);
+  const EFMT = await efMetaDefecto();
   $('tvtitulo').textContent = per === 'dia' ? (esHoy ? 'Planta hoy' : 'Planta el ' + nomPer) : per === 'semana' ? 'Planta · ' + nomPer : 'Planta · ' + nomPer;
   $('tvhora').textContent = enCurso ? `Actualizado ${ahora}` + (esHoy ? ` · a esta hora cada centro debería llevar el ${Math.round(ritmoHoy * 100)} % de su meta` : ' · período en curso') : (per === 'dia' ? 'Día completo' : 'Período completo');
   const filtroArea = $('tvarea').value;
@@ -2855,7 +2871,10 @@ async function pintarTV() {
     const prod = conSam.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0);
     const disp = conSam.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
     const ef = disp > 0 ? prod / disp : null;
-    const m = metaDe(c.nombre); const mu = m ? m.u : null;
+    let m = metaDe(c.nombre);
+    if (!m) { const cs2 = conSam.filter(r => Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (cs2.length) { const ef0 = EFMT;
+      const esp = Math.round(cs2.reduce((t, r) => t + Number(r.minutos_disponibles) * ef0 / Number(r.sam), 0)); if (esp > 0) m = { u: esp, ef: ef0 * 100, esperado: esp, tipo: 'capacidad' }; } }
+    const mu = m ? m.u : null;
     const ar = areaDe(c.nombre); const A = areas[ar] || (areas[ar] = { real: 0, meta: 0, esp: 0, realM: 0, prod: 0, disp: 0, html: [], cent: [] });
     A.real += real; A.prod += prod; A.disp += disp; if (mu) { A.meta += mu; A.esp += m.esperado || 0; A.realM += real; }
     A.cent.push({ nombre: c.nombre, modulo: !!c.es_modulo, real, prod, disp, meta: mu || 0, esp: mu ? m.esperado || 0 : 0, realM: mu ? real : 0 });
@@ -2934,9 +2953,11 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   const { data: cfgM } = await sb.from('ing_config').select('clave,valor').in('clave', ['eficiencia_meta', 'almuerzo_minutos']).then(x => x, () => ({ data: [] }));
   const cfgV = (k, d) => { const f = (cfgM || []).find(x => x.clave === k); return f && Number(f.valor) > 0 ? Number(f.valor) : d; };
   const EF_META = cfgV('eficiencia_meta', 80) / 100, ALM_DEF = cfgV('almuerzo_minutos', 30);
+  const { data: efHoy } = await sb.from('metas').select('centro,eficiencia').eq('fecha', hoy()).eq('periodo', 'dia').then(x => x, () => ({ data: [] }));
+  const efMetaDe = (c) => { const f = (efHoy || []).find(x => x.centro === c && x.eficiencia != null && Number(x.eficiencia) > 0); return f ? Number(f.eficiencia) / 100 : EF_META; };
   const [{ data: asisH }, { data: ausH }, { data: rpH }, { data: pzH }] = await Promise.all([
     sb.from('asistencia').select('persona_id,centro,presente').eq('fecha', h).in('centro', nomMods),
-    sb.from('ausencias').select('*').eq('fecha', h).in('centro', nomMods),
+    sb.from('v_ausencias').select('*').eq('fecha', h).in('centro', nomMods),
     idsM.length ? sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', idsM) : Promise.resolve({ data: [] }),
     idsM.length ? sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', idsM) : Promise.resolve({ data: [] })
   ]).catch(() => [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]);
@@ -2960,16 +2981,16 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
     return { ef: cs.length ? prod / disp : null, prod, disp, n, deDonde, ini: j.ini, mins: fin - ini - alm, sinSam: rs.some(r => r.sam == null), capDia };
   };
   // Meta por capacidad del módulo (pedido de Planificación, 29-dic): minutos de las personas × eficiencia meta ÷ SAM de lo que corre
-  const metaCap = (rs, d) => {
-    if (!d) return null; const cs = rs.filter(r => r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (!cs.length) return null;
+  const metaCap = (c, rs, d) => {
+    if (!d) return null; const EFM = efMetaDe(c); const cs = rs.filter(r => r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (!cs.length) return null;
     const w = cs.reduce((t, r) => t + Number(r.minutos_disponibles), 0), samR = cs.reduce((t, r) => t + Number(r.sam) * Number(r.minutos_disponibles), 0) / w;
-    return { u: Math.round(d.capDia * EF_META / samR), esperado: Math.round(d.disp * EF_META / samR), ef: EF_META * 100, tipo: 'capacidad', samR, cap: d.capDia };
+    return { u: Math.round(d.capDia * EFM / samR), esperado: Math.round(d.disp * EFM / samR), ef: EFM * 100, tipo: 'capacidad', samR, cap: d.capDia };
   };
   const uHoy = rM.reduce((a, r) => a + (r.unidades || 0), 0);
   const uh = vM.reduce((a, v) => a + (v.minutos_trabajados > 0 ? (v.unidades || 0) / v.minutos_trabajados * 60 : 0), 0);
   const pers = vM.reduce((a, v) => a + (Number(v.pers) || 0), 0), enPausa = vM.filter(v => v.pausa);
   // tarjetas de los módulos con algo hoy
-  const activos = mods.map(c => { const rs = regs.filter(r => r.centro === c.nombre); const d = rs.length ? efDia(c.nombre, rs) : null; return { c, rs, vs: rs.filter(r => r.vivo), d, ef: d ? d.ef : efDe(rs), u: rs.reduce((a, r) => a + (r.unidades || 0), 0), m: metaDe(c.nombre) || metaCap(rs, d) }; }).filter(x => x.rs.length);
+  const activos = mods.map(c => { const rs = regs.filter(r => r.centro === c.nombre); const d = rs.length ? efDia(c.nombre, rs) : null; return { c, rs, vs: rs.filter(r => r.vivo), d, ef: d ? d.ef : efDe(rs), u: rs.reduce((a, r) => a + (r.unidades || 0), 0), m: metaDe(c.nombre) || metaCap(c.nombre, rs, d) }; }).filter(x => x.rs.length);
   const metasM = activos.map(x => x.m).filter(Boolean), metaU = metasM.reduce((a, m) => a + m.u, 0), espU = metasM.reduce((a, m) => a + (m.esperado || 0), 0);
   const eficaciaP = espU > 0 ? uHoy / espU : null;
   const uhDia = activos.reduce((t, x) => t + (x.d && x.d.mins > 0 ? x.u / x.d.mins * 60 : 0), 0);
@@ -4440,7 +4461,7 @@ async function finalizarTiempo(confirmado) {
   try {
     const [{ data: asis }, { data: aus }, { data: otros }, { data: rpers }] = await Promise.all([
       sb.from('asistencia').select('persona_id,presente').eq('fecha', a.fecha).eq('centro', a.centro),
-      sb.from('ausencias').select('persona_id,sale,vuelve').eq('fecha', a.fecha).eq('centro', a.centro),
+      sb.from('v_ausencias').select('persona_id,sale,vuelve').eq('fecha', a.fecha).eq('centro', a.centro),
       sb.from('registros').select('id,hora_inicio,hora_fin').eq('fecha', a.fecha).eq('centro', a.centro).eq('anulado', false),
       sb.from('registro_personas').select('persona_id').eq('registro_id', a.id)
     ]);
