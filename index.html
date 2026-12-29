@@ -5272,7 +5272,10 @@ async function calcularAvisos() {
     sb.from('asistencia').select('centro').eq('fecha', f).in('centro', mods)
   ]);
   const conPers = new Set((pers || []).map(x => x.centro)), conAsis = new Set((asis || []).map(x => x.centro));
-  const sinAsis = mods.filter(m => conPers.has(m) && !conAsis.has(m) && tarde(m));
+  // Con W iniciadas hoy ya salen las personas en cada W: no hace falta avisar. La jefa no marca asistencia: a ella no se le avisa.
+  const { data: regHoy } = await sb.from('registros').select('centro').eq('fecha', f).eq('anulado', false).in('centro', mods);
+  const conRegHoy = new Set((regHoy || []).map(x => x.centro));
+  const sinAsis = jefa ? [] : mods.filter(m => conPers.has(m) && !conAsis.has(m) && !conRegHoy.has(m) && tarde(m));
   if (sinAsis.length) lista.push({ n: 'warn', t: jefa ? 'Todavía no marcan la asistencia de hoy' : `Sin asistencia marcada: ${sinAsis.map(nombreCentro).join(', ')}`, d: jefa ? '¿Necesita un cambio? Diríjase donde un supervisor.' : 'Márcala en Registrar. Las jefas no la marcan.', ir: 'tiempos', mod: sinAsis[0] });
   if (!jefa) {
     const sinPers = mods.filter(m => !conPers.has(m));
