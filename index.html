@@ -2619,10 +2619,12 @@ async function verMovimientosW(task) {
   const hm = (iso) => iso ? horaDe(iso) : 'ahora', mins = (a, b) => Math.max(0, ((b ? Date.parse(b) : Date.now()) - Date.parse(a)) / 60000);
   const cant = Number(p.cantidad) || 0, base = (pt || []).reduce((t, x) => t + ((x.cortado ?? x.pedido) || 0), 0);
   // la suma se compara por centro: confección (módulos) contra lo cortado o pedido
-  const enMod = (rs || []).filter(r => esModulo(r.centro)), totMod = enMod.reduce((t, r) => t + (r.unidades || 0), 0), tope = base || cant;
+  // tope: lo cortado (por tallas o lo registrado en Corte, lo que sea mayor); si no hay, el pedido
+  const enCorte = (rs || []).filter(r => /^CORTE/i.test(r.centro)).reduce((t, r) => t + (r.unidades || 0), 0);
+  const enMod = (rs || []).filter(r => esModulo(r.centro)), totMod = enMod.reduce((t, r) => t + (r.unidades || 0), 0), tope = Math.max(base, enCorte) || cant;
   await urlsFotos([p.foto_path]).catch(() => { });
   v.innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><h3 style="margin:0">Movimientos de la ${esc(p.w || '')}</h3><span class="pequeno">estilo <b>${esc(p.estilo || '')}</b> · pedido ${fmt(cant)} u${base && base !== cant ? ` · cortado ${fmt(base)}` : ''} · en módulos ${fmt(totMod)} u</span></div></div>
-    ${tope && totMod > tope ? `<div class="aviso" style="margin:8px 0">En los módulos suma <b>${fmt(totMod)} u</b> y el ${base ? 'corte' : 'pedido'} es de <b>${fmt(tope)}</b>: hay ${fmt(totMod - tope)} de más.</div>` : ''}
+    ${tope && totMod > tope ? `<div class="aviso" style="margin:8px 0">En los módulos suma <b>${fmt(totMod)} u</b> y el ${base || enCorte ? 'corte' : 'pedido'} es de <b>${fmt(tope)}</b>: hay ${fmt(totMod - tope)} de más.</div>` : ''}
     ${(rs || []).length ? `<div class="tabla" style="margin-top:8px"><table class="movt"><tr><th>Día</th><th>Centro</th><th>Horario</th><th class="n">Unidades</th><th>Paros</th><th class="n">Eficiencia</th><th>Registró</th></tr>${(rs || []).map(r => {
       const pzs = (pz || []).filter(x => x.registro_id === r.id), tls = (rt || []).filter(x => x.registro_id === r.id && x.unidades), cs = (cb || []).filter(x => x.clave === String(r.id));
       const ef = r.sam != null && r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null, mP = pzs.reduce((t, x) => t + mins(x.inicio, x.fin), 0);
@@ -2808,18 +2810,21 @@ async function registrosVivos(desde, hasta) {
   const h = hoy(); if (h < desde || h > hasta) return [];
   const { data: ab } = await sb.from('registros').select('*').is('hora_fin', null).eq('anulado', false).eq('fecha', h);
   if (!(ab || []).length) return [];
-  const [{ data: pz }, { data: rpv }] = await Promise.all([sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', ab.map(a => a.id)), sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', ab.map(a => a.id))]);
+  const [{ data: pz }, { data: rpv }, { data: mv }] = await Promise.all([sb.from('pausas').select('registro_id,inicio,fin,motivo').in('registro_id', ab.map(a => a.id)), sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', ab.map(a => a.id)),
+    sb.rpc('minutos_vivos', { p_fecha: h }).then(x => x, () => ({ data: [] }))]);
+  // minutos-persona de cada tiempo abierto con el mismo reparto que los cerrados (minuto a minuto, sin pausas ni ausencias)
+  const MV = new Map((mv || []).map(x => [Number(x.registro_id), Number(x.minutos_persona)]));
   const enCuantas = {}; for (const x of rpv || []) enCuantas[x.persona_id] = (enCuantas[x.persona_id] || 0) + 1;
   const reparto = (a) => { const ps = (rpv || []).filter(x => x.registro_id === a.id); return ps.length ? ps.reduce((t, x) => t + 1 / enCuantas[x.persona_id], 0) : Number(a.personas) || 0; };
   const ahoraMin = minutosDelDia(new Date().toISOString(), h);
   return ab.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, c = CENTROS.find(x => x.nombre === a.centro) || {};
     const ini = aMin(a.hora_inicio), fin = Math.max(ini, ahoraMin), m = minutosPausas((pz || []).filter(x => x.registro_id === a.id), h, ini, fin);
-    const trab = Math.max(0, fin - ini - m.pausa), sam = SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] ?? null, n = reparto(a);
+    const trab = Math.max(0, fin - ini - m.pausa), sam = SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] ?? null, n = MV.has(a.id) && trab > 0 ? MV.get(a.id) / trab : reparto(a);
     const pAb = (pz || []).find(x => x.registro_id === a.id && !x.fin);
     return { ...a, vivo: true, pausa: pAb ? { motivo: pAb.motivo, inicio: pAb.inicio } : null, pers: n, hora_fin: horaCorta() + ':00', minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: 0,
       estilo: p.estilo, cliente: p.cliente, w: p.w, oc: p.oc, fecha_entrega: p.fecha_entrega, categoria: p.categoria, categoria_padre: p.categoria_padre, foto_path: p.foto_path,
-      grupo_sam: c.grupo_sam, es_modulo: c.es_modulo, sam, minutos_trabajados: trab, minutos_disponibles: n * trab, minutos_producidos: sam == null ? null : (a.unidades || 0) * sam };
+      grupo_sam: c.grupo_sam, es_modulo: c.es_modulo, sam, minutos_trabajados: trab, personas_ef: MV.has(a.id) && trab > 0 ? MV.get(a.id) / trab : null, minutos_disponibles: MV.has(a.id) ? MV.get(a.id) : n * trab, minutos_producidos: sam == null ? null : (a.unidades || 0) * sam };
   });
 }
 let TV_PER = 'dia';
