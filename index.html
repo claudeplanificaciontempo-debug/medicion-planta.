@@ -1179,7 +1179,7 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
         <div><label>ID</label><input id="oid" placeholder="Ej.: 1045 o jperez" autocomplete="off"></div>
         <div><label>Nombre</label><input id="onombre"></div>
         <div><label>PIN (6 números)</label><input id="opin" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-        <div><label>Permiso</label><select id="orol"><option value="operativo">Operario</option><option value="jefa">Jefa de módulo</option><option value="ingeniero">Ingeniero</option><option value="supervisor">Supervisor</option></select></div>
+        <div><label>Permiso</label><select id="orol"><option value="operativo">Operario</option><option value="jefa">Jefa de módulo</option><option value="jefa_rep">Supervisora de área (su centro y reportes)</option><option value="ingeniero">Ingeniero</option><option value="supervisor">Supervisor</option></select></div>
         <div><label>Módulo (para la jefa)</label><select id="omod"></select></div>
         <div style="align-self:end"><button class="btn" id="ocrear">Crear usuario</button></div>
       </div>
@@ -1503,13 +1503,15 @@ async function iniciar() {
   ROL = r.data || 'ninguno';
   document.body.classList.toggle('rol-jefa', ROL === 'jefa');
   let miNombre = '';
-  try { const pf = await sb.from('perfiles').select('nombre,modulo,revisa_ing').eq('id', YO.id).maybeSingle(); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_REVISA = !!(pf.data && pf.data.revisa_ing); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
-  $('quien').innerHTML = `<button type="button" class="minombre miclave" id="bmiclave" title="${esc(nombreCuenta(YO.email))} · toca para cambiar tu clave">${esc(miNombre || nombreCuenta(YO.email))} <span class="mcl">▾</span></button> <span class="chip">${esc(nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
+  try { const pf = await sb.from('perfiles').select('nombre,modulo,revisa_ing,ve_reportes').eq('id', YO.id).maybeSingle(); MI_VE_REP = !!(pf.data && pf.data.ve_reportes); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_REVISA = !!(pf.data && pf.data.revisa_ing); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
+  $('quien').innerHTML = `<button type="button" class="minombre miclave" id="bmiclave" title="${esc(nombreCuenta(YO.email))} · toca para cambiar tu clave">${esc(miNombre || nombreCuenta(YO.email))} <span class="mcl">▾</span></button> <span class="chip">${esc(ROL === 'jefa' && MI_VE_REP ? 'Supervisora de área' : nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bmiclave').onclick = cambiarMiClave;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
   if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
   await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
   if (['admin', 'supervisor', 'ingeniero'].includes(ROL)) cargarIng().then(() => { statsIng(); return rellenarSAMIng(); }).catch(() => { }); // SAM de Ingeniería que falta en la pestaña SAM
+  // Supervisora de área (29-dic): una jefa que además ve la reportería
+  if (ROL === 'jefa' && MI_VE_REP) for (const k of PANT_REPORTES) if (!PANTALLAS[k].roles.includes('jefa')) PANTALLAS[k].roles.push('jefa');
   armarMenu();
   if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
   urlsFotos(PEDIDOS.filter(abierto).map(p => p.foto_path)).catch(() => { });
@@ -1544,7 +1546,8 @@ function cambiarMiClave() {
 const DOMINIO_OPERARIO = '@operario.planta.local';
 const correoLogin = (v) => { v = v.trim(); return v.includes('@') ? v : v.toLowerCase() + DOMINIO_OPERARIO; };
 const nombreCuenta = (e) => String(e || '').endsWith(DOMINIO_OPERARIO) ? 'ID ' + e.slice(0, -DOMINIO_OPERARIO.length) : e;
-function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', ingeniero: 'Ingeniero', operativo: 'Operario', jefa: 'Jefa de módulo', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
+let MI_VE_REP = false; const PANT_REPORTES = ['reportes', 'tv', 'cerradas', 'pedidos'];
+function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', ingeniero: 'Ingeniero', operativo: 'Operario', jefa: 'Jefa de módulo', jefa_rep: 'Supervisora de área (su centro y reportes)', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
 function mostrarLogin() {
   $('login').style.display = 'block';
   $('bentrar').onclick = async () => {
@@ -2072,7 +2075,7 @@ async function detallePedido(id) {
     sb.from('v_registros').select('*').eq('task_id', id).order('fecha')
   ]);
   const porCentro = {}; for (const r of regs || []) porCentro[r.centro] = (porCentro[r.centro] || 0) + r.unidades;
-  const puedeEditar = ROL !== 'gerencia';
+  const puedeEditar = !['gerencia', 'jefa'].includes(ROL);
   await cargarEstado(); const st = estadoPedido(p);
   const d = $('pdetalle'); d.style.display = 'block';
   d.innerHTML = `<div class="elegido">${imgFoto(p.foto_path, 'fotog')}<div><h2 style="margin:0">${esc(p.w || 'Sin W')} · estilo ${esc(p.estilo)}</h2>${esc(p.cliente)} · OC ${esc(p.oc)} · ${fmt(p.cantidad)} u · entrega ${esc(p.fecha_entrega || '')}<br><span class="pequeno">${esc(p.nombre)} · ${esc(p.categoria || '')} · ${esc(p.color || '')} · técnica ${esc(p.tecnica || '—')} · ${fmt(p.puntadas)} puntadas · ${esc(p.etapa || '')}</span></div></div>
@@ -3222,14 +3225,15 @@ document.addEventListener('fullscreenchange', () => { document.body.classList.to
 // ---------- Usuarios y centros ----------
 $('cncrear').onclick = crearCentro;
 $('ocrear').onclick = async () => {
-  const id = $('oid').value.trim(), pin = $('opin').value.trim(), rol = $('orol').value, mod = $('omod').value || null;
+  const id = $('oid').value.trim(), pin = $('opin').value.trim(), rolSel = $('orol').value, rep = rolSel === 'jefa_rep', rol = rep ? 'jefa' : rolSel, mod = $('omod').value || null;
   if (!id || !/^[0-9]{6}$/.test(pin)) return msg('omsg', 'error', 'Pon el ID y un PIN de 6 números.');
-  if (rol === 'jefa' && !mod) return msg('omsg', 'error', 'Escoge el módulo de la jefa.');
+  if (rol === 'jefa' && !mod) return msg('omsg', 'error', 'Escoge el módulo o centro.');
   $('ocrear').disabled = true;
-  const { error } = await sb.rpc('crear_operario', { p_codigo: id, p_pin: pin, p_nombre: $('onombre').value.trim(), p_rol: rol, p_modulo: rol === 'jefa' ? mod : null });
+  const { data: nuevoId, error } = await sb.rpc('crear_operario', { p_codigo: id, p_pin: pin, p_nombre: $('onombre').value.trim(), p_rol: rol, p_modulo: rol === 'jefa' ? mod : null });
+  if (!error && rep && nuevoId) { const { error: e2 } = await sb.from('perfiles').update({ ve_reportes: true }).eq('id', nuevoId); if (e2) { $('ocrear').disabled = false; return msg('omsg', 'error', 'Se creó, pero no se le dio la reportería: ' + esc(e2.message) + '. Cámbiale el permiso en la tabla de abajo.'); } }
   $('ocrear').disabled = false;
   if (error) return msg('omsg', 'error', 'No se creó: ' + esc(error.message));
-  msg('omsg', 'ok', rol === 'jefa' ? `Listo: la jefa de ${esc(nombreCentro(mod))} entra con el ID ${esc(id.toLowerCase())} y su PIN.` : `Listo: ${esc(nombreRol(rol).toLowerCase())} ${esc(id.toLowerCase())} ya puede entrar con su ID y PIN.`);
+  msg('omsg', 'ok', rep ? `Listo: la supervisora de ${esc(nombreCentro(mod))} entra con el ID ${esc(id.toLowerCase())} y su PIN. Registra en su centro y ve Reportes, TV, Tiempos cerrados y Pedidos.` : rol === 'jefa' ? `Listo: la jefa de ${esc(nombreCentro(mod))} entra con el ID ${esc(id.toLowerCase())} y su PIN.` : `Listo: ${esc(nombreRol(rol).toLowerCase())} ${esc(id.toLowerCase())} ya puede entrar con su ID y PIN.`);
   ['oid', 'onombre', 'opin'].forEach(x => $(x).value = ''); verUsuarios();
 };
 $('ncrear').onclick = async () => {
@@ -4153,9 +4157,9 @@ $('ipasar').onclick = async () => {
   } finally { $('ipasar').disabled = false; }
 };
 async function verUsuarios() {
-  $('omod').innerHTML = '<option value="">—</option>' + modulosActivos().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
+  $('omod').innerHTML = '<option value="">—</option>' + centrosJefa().map(x => `<option value="${esc(x.nombre)}">${esc(nombreCentro(x.nombre))}</option>`).join('');
   const { data } = await sb.from('perfiles').select('*').order('creado');
-  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th title="Le llegan a Mi trabajo los cambios y pedidos de borrado de Ingeniería">Revisa Ingeniería</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${centrosJefa().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="revisa_ing" ${u.revisa_ing ? 'checked' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
+  $('utabla').innerHTML = '<tr><th>Correo o ID</th><th>Nombre</th><th>Permiso</th><th>Módulo</th><th>Activo</th><th title="Le llegan a Mi trabajo los cambios y pedidos de borrado de Ingeniería">Revisa Ingeniería</th><th></th></tr>' + (data || []).map(u => `<tr><td>${esc(nombreCuenta(u.email))}</td><td><input data-u="${u.id}" data-c="nombre" value="${esc(u.nombre || '')}"></td><td><select data-u="${u.id}" data-c="rol" data-antes="${u.rol}" ${u.id === YO.id ? 'disabled' : ''}>${['pendiente', 'jefa', 'jefa_rep', 'operativo', 'ingeniero', 'supervisor', 'gerencia', 'admin'].map(r => `<option value="${r}" ${(u.rol === 'jefa' && u.ve_reportes ? 'jefa_rep' : u.rol) === r ? 'selected' : ''}>${nombreRol(r)}</option>`).join('')}</select></td><td><select data-u="${u.id}" data-c="modulo"><option value="">—</option>${centrosJefa().map(x => `<option value="${esc(x.nombre)}" ${u.modulo === x.nombre ? 'selected' : ''}>${esc(nombreCentro(x.nombre))}</option>`).join('')}</select></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="activo" ${u.activo ? 'checked' : ''} ${u.id === YO.id ? 'disabled' : ''}></td><td><input type="checkbox" style="width:auto" data-u="${u.id}" data-c="revisa_ing" ${u.revisa_ing ? 'checked' : ''}></td><td><button class="btn claro" data-clave="${u.id}" data-correo="${esc(u.email)}">Cambiar clave</button></td></tr>`).join('');
   $('utabla').querySelectorAll('[data-clave]').forEach(b => b.onclick = async () => {
     const op = (b.dataset.correo || '').endsWith(DOMINIO_OPERARIO);
     const c = prompt(op ? 'Nuevo PIN de 6 números para ' + nombreCuenta(b.dataset.correo) + ':' : 'Nueva clave para ' + b.dataset.correo + ' (mínimo 8 caracteres):'); if (!c) return;
@@ -4164,8 +4168,10 @@ async function verUsuarios() {
   });
   $('utabla').querySelectorAll('[data-u]').forEach(el => el.onchange = async () => {
     const v = el.type === 'checkbox' ? el.checked : (el.dataset.c === 'modulo' && !el.value ? null : el.value);
-    if (el.dataset.c === 'rol' && v === 'jefa' && !el.closest('tr').querySelector('[data-c="modulo"]').value) { alert('Primero escoge el módulo de la jefa.'); el.value = el.dataset.antes || 'pendiente'; return; }
-    const { error } = await sb.from('perfiles').update({ [el.dataset.c]: v }).eq('id', el.dataset.u);
+    if (el.dataset.c === 'rol' && (v === 'jefa' || v === 'jefa_rep') && !el.closest('tr').querySelector('[data-c="modulo"]').value) { alert('Primero escoge el módulo o centro.'); el.value = el.dataset.antes || 'pendiente'; return; }
+    const cambio = el.dataset.c === 'rol' ? { rol: v === 'jefa_rep' ? 'jefa' : v, ve_reportes: v === 'jefa_rep' } : { [el.dataset.c]: v };
+    const { error } = await sb.from('perfiles').update(cambio).eq('id', el.dataset.u);
+    if (!error && el.dataset.c === 'rol') el.dataset.antes = v;
     if (error) alert(error.message);
   });
 }
