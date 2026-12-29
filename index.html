@@ -4197,7 +4197,7 @@ function pintarAsistencia() {
     return;
   }
   if (ROL === 'jefa' && !tomada) {
-    c.innerHTML = `<h3 style="margin:0">¿Quién está hoy?</h3><p class="pequeno" style="margin:6px 0 0">Todavía no marcan la asistencia de hoy. ¿Necesita un cambio? Diríjase donde un supervisor. Puede iniciar igual.</p>`;
+    c.innerHTML = `<h3 style="margin:0">¿Quién está hoy?</h3><p class="pequeno" style="margin:6px 0 0">Al iniciar o seguir una W salen las personas del módulo ya marcadas; quite a quien no esté. La asistencia la confirma supervisión.</p>`;
     return;
   }
   if (tomada && (!TJ.editarAsis || ROL === 'jefa')) {
@@ -4231,7 +4231,7 @@ function pintarAlerta() {
     const j = jornadaDe(a.centro, a.fecha);
     if (a.fecha < hoy() || (!j.libre && ahoraMin() > aMin(j.fin))) partes.push(`<div class="error"><b>El tiempo de la W ${esc((PEDIDOS.find(p => p.task_id === a.task_id) || {}).w || '')} sigue abierto${a.fecha < hoy() ? ' desde el ' + esc(Logica.nombrePeriodo(a.fecha, 'dia')) : ' después de las ' + j.fin}.</b> Ciérralo en Mi trabajo con la hora real de fin. <button class="btn verde chico" data-irmt>Ir a Mi trabajo</button></div>`);
   }
-  if (TJ.personas.length && !TJ.asis.length) partes.push(`<div class="aviso">${ROL === 'jefa' ? 'Todavía no marcan la asistencia de hoy. ¿Necesita un cambio? Diríjase donde un supervisor. Puede iniciar igual.' : 'Falta marcar quién está hoy en este módulo. Se puede iniciar igual.'}</div>`);
+  if (TJ.personas.length && !TJ.asis.length) partes.push(`<div class="aviso">${ROL === 'jefa' ? 'Puede iniciar normal: al iniciar o seguir una W salen las personas del módulo ya marcadas; quite a quien no esté. La asistencia la confirma supervisión.' : 'Falta marcar quién está hoy en este módulo. Se puede iniciar igual: al iniciar salen todas las personas del módulo marcadas.'}</div>`);
   $('talerta').innerHTML = partes.join('');
   $('talerta').querySelectorAll('[data-irmt]').forEach(b => b.onclick = () => ir('mitrabajo'));
 }
