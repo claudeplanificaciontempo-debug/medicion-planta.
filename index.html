@@ -4836,6 +4836,11 @@ async function finalizarTiempo(confirmado) {
 }
 async function iniciarTiempo(task, extra) {
   if (TJ.abiertos.some(x => x.task_id === task)) return aviso('Esa W ya está corriendo en este módulo. Si está en pausa, reanúdala en Mi trabajo.', true);
+  // Una W que el módulo ya dio por terminada no se vuelve a iniciar por error (pedido de Planificación, 29-dic)
+  const { data: term } = await sb.from('registros').select('fecha,hora_fin,unidades').eq('task_id', task).eq('centro', TJ.mod).eq('termino', true).eq('anulado', false).order('creado', { ascending: false }).limit(1).then(x => x, () => ({ data: [] }));
+  if ((term || []).length) { const t = term[0], txt = `Esa W ya se dio por terminada el ${Logica.nombrePeriodo(t.fecha, 'dia')} a las ${String(t.hora_fin || '').slice(0, 5)}.`;
+    if (ROL === 'jefa') return aviso(txt + ' Si todavía falta algo, pida a supervisión que la vuelva a abrir.', true);
+    if (!confirm(txt + ' ¿Iniciarla de nuevo igual?')) return; }
   if (TJ.abiertos.filter(x => x.fecha === hoy()).length >= 4) return aviso('Este módulo ya tiene 4 W corriendo. Cierre una con Marcar como hecho antes de iniciar otra.', true);
   const hayAsis = TJ.asis.length > 0, pres = presentesHoy(), fuera = fueraAhora();
   const lista = TJ.personas.filter(x => !hayAsis || pres.has(x.id));
