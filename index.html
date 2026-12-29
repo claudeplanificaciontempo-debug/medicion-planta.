@@ -3135,8 +3135,10 @@ async function pintarTV() {
     const disp = conSam.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
     const ef = disp > 0 ? prod / disp : null;
     let m = metaDe(c.nombre);
-    if (!m) { const cs2 = conSam.filter(r => Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (cs2.length) { const ef0 = EFMT;
-      const esp = Math.round(cs2.reduce((t, r) => t + Number(r.minutos_disponibles) * ef0 / Number(r.sam), 0)); if (esp > 0) m = { u: esp, ef: ef0 * 100, esperado: esp, tipo: 'capacidad' }; } }
+    if (!m) { const cs2 = conSam.filter(r => !r.sinW && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (cs2.length) { const ef0 = EFMT;
+      // mismo cálculo que la TV en vivo y Mi trabajo: minutos disponibles (con el tiempo sin W) × eficiencia meta ÷ SAM promedio
+      const w = cs2.reduce((t, r) => t + Number(r.minutos_disponibles), 0), samR = cs2.reduce((t, r) => t + Number(r.sam) * Number(r.minutos_disponibles), 0) / w;
+      const esp = Math.round(disp * ef0 / samR); if (esp > 0) m = { u: esp, ef: ef0 * 100, esperado: esp, tipo: 'capacidad' }; } }
     const mu = m ? m.u : null;
     const ar = areaDe(c.nombre); const A = areas[ar] || (areas[ar] = { real: 0, meta: 0, esp: 0, realM: 0, prod: 0, disp: 0, html: [], cent: [] });
     A.real += real; A.prod += prod; A.disp += disp; if (mu) { A.meta += mu; A.esp += m.esperado || 0; A.realM += real; }
@@ -3240,8 +3242,10 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
     const tramos = (pzH || []).filter(x => ids.has(x.registro_id) && /almuerzo/i.test(x.motivo || '')).map(x => [Math.max(ini, minutosDelDia(x.inicio, h)), Math.min(fin, x.fin ? minutosDelDia(x.fin, h) : fin)]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
     let alm = 0, hasta = -1; for (const [a, b] of tramos) { const a2 = Math.max(a, hasta); if (b > a2) alm += b - a2; hasta = Math.max(hasta, b); }
     const aus = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + Math.min(minutosAusencia(x), fin - ini), 0);
-    const disp = n * (fin - ini - alm) - aus; if (disp <= 0) return null;
+    // Un solo cálculo en todas las pantallas (29-dic): minutos producidos ÷ minutos disponibles de los tiempos con SAM,
+    // con el tiempo sin W corriendo como disponible no producido; el tiempo en W sin SAM no se puede medir y queda fuera.
     const cs = rs.filter(r => r.sam != null), prod = cs.reduce((t, r) => t + Number(r.minutos_producidos || 0), 0);
+    const disp = cs.reduce((t, r) => t + Number(r.minutos_disponibles || 0), 0); if (disp <= 0) return null;
     // capacidad de toda la jornada (para la meta): personas × (jornada − almuerzo) − ausencias de todo el día
     const ji = aMin(j.ini), jf = aMin(j.fin);
     const ausDia = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + (x.nota === 'No vino' ? jf - ji : Math.max(0, Math.min(jf, x.vuelve ? aMin(x.vuelve) : jf) - Math.max(ji, aMin(x.sale)))), 0);
@@ -3250,7 +3254,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   };
   // Meta por capacidad del módulo (pedido de Planificación, 29-dic): minutos de las personas × eficiencia meta ÷ SAM de lo que corre
   const metaCap = (c, rs, d) => {
-    if (!d) return null; const EFM = efMetaDe(c); const cs = rs.filter(r => r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (!cs.length) return null;
+    if (!d) return null; const EFM = efMetaDe(c); const cs = rs.filter(r => !r.sinW && r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (!cs.length) return null;
     const w = cs.reduce((t, r) => t + Number(r.minutos_disponibles), 0), samR = cs.reduce((t, r) => t + Number(r.sam) * Number(r.minutos_disponibles), 0) / w;
     return { u: Math.round(d.capDia * EFM / samR), esperado: Math.round(d.disp * EFM / samR), ef: EFM * 100, tipo: 'capacidad', samR, cap: d.capDia };
   };
@@ -5741,7 +5745,8 @@ async function pintarModsHoy() {
     sb.from('ing_config').select('clave,valor').in('clave', ['eficiencia_meta', 'almuerzo_minutos']).then(x => x, () => ({ data: [] })),
     sb.from('metas').select('centro,eficiencia').eq('fecha', h).eq('periodo', 'dia').then(x => x, () => ({ data: [] }))
   ]);
-  const regs = [...regs0, ...vivos0.filter(v => todos.includes(v.centro))];
+  const regsB = [...regs0, ...vivos0.filter(v => todos.includes(v.centro))];
+  const regs = [...regsB, ...(await minutosSinW(regsB).catch(() => []))];
   const mods = todos.filter(c => regs.some(r => r.centro === c));
   if (!mods.length) { caja.innerHTML = ROL === 'jefa' ? '<div class="mtm"><div class="mtmc nd"><div class="mtmd"><b>' + esc(nombreCentro(MI_MODULO)) + '</b><span>Todavía no hay W iniciadas hoy.</span></div></div></div>' : ''; return; }
   const cfgV = (k, d) => { const f = (cfgM || []).find(x => x.clave === k); return f && Number(f.valor) > 0 ? Number(f.valor) : d; };
@@ -5766,14 +5771,15 @@ async function pintarModsHoy() {
       const tramos = (pzH || []).filter(x => idc.has(x.registro_id) && /almuerzo/i.test(x.motivo || '')).map(x => [Math.max(ini, minutosDelDia(x.inicio, h)), Math.min(fin, x.fin ? minutosDelDia(x.fin, h) : fin)]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
       let alm = 0, hasta = -1; for (const [a, b] of tramos) { const a2 = Math.max(a, hasta); if (b > a2) alm += b - a2; hasta = Math.max(hasta, b); }
       const aus = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + Math.min(minutosAusencia(x), fin - ini), 0);
-      disp = n * (fin - ini - alm) - aus;
+      // mismo cálculo que la TV y Reportes: producidos ÷ disponibles de los tiempos con SAM, más el tiempo sin W
       const cs = rs.filter(r => r.sam != null); prod = cs.reduce((t, r) => t + Number(r.minutos_producidos || 0), 0);
+      disp = cs.reduce((t, r) => t + Number(r.minutos_disponibles || 0), 0);
       if (disp > 0 && cs.length) ef = prod / disp;
       const ji = aMin(j.ini), jf = aMin(j.fin);
       const ausDia = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + (x.nota === 'No vino' ? jf - ji : Math.max(0, Math.min(jf, x.vuelve ? aMin(x.vuelve) : jf) - Math.max(ji, aMin(x.sale)))), 0);
       capDia = Math.max(0, n * (jf - ji - Math.max(alm, ALM_DEF)) - ausDia);
     }
-    const cs = rs.filter(r => r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0);
+    const cs = rs.filter(r => !r.sinW && r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0);
     let meta = null, esp = null;
     if (cs.length && capDia > 0) { const w = cs.reduce((t, r) => t + Number(r.minutos_disponibles), 0), samR = cs.reduce((t, r) => t + Number(r.sam) * Number(r.minutos_disponibles), 0) / w; meta = Math.round(capDia * EFM / samR); esp = Math.round(Math.max(0, disp) * EFM / samR); }
     const sinSam = rs.some(r => r.sam == null && !r.no_aplica);
