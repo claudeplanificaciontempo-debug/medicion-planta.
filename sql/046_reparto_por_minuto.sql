@@ -9,9 +9,11 @@ begin
     select r.id, extract(epoch from r.hora_inicio)::int / 60 ini,
            coalesce(extract(epoch from r.hora_fin)::int / 60, case when p_fecha = (now() at time zone 'America/Guayaquil')::date then ahora_min else 1440 end) fin
     from registros r where r.centro = p_centro and r.fecha = p_fecha and not r.anulado),
+  -- pausas redondeadas al minuto (una pausa de segundos no quita minutos); si termina otro día, hasta el fin del tiempo
   pz as (select z.registro_id rid,
-           (extract(hour from z.inicio at time zone 'America/Guayaquil') * 60 + extract(minute from z.inicio at time zone 'America/Guayaquil'))::int pi,
-           coalesce((extract(hour from z.fin at time zone 'America/Guayaquil') * 60 + extract(minute from z.fin at time zone 'America/Guayaquil'))::int, rs.fin) pf
+           round(extract(epoch from (z.inicio at time zone 'America/Guayaquil')::time) / 60)::int pi,
+           case when z.fin is null or (z.fin at time zone 'America/Guayaquil')::date > p_fecha then rs.fin
+                else round(extract(epoch from (z.fin at time zone 'America/Guayaquil')::time) / 60)::int end pf
          from pausas z join rs on rs.id = z.registro_id),
   act as (select rs.id rid, g.m from rs, generate_series(rs.ini, rs.fin - 1) g(m)
           where not exists (select 1 from pz where pz.rid = rs.id and g.m >= pz.pi and g.m < pz.pf)),
