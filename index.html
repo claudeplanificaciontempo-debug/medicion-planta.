@@ -3045,6 +3045,10 @@ async function cargarIng() {
   ING.ops = ops; ING.refs = refs; ING.todas = rops || [];
   const c = (cfg.data || []).find(x => x.clave === 'puntadas_por_minuto'); if (c) ING.ppm = Number(c.valor);
 }
+// El SAM de Confección del módulo cuenta solo las operaciones de Ensamble (pedido de Planificación, 29-dic):
+// subensamble, preparación y terminado son de confección, pero no los hace el módulo como tal. Si la hoja no marca Ensamble, cuenta toda la Confección.
+const subEns = (o) => String(o.subproceso || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() === 'ensamble';
+const cuentaSAM = (o, hayEns) => o.grupo !== 'CONFECCION' || !hayEns || subEns(o);
 function statsIng() {
   const ops = new Map(ING.ops.map(o => [o.id, o])), s = {}, uso = {};
   for (const l of ING.todas) {
@@ -3061,8 +3065,9 @@ const sinMinIng = (o) => o.activo && o.tipo !== 'puntadas' && o.minutos == null;
 async function rellenarSAMIng() {
   if (!['admin', 'supervisor', 'ingeniero'].includes(ROL) || !ING.todas) return 0;
   const ops = new Map((ING.ops || []).map(o => [o.id, o])), t = {};
+  const conEns = new Set(ING.todas.filter(l => { const o = ops.get(l.operacion_id); return o && o.grupo === 'CONFECCION' && subEns(o); }).map(l => l.referencia));
   for (const l of ING.todas) {
-    const o = ops.get(l.operacion_id); if (!o) continue;
+    const o = ops.get(l.operacion_id); if (!o || !cuentaSAM(o, conEns.has(l.referencia))) continue;
     const k = l.referencia + '|' + o.grupo, x = t[k] || (t[k] = { ref: l.referencia, g: o.grupo, m: 0, falta: false });
     const m = minLinea(o, { veces: Number(l.veces) || 1, puntadas: l.puntadas == null ? null : Number(l.puntadas), minutos: l.minutos == null ? null : Number(l.minutos) });
     if (m == null) x.falta = true; else x.m += m;
@@ -3416,8 +3421,9 @@ async function abrirRef(ref) {
 }
 function totalesRef() {
   const t = {}; let falta = {};
-  for (const [id, l] of ING.lin) { const o = ING.ops.find(x => x.id === id); if (!o) continue; const m = minLinea(o, l); if (m == null) falta[o.grupo] = (falta[o.grupo] || 0) + 1; else t[o.grupo] = (t[o.grupo] || 0) + m; }
-  return { t, falta };
+  const hayEns = [...ING.lin.keys()].some(id => { const o = ING.ops.find(x => x.id === id); return o && o.grupo === 'CONFECCION' && subEns(o); });
+  for (const [id, l] of ING.lin) { const o = ING.ops.find(x => x.id === id); if (!o || !cuentaSAM(o, hayEns)) continue; const m = minLinea(o, l); if (m == null) falta[o.grupo] = (falta[o.grupo] || 0) + 1; else t[o.grupo] = (t[o.grupo] || 0) + m; }
+  return { t, falta, soloEns: hayEns };
 }
 const ordGrupoIng = (g) => { const i = gruposIng().indexOf(g); return i < 0 ? 999 : i; };
 function filasHoja() {
@@ -3425,7 +3431,7 @@ function filasHoja() {
     .sort((a, b) => ordGrupoIng(a.o.grupo) - ordGrupoIng(b.o.grupo) || (a.l.orden ?? 9999) - (b.l.orden ?? 9999) || (a.o.orden ?? 0) - (b.o.orden ?? 0) || a.o.nombre.localeCompare(b.o.nombre));
 }
 function pintarRef() {
-  const { t, falta } = totalesRef();
+  const { t, falta, soloEns } = totalesRef();
   const filas = filasHoja();
   filas.forEach((f, i) => { f.l.orden = i + 1; });
   $('ihojacuenta').textContent = filas.length ? `${filas.length} operaciones` : '';
@@ -3438,12 +3444,12 @@ function pintarRef() {
         <td><button class="idel" data-del="${o.id}" title="Quitar de la referencia" aria-label="Quitar">×</button></td></tr>`; };
   $('ihoja').innerHTML = '<tr><th>#</th><th>Operación</th><th>Máquina</th><th class="n">Veces</th><th class="n">Minutos</th><th class="n">Total</th><th></th></tr>' +
     (filas.length ? [...porG].map(([g, fs]) => { const pl = ING.pleg.has(g), nf = falta[g] || 0;
-      return `<tr class="ihg" data-gc="${esc(g)}"><td colspan="7"><span class="ihgx"><span>${pl ? '▸' : '▾'} ${esc(nombreGrupo(g))}</span><small>${fs.length} ${fs.length === 1 ? 'operación' : 'operaciones'}${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small><b>${t[g] != null ? fmt(t[g], 3) + ' min' : '—'}</b></span></td></tr>` + (pl ? '' : fs.map(filaH).join('')); }).join('')
+      return `<tr class="ihg" data-gc="${esc(g)}"><td colspan="7"><span class="ihgx"><span>${pl ? '▸' : '▾'} ${esc(nombreGrupo(g))}</span><small>${fs.length} ${fs.length === 1 ? 'operación' : 'operaciones'}${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small><b>${t[g] != null ? fmt(t[g], 3) + ' min' + (g === 'CONFECCION' && soloEns ? ' <small title="El SAM del módulo cuenta solo las operaciones de Ensamble">solo Ensamble</small>' : '') : '—'}</b></span></td></tr>` + (pl ? '' : fs.map(filaH).join('')); }).join('')
       : '<tr><td colspan="7"><span class="pequeno">Todavía no tiene operaciones. Agrégalas abajo, pega la tabla del sistema de operaciones o copia de una parecida.</span></td></tr>');
   $('ihoja').querySelectorAll('[data-gc]').forEach(r => r.onclick = () => { const g = r.dataset.gc; ING.pleg.has(g) ? ING.pleg.delete(g) : ING.pleg.add(g); pintarRef(); });
   const total = Object.values(t).reduce((a, b) => a + b, 0), nf = Object.values(falta).reduce((a, b) => a + b, 0);
   $('itotales').innerHTML = `<div class="itsum"><small>SAM total de la prenda</small><b>${fmt(total, 3)}</b><small>min${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small></div>` +
-    Object.entries(t).sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0])).map(([g, m]) => { const sm = SAM[ING.sel + '|' + g]; return `<div class="itc" title="${sm != null ? 'En SAM hoy: ' + fmt(sm, 3) : 'Todavía no está en SAM'}"><small>${esc(nombreGrupo(g))}</small><b>${fmt(m, 3)}</b>${sm != null ? `<i class="${Math.abs(sm - m) < 0.0005 ? 'ok' : 'dif'}">en SAM ${fmt(sm, 3)}</i>` : '<i>no está en SAM</i>'}</div>`; }).join('');
+    Object.entries(t).sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0])).map(([g, m]) => { const sm = SAM[ING.sel + '|' + g]; return `<div class="itc" title="${sm != null ? 'En SAM hoy: ' + fmt(sm, 3) : 'Todavía no está en SAM'}"><small>${esc(nombreGrupo(g))}${g === 'CONFECCION' && soloEns ? ' (ensamble)' : ''}</small><b>${fmt(m, 3)}</b>${sm != null ? `<i class="${Math.abs(sm - m) < 0.0005 ? 'ok' : 'dif'}">en SAM ${fmt(sm, 3)}</i>` : '<i>no está en SAM</i>'}</div>`; }).join('');
   $('ihoja').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { ING.lin.delete(Number(b.dataset.del)); pintarRef(); });
   $('ihoja').querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
     const l = ING.lin.get(Number(el.dataset.l)); if (!l) return; const v = num(el.value), c = el.dataset.c;
