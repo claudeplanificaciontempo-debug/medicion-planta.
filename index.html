@@ -274,6 +274,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 #tipv{position:fixed;z-index:9999;display:none;max-width:400px;background:#1F2A44;color:#fff;font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;white-space:pre-line;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 [data-tip]{cursor:help}td[data-tip]{text-decoration:underline dotted #9AA8C4;text-underline-offset:3px}
 .samlock{font-size:14px;opacity:.55;cursor:help;padding:0 6px}
+.avhora{font-size:12.5px;color:#5C6B80;margin-top:6px}.avhora.tarde{color:#8A4B00;background:#FFF4DE;border-radius:8px;padding:5px 8px}
 .pedw{cursor:pointer}.pedw:hover td{background:#F1F6FC}
 .movr{border:1px solid #E3E7ED;border-radius:10px;padding:8px 12px;margin-top:8px}.movh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.movh span{color:#4A5F8D}
 .movd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}.movd div{background:#F6F8FB;border-radius:8px;padding:4px 8px}.movd small{display:block;font-size:11px;color:#5C6B80}.movd b{font-size:15px}
@@ -5282,6 +5283,11 @@ async function pintarEnProceso() {
   await ponerReparto(lista);
   await urlsFotos(lista.map(a => (PEDIDOS.find(p => p.task_id === a.task_id) || {}).foto_path)).catch(() => { });
   const pausasDe = (a) => (pz || []).filter(x => x.registro_id === a.id);
+  // unidades cada hora (pedido de Planificación, 29-dic): cuándo se anotaron por última vez
+  const { data: ua } = await sb.rpc('ultimo_avance', { p_ids: lista.map(a => a.id) }).then(x => x, () => ({ data: [] }));
+  const UA = new Map((ua || []).map(x => [Number(x.registro_id), x.en]));
+  const avHora = (a, viejo) => { if (viejo) return ''; const en = UA.get(a.id), desde = en ? Date.parse(en) : Date.parse(a.fecha + 'T' + String(a.hora_inicio).slice(0, 5) + ':00-05:00'), m = (Date.now() - desde) / 60000;
+    return `<div class="avhora${m >= 60 ? ' tarde' : ''}">${en ? 'Unidades anotadas a las ' + horaDe(en) : 'Todavía sin unidades anotadas'}${m >= 60 ? ' · toca anotar las de esta hora en <b>Registrar unidades → Guardar avance</b>' : ''}</div>`; };
   const { data: rp } = await sb.from('registro_personas').select('registro_id,persona_id').in('registro_id', lista.map(a => a.id));
   const idsP = [...new Set((rp || []).map(x => x.persona_id))];
   const { data: np } = idsP.length ? await sb.from('personas').select('id,nombre').in('id', idsP) : { data: [] };
@@ -5313,7 +5319,7 @@ async function pintarEnProceso() {
       const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
       return `<div class="enproc jcard${viejo ? ' viejo' : ''}${MTPLEG.has('r' + a.id) ? ' plegada' : ''}" data-r="${a.id}"><div class="jtop" data-jpleg="${a.id}" style="cursor:pointer">${imgFoto(p.foto_path, 'fotog')}<div style="flex:1"><b class="ew">${MTPLEG.has('r' + a.id) ? '▸' : '▾'} ${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div>${chipW(a)}</div></div>
         <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div><div><small>Eficiencia</small><b data-efi>—</b></div></div>
-        ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Si siguen hoy con esta W, toque <b>Seguir hoy</b>: lo de ese día queda guardado y el tiempo vuelve a correr.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
+        ${estadoDe(a, pa, viejo)}${avHora(a, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Si siguen hoy con esta W, toque <b>Seguir hoy</b>: lo de ese día queda guardado y el tiempo vuelve a correr.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
     }).join('')}</div>`;
   } else
   caja.innerHTML = `<div class="tarjeta"><div class="tcab"><h3 style="margin:0">En proceso</h3><button class="btn claro chico" data-mgtodo>${MTPLEG.size ? 'Abrir todos' : 'Plegar todos'}</button></div><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p><div class="kanban">${gruposMT.map(([c, ls]) => `<div class="kcol${MTPLEG.has(c) ? ' plegada' : ''}">` + cabMod(c, ls) + `<div class="mtgrupo" data-mg="${esc(c)}" style="${MTPLEG.has(c) ? 'display:none' : ''}">` + ls.map(a => {
@@ -5326,7 +5332,7 @@ async function pintarEnProceso() {
       <div class="wn"><small>${viejo ? 'U ese día' : 'U hoy'}</small><b>${fmt(a.unidades || 0)}</b>${tw > (a.unidades || 0) ? `<small>${fmt(tw)} total</small>` : ''}</div>
       <div class="wn"><small>Eficiencia</small><b data-efi>—</b></div>
       ${f ? `<div class="wn"><small>Faltan</small><b>${fmt(f.falta)}</b><small>de ${fmt(f.ped)}</small></div>` : ''}
-      <div class="west">${viejo ? `<span class="estado-corre viejo">Sin cerrar del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span><div class="pequeno">Ciérralo con la hora de fin ${jornadaDe(a.centro, a.fecha).fin}</div>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'Pausa: ' + esc(pa.motivo) + ' ' + horaDe(pa.inicio) : 'Trabajando'}</span>`}</div>
+      <div class="west">${viejo ? `<span class="estado-corre viejo">Sin cerrar del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span><div class="pequeno">Ciérralo con la hora de fin ${jornadaDe(a.centro, a.fecha).fin}</div>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'Pausa: ' + esc(pa.motivo) + ' ' + horaDe(pa.inicio) : 'Trabajando'}</span>${avHora(a, viejo)}`}</div>
       ${botonesDe(a, pa, viejo)}</div>`;
   }).join('') + '</div></div>').join('')}</div></div>`;
   const tic = () => { let vivo = false, alguno = false; caja.querySelectorAll('.enproc').forEach(d => { const a = lista.find(x => String(x.id) === d.dataset.r), el = d.querySelector('[data-reloj]'); if (!a || !el) return; alguno = true; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); pintarEfi(d.querySelector('[data-efi]'), eficienciaViva(a, pausasDe(a))); if (sg.vivo) vivo = true; }); return alguno && vivo; };
