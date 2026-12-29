@@ -4462,7 +4462,7 @@ async function ppTallas(task) {
 }
 // Una W que todavía no llega de Odoo: se agrega a mano, como en los módulos, y Planificación la une con la de Odoo cuando llegue
 function ppAgregarW(w) {
-  const v = ppVentana(`<div class="ppv"><h2>Agregar la W ${esc(w)}</h2><p class="pequeno">Úsalo cuando la W todavía no está en las tareas. Sin el estilo no se puede sacar la eficiencia de lo que se pula de ella.</p>
+  const v = ppVentana(`<div class="ppv"><h2>Agregar la W ${esc(w)}</h2><p class="pequeno">Úsalo cuando la W todavía no está en las tareas. Cuando llegue de Odoo, se une en Fuera de plan y lo anotado pasa a la W real. Sin el estilo no se puede sacar la eficiencia.</p>
     <div class="fila"><div><label>Estilo</label><input id="ppnE" placeholder="Ej.: 4397"></div><div style="max-width:160px"><label>Cantidad</label><input id="ppnC" type="number" min="0"></div></div>
     <div class="acciones"><button class="btn grande" id="ppnOk">Agregar</button><button class="btn claro" id="ppnNo">Cancelar</button></div><div id="ppnMsg"></div></div>`, '560px');
   $('ppnNo').onclick = () => cerrarVentana(v);
@@ -4471,6 +4471,8 @@ function ppAgregarW(w) {
     const { data: task, error } = await sb.rpc('agregar_w_manual', { p_w: w, p_estilo: $('ppnE').value.trim(), p_cantidad: parseInt($('ppnC').value) || null, p_centro: PP.mod });
     if (error) { $('ppnOk').disabled = false; return msg('ppnMsg', 'error', 'No se agregó: ' + esc(error.message)); }
     if (!PEDIDOS.some(p => p.task_id === task)) { const { data: pn } = await sb.from('pedidos').select('task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,cantidad,foto_path').eq('task_id', task).maybeSingle(); if (pn) PEDIDOS.push(pn); }
+    // queda en Fuera de plan para que la unan con la de Odoo cuando llegue (no se pierde lo anotado)
+    if (String(task).startsWith('MANUAL-')) await sb.from('fuera_plan').insert({ centro: PP.mod, task_id: task, w: w, nueva: true, nota: 'Agregada en ' + nombreCentro(PP.mod) }).then(x => x, () => null);
     cerrarVentana(v); aviso(`✓ W ${esc(w)} agregada`); ppTallas(task);
   };
 }
