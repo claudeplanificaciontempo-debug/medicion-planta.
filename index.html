@@ -2931,6 +2931,9 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
   // no solo desde que se inició cada W. El tiempo en que no corrió ninguna W cuenta como no producido. Se resta el almuerzo y el ausentismo.
   const rM = regs.filter(r => esModulo(r.centro)), vM = vivos.filter(v => esModulo(v.centro));
   const h = hoy(), nomMods = mods.map(c => c.nombre), idsM = [...new Set(rM.map(r => r.id).filter(Boolean))];
+  const { data: cfgM } = await sb.from('ing_config').select('clave,valor').in('clave', ['eficiencia_meta', 'almuerzo_minutos']).then(x => x, () => ({ data: [] }));
+  const cfgV = (k, d) => { const f = (cfgM || []).find(x => x.clave === k); return f && Number(f.valor) > 0 ? Number(f.valor) : d; };
+  const EF_META = cfgV('eficiencia_meta', 80) / 100, ALM_DEF = cfgV('almuerzo_minutos', 30);
   const [{ data: asisH }, { data: ausH }, { data: rpH }, { data: pzH }] = await Promise.all([
     sb.from('asistencia').select('persona_id,centro,presente').eq('fecha', h).in('centro', nomMods),
     sb.from('ausencias').select('*').eq('fecha', h).in('centro', nomMods),
@@ -2950,15 +2953,25 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
     const aus = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + Math.min(minutosAusencia(x), fin - ini), 0);
     const disp = n * (fin - ini - alm) - aus; if (disp <= 0) return null;
     const cs = rs.filter(r => r.sam != null), prod = cs.reduce((t, r) => t + Number(r.minutos_producidos || 0), 0);
-    return { ef: cs.length ? prod / disp : null, prod, disp, n, deDonde, ini: j.ini, mins: fin - ini - alm, sinSam: rs.some(r => r.sam == null) };
+    // capacidad de toda la jornada (para la meta): personas × (jornada − almuerzo) − ausencias de todo el día
+    const ji = aMin(j.ini), jf = aMin(j.fin);
+    const ausDia = (ausH || []).filter(x => x.centro === c).reduce((t, x) => t + (x.nota === 'No vino' ? jf - ji : Math.max(0, Math.min(jf, x.vuelve ? aMin(x.vuelve) : jf) - Math.max(ji, aMin(x.sale)))), 0);
+    const capDia = Math.max(0, n * (jf - ji - Math.max(alm, ALM_DEF)) - ausDia);
+    return { ef: cs.length ? prod / disp : null, prod, disp, n, deDonde, ini: j.ini, mins: fin - ini - alm, sinSam: rs.some(r => r.sam == null), capDia };
+  };
+  // Meta por capacidad del módulo (pedido de Planificación, 29-dic): minutos de las personas × eficiencia meta ÷ SAM de lo que corre
+  const metaCap = (rs, d) => {
+    if (!d) return null; const cs = rs.filter(r => r.sam != null && Number(r.sam) > 0 && Number(r.minutos_disponibles) > 0); if (!cs.length) return null;
+    const w = cs.reduce((t, r) => t + Number(r.minutos_disponibles), 0), samR = cs.reduce((t, r) => t + Number(r.sam) * Number(r.minutos_disponibles), 0) / w;
+    return { u: Math.round(d.capDia * EF_META / samR), esperado: Math.round(d.disp * EF_META / samR), ef: EF_META * 100, tipo: 'capacidad', samR, cap: d.capDia };
   };
   const uHoy = rM.reduce((a, r) => a + (r.unidades || 0), 0);
-  const metasM = mods.map(c => metaDe(c.nombre)).filter(Boolean), metaU = metasM.reduce((a, m) => a + m.u, 0), espU = metasM.reduce((a, m) => a + (m.esperado || 0), 0);
-  const eficaciaP = espU > 0 ? uHoy / espU : null;
   const uh = vM.reduce((a, v) => a + (v.minutos_trabajados > 0 ? (v.unidades || 0) / v.minutos_trabajados * 60 : 0), 0);
   const pers = vM.reduce((a, v) => a + (Number(v.pers) || 0), 0), enPausa = vM.filter(v => v.pausa);
   // tarjetas de los módulos con algo hoy
-  const activos = mods.map(c => { const rs = regs.filter(r => r.centro === c.nombre); const d = rs.length ? efDia(c.nombre, rs) : null; return { c, rs, vs: rs.filter(r => r.vivo), d, ef: d ? d.ef : efDe(rs), u: rs.reduce((a, r) => a + (r.unidades || 0), 0), m: metaDe(c.nombre) }; }).filter(x => x.rs.length);
+  const activos = mods.map(c => { const rs = regs.filter(r => r.centro === c.nombre); const d = rs.length ? efDia(c.nombre, rs) : null; return { c, rs, vs: rs.filter(r => r.vivo), d, ef: d ? d.ef : efDe(rs), u: rs.reduce((a, r) => a + (r.unidades || 0), 0), m: metaDe(c.nombre) || metaCap(rs, d) }; }).filter(x => x.rs.length);
+  const metasM = activos.map(x => x.m).filter(Boolean), metaU = metasM.reduce((a, m) => a + m.u, 0), espU = metasM.reduce((a, m) => a + (m.esperado || 0), 0);
+  const eficaciaP = espU > 0 ? uHoy / espU : null;
   const uhDia = activos.reduce((t, x) => t + (x.d && x.d.mins > 0 ? x.u / x.d.mins * 60 : 0), 0);
   const sumP = activos.filter(x => x.d && x.d.ef != null), efP = sumP.length ? sumP.reduce((t, x) => t + x.d.prod, 0) / sumP.reduce((t, x) => t + x.d.disp, 0) : efDe(rM);
   const kpi = (t, v, s, cl) => `<div class="tvk ${cl || ''}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
@@ -2980,7 +2993,7 @@ async function pintarTVVivo({ esHoy, regs, vivos, lista, metaDe, filtroArea }) {
       return `<div class="tvw">${imgFoto(v.foto_path, 'tvwfoto')}<div class="tvwd"><div><b>${esc((v.w || '').replace('WH/MO/', 'W '))}</b> · estilo ${esc(v.estilo || '')}</div><div class="tvwm">desde ${esc(String(v.hora_inicio).slice(0, 5))} · ${dur(v.minutos_trabajados || 0)} trabajando</div>
         <div class="tvwbar"><i style="width:${Math.round(av * 100)}%"></i></div><div class="tvwm"><b>${fmt(hechas)}</b> de ${fmt(cant)} u del pedido · hoy ${fmt(v.unidades || 0)} u · ${fmt(uhv, 0)} u/h · ${efv == null ? '<span class="malo">falta SAM</span>' : 'efic. ' + pct(efv)}</div></div></div>`; }).join('');
     return `<div class="tvmv ${pausa ? 'pausa' : corre ? 'corre' : ''}"><div class="tvmvh"><h3>${esc(nombreCentro(x.c.nombre))}</h3>${estado}</div>
-      <div class="tvmvk"><div class="tvdcol">${dona(x.ef, sinSam ? 'falta SAM' : 'eficiencia')}${x.d ? `<small class="tvdnota" title="${fmt(x.d.n, 0)} personas ${x.d.deDonde} desde las ${esc(x.d.ini)}, menos almuerzo y ausentismo. El tiempo sin W corriendo cuenta como no producido.${x.d.sinSam ? ' Hay W sin SAM que no suman.' : ''}">del día desde ${esc(x.d.ini)}${x.d.sinSam ? ' · hay W sin SAM' : ''}</small>` : ''}</div><div class="tvmvn"><div><b>${fmt(x.u)}</b><small>unidades hoy${x.m ? ' de ' + fmt(x.m.u) : ''}</small></div><div><b>${efc == null ? '—' : pct(efc)}</b><small>eficacia${x.m ? '' : ' · sin meta'}</small></div><div><b>${uhM ? fmt(uhM, 0) : '—'}</b><small>u por hora en el día</small></div></div></div>
+      <div class="tvmvk"><div class="tvdcol">${dona(x.ef, sinSam ? 'falta SAM' : 'eficiencia')}${x.d ? `<small class="tvdnota" title="${fmt(x.d.n, 0)} personas ${x.d.deDonde} desde las ${esc(x.d.ini)}, menos almuerzo y ausentismo. El tiempo sin W corriendo cuenta como no producido.${x.d.sinSam ? ' Hay W sin SAM que no suman.' : ''}">del día desde ${esc(x.d.ini)}${x.d.sinSam ? ' · hay W sin SAM' : ''}</small>` : ''}</div><div class="tvmvn"><div><b>${fmt(x.u)}</b><small>unidades hoy${x.m ? ' de ' + fmt(x.m.u) : ''}</small></div><div${x.m && x.m.tipo === 'capacidad' ? dtip(`Meta por capacidad del módulo\nMinutos de las personas en la jornada: ${fmt(x.m.cap)} (personas × jornada − almuerzo − ausencias)\n× eficiencia meta ${fmt(x.m.ef, 0)} % ÷ SAM ${fmt(x.m.samR, 3)} = ${fmt(x.m.u)} u en el día\n\nA esta hora debería llevar ${fmt(x.m.esperado)} u y lleva ${fmt(x.u)}.\nEficacia = ${fmt(x.u)} ÷ ${fmt(x.m.esperado)} = ${pct(efc)}`) : ''}><b>${efc == null ? '—' : pct(efc)}</b><small>eficacia${x.m ? (x.m.tipo === 'capacidad' ? ` · meta ${fmt(x.m.ef, 0)} %` : '') : ' · sin meta'}</small></div><div><b>${uhM ? fmt(uhM, 0) : '—'}</b><small>u por hora en el día</small></div></div></div>
       ${ws || '<div class="tvwm" style="margin-top:8px">Sin W corriendo ahora.</div>'}</div>`;
   };
   // ranking y avisos
