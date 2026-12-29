@@ -627,6 +627,51 @@ body.con-ventana{overflow:hidden}
 #menu button .cuenta{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#C46A63;color:#fff;font-size:12px;line-height:20px}
 
 .vcerrar.avisa{animation:avisax .5s 2}@keyframes avisax{50%{transform:scale(1.35);background:#FDE2C4}}
+
+/* ===== Diseño Nova (pedido de Planificación, 29-dic): tinta y gris cálido, un solo azul de acento.
+   Las pantallas de los módulos (Registrar y Mi trabajo, y todo lo de la jefa) conservan sus colores y botones grandes. ===== */
+:root{--tinta:#1b2a41;--acento:#4a6fa5;--acento-oscuro:#3d5d8c;--acento-suave:#dfe6f0;--logo-celeste:#8fb3d9;--nfondo:#f3f1ed;--tarjeta:#fff;--suave:#f6f5f2;--saldo:#eef0f5;--nlinea:#dcd8d1;--linea-tabla:#d3d7de;--campo-borde:#c3c9d4;--texto:#1d2433;--texto-2:#5b6474;
+  --ok:#2e7d32;--ok-bg:#e6f3e7;--warn:#b26a00;--warn-bg:#fff3df;--bad:#b71c1c;--bad-bg:#fbe6e6;
+  --navy:#1b2a41;--grafito:#1b2a41;--grafito2:#5b6474;--fondo:#f3f1ed;--linea:#dcd8d1;--lima:#8fb3d9}
+html,body{background:var(--nfondo);color:var(--texto);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+body:not(.rol-jefa){font-size:14px}
+header{background:var(--tinta)!important;border-bottom:0!important;box-shadow:none!important;min-height:56px;padding:0 24px!important;position:sticky;top:0;z-index:40}
+header h1{font-size:21px;font-weight:700;color:#fff;letter-spacing:.2px}
+header h1 span{color:var(--logo-celeste)!important}
+#menu{align-self:stretch;margin-left:14px;gap:2px}
+#menu button{background:none!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;color:rgba(255,255,255,.78)!important;padding:0 14px!important;min-height:56px;font-weight:500}
+#menu button:hover{color:#fff!important;background:rgba(255,255,255,.08)!important}
+#menu button.activo{color:#fff!important;border-bottom-color:#9db8e0!important;background:rgba(255,255,255,.12)!important;font-weight:600}
+#quien{color:#fff}
+#submenu button.activo{background:var(--acento)}#submenu button{color:var(--tinta)}
+main{max-width:min(1760px,97vw)}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--nlinea)!important;border-radius:8px!important;box-shadow:none!important}
+body:not(.rol-jefa) .tarjeta{padding:12px 16px}
+h2{color:var(--tinta)}body:not(.rol-jefa) h2{font-size:17px}
+th{background:var(--suave)!important;color:var(--tinta)!important;font-weight:600}
+th,td{border-color:var(--linea-tabla)}
+tr.total td{background:var(--saldo)!important;font-weight:700}
+input,select,textarea{border:1px solid var(--campo-borde);border-radius:4px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acento);border-color:var(--acento)}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.kpi{background:var(--tarjeta)!important;border:1px solid var(--nlinea)!important;border-radius:8px!important;box-shadow:none!important}
+.kpi>small:first-child{font-size:12.5px!important;color:var(--texto-2)!important;font-weight:600!important}
+.kpi b{color:var(--tinta)}
+.kpi.k-ok{border-left:4px solid var(--ok)!important}.kpi.k-warn{border-left:4px solid var(--warn)!important}.kpi.k-bad{border-left:4px solid var(--bad)!important}
+.aviso{background:var(--warn-bg)!important;border:1px solid var(--nlinea)!important;border-left:5px solid var(--warn)!important;border-radius:6px!important}
+.error{background:var(--bad-bg)!important;border:1px solid var(--nlinea)!important;border-left:5px solid var(--bad)!important;border-radius:6px!important}
+.ok{background:var(--ok-bg)!important;border:1px solid var(--nlinea)!important;border-left:5px solid var(--ok)!important;border-radius:6px!important}
+.rapidos button{border:1px solid var(--nlinea)!important;border-radius:16px!important;background:var(--tarjeta)!important;color:var(--texto)!important;font-weight:500;font-size:13px}
+.rapidos button:hover:not(.activo){color:var(--acento)!important}
+.rapidos button.activo{background:var(--acento)!important;border-color:var(--acento)!important;color:#fff!important;font-weight:600}
+/* botones: un azul lleno; los demás blancos con borde. No se tocan en las pantallas de los módulos ni para la jefa */
+body:not(.rol-jefa) .btn:not(#s-tiempos .btn):not(#s-mitrabajo .btn):not(.naranja):not(.verde):not(.pastel):not(.azul){background:var(--acento);color:#fff;border:1px solid var(--acento);border-radius:5px;padding:7px 14px;font-size:13px;font-weight:600;box-shadow:none}
+body:not(.rol-jefa) .btn:not(#s-tiempos .btn):not(#s-mitrabajo .btn):not(.naranja):not(.verde):not(.pastel):not(.azul):hover{background:var(--acento-oscuro);border-color:var(--acento-oscuro)}
+body:not(.rol-jefa) .btn.claro:not(#s-tiempos .btn):not(#s-mitrabajo .btn){background:var(--tarjeta)!important;color:var(--acento)!important;border:1px solid var(--campo-borde)!important}
+body:not(.rol-jefa) .btn.claro:not(#s-tiempos .btn):not(#s-mitrabajo .btn):hover{background:var(--suave)!important}
+body:not(.rol-jefa) .btn.peligro:not(#s-tiempos .btn):not(#s-mitrabajo .btn){background:var(--tarjeta)!important;color:var(--bad)!important;border:1px solid #e3a5a5!important}
+body:not(.rol-jefa) .btn.chico:not(#s-tiempos .btn):not(#s-mitrabajo .btn){padding:4px 10px;font-size:12px}
+.ventana{border-radius:10px}
 </style>
 </head>
 <body>
