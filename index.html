@@ -271,6 +271,8 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .baldet{margin-top:10px}.baldet summary{cursor:pointer;font-weight:700;color:#4A5F8D;font-size:13px}
 @media (max-width:900px){.balres{grid-template-columns:1fr}}
 .movt td{vertical-align:top}.movcb{font-size:11.5px;color:#4A5F8D;background:#EEF1F5;border-radius:6px;padding:1px 6px;cursor:help}
+#tipv{position:fixed;z-index:9999;display:none;max-width:400px;background:#1F2A44;color:#fff;font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:8px;white-space:pre-line;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+[data-tip]{cursor:help}td[data-tip]{text-decoration:underline dotted #9AA8C4;text-underline-offset:3px}
 .pedw{cursor:pointer}.pedw:hover td{background:#F1F6FC}
 .movr{border:1px solid #E3E7ED;border-radius:10px;padding:8px 12px;margin-top:8px}.movh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.movh span{color:#4A5F8D}
 .movd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}.movd div{background:#F6F8FB;border-radius:8px;padding:4px 8px}.movd small{display:block;font-size:11px;color:#5C6B80}.movd b{font-size:15px}
@@ -1180,6 +1182,31 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (n, d = 0) => n == null || isNaN(n) ? '' : Number(n).toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maximumFractionDigits: 1 }) + ' %';
+// texto del cálculo que aparece al pasar el mouse
+function tipR(r) {
+  const pm = Number(r.minutos_pausa) || 0, tr = r.minutos_trabajados != null ? Number(r.minutos_trabajados) : Math.max(0, Logica.minutosEntre(r.hora_inicio, r.hora_fin) - pm);
+  const p = Number(r.personas) || 0, pe = r.personas_ef != null ? Number(r.personas_ef) : p, hh = x => String(x || '').slice(0, 5);
+  let t = `Minutos disponibles = personas × minutos trabajados\n${fmt(pe, pe % 1 ? 2 : 0)} personas × ${fmt(tr)} min = ${fmt(r.minutos_disponibles)}\n\nMinutos trabajados: de ${hh(r.hora_inicio)} a ${hh(r.hora_fin)} son ${fmt(tr + pm)} min${pm ? `, menos ${fmt(pm)} min de pausas` : ''}`;
+  if (p && Math.abs(pe - p) > 0.005) t += `\nPersonas: eran ${fmt(p)}, pero a la vez trabajaban otras W del módulo, así que el tiempo se reparte y a esta le tocan ${fmt(pe, 2)}`;
+  if (r.sam != null) t += `\n\nMinutos producidos = unidades × SAM\n${fmt(r.unidades)} u × ${fmt(r.sam, 3)} = ${fmt(r.minutos_producidos)}\n\nEficiencia = ${fmt(r.minutos_producidos)} ÷ ${fmt(r.minutos_disponibles)} = ${pct(r.minutos_disponibles > 0 ? r.minutos_producidos / r.minutos_disponibles : null)}`;
+  else t += '\n\nEsta W no tiene SAM, así que no entra en la eficiencia.';
+  if (r.minutos_ausentismo) t += `\n\nAusentismo: ${fmt(r.minutos_ausentismo)} min. Se muestran aparte y no se restan de los disponibles.`;
+  return t;
+}
+function tipA(a) {
+  let t = `Suma de ${fmt(a.registros || 0)} ${a.registros === 1 ? 'tiempo registrado' : 'tiempos registrados'}.\n\nMinutos disponibles: en cada tiempo, personas × (hora de fin − hora de inicio − pausas). Si las mismas personas tenían varias W a la vez, el tiempo se reparte entre ellas.\nTotal: ${fmt(a.disponibles)} min (≈ ${fmt(a.disponibles / 60)} horas)\n\nMinutos producidos: en cada tiempo, unidades × SAM.\nTotal: ${fmt(a.producidos)} min\n\nEficiencia = ${fmt(a.producidos)} ÷ ${fmt(a.disponibles)} = ${pct(a.disponibles > 0 ? a.producidos / a.disponibles : null)}`;
+  if (a.sinSam) t += `\n\n${fmt(a.sinSam)} u de W sin SAM no entran en el cálculo.`;
+  if (a.ausentismo) t += `\nAusentismo: ${fmt(a.ausentismo)} min, aparte; no se restan de los disponibles.`;
+  return t;
+}
+const dtip = (t) => ` data-tip="${esc(t)}"`;
+try {
+  const tv = document.createElement('div'); tv.id = 'tipv'; document.body.appendChild(tv);
+  const mover = (e) => { const w = tv.offsetWidth, h = tv.offsetHeight; let x = e.clientX + 14, y = e.clientY + 16; if (x + w > innerWidth - 8) x = Math.max(8, e.clientX - w - 14); if (y + h > innerHeight - 8) y = Math.max(8, e.clientY - h - 14); tv.style.left = x + 'px'; tv.style.top = y + 'px'; };
+  document.addEventListener('mouseover', (e) => { const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null; if (!el) { tv.style.display = 'none'; return; } tv.textContent = el.dataset.tip; tv.style.display = 'block'; mover(e); });
+  document.addEventListener('mousemove', (e) => { if (tv.style.display === 'block') mover(e); });
+  document.addEventListener('scroll', () => { tv.style.display = 'none'; }, true);
+} catch (e) { }
 const tono = (x) => x == null ? '' : x >= 0.85 ? 'bueno' : x >= 0.7 ? 'medio' : 'malo';
 const hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
 const msg = (id, clase, texto) => { $(id).innerHTML = `<div class="${clase}">${texto}</div>`; };
@@ -1641,7 +1668,7 @@ async function listarRegistrosDia() {
   const tot = data.reduce((a, r) => a + (r.unidades || 0), 0);
   $('rresumen').textContent = data.length ? `${data.length} registros · ${fmt(tot)} unidades · ${new Set(data.map(r => r.centro)).size} centros` : '';
   $('rtabla').innerHTML = '<tr><th></th><th>Centro</th><th>W</th><th>Estilo y categoría</th><th>Horas</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Eficiencia</th><th>Tiempo perdido</th><th></th></tr>' +
-    (data.length ? data.map(r => { const p = PID.get(r.task_id) || {}; const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${imgFoto(p.foto_path)}</td><td>${esc(r.centro.replace('MODULO ', 'Módulo '))}</td><td>${esc(r.w || '')}</td><td><b>${esc(r.estilo || '')}</b><br><span class="pequeno">${esc(r.categoria || r.categoria_padre || '')}</span></td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` <span class="pequeno">(−${r.minutos_pausa})</span>` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n">${pill(e)}</td><td class="pequeno">${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${['admin', 'supervisor'].includes(ROL) ? `<button class="btn claro chico" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="11">Sin registros este día.</td></tr>') +
+    (data.length ? data.map(r => { const p = PID.get(r.task_id) || {}; const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td>${imgFoto(p.foto_path)}</td><td>${esc(r.centro.replace('MODULO ', 'Módulo '))}</td><td>${esc(r.w || '')}</td><td><b>${esc(r.estilo || '')}</b><br><span class="pequeno">${esc(r.categoria || r.categoria_padre || '')}</span></td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}${r.minutos_pausa ? ` <span class="pequeno">(−${r.minutos_pausa})</span>` : ''}</td><td class="n">${fmt(r.personas, 1)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td><td class="n">${r.sam ? fmt(r.sam, 2) : '<span class="malo">falta</span>'}</td><td class="n"${dtip(tipR(r))}>${pill(e)}</td><td class="pequeno">${[r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min · ' + esc(r.motivo_perdida) : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min ausentismo' : ''].filter(Boolean).join('<br>')}</td><td>${['admin', 'supervisor'].includes(ROL) ? `<button class="btn claro chico" data-anular="${r.id}">Anular</button>` : ''}</td></tr>`; }).join('') : '<tr><td colspan="11">Sin registros este día.</td></tr>') +
     (anulados?.length ? `<tr><td colspan="11" class="pequeno">Anulados este día: ${anulados.length}</td></tr>` : '');
   $('rtabla').querySelectorAll('[data-anular]').forEach(b => b.onclick = () => anular(b.dataset.anular));
 }
@@ -2466,7 +2493,7 @@ async function verReportes() {
   const [tot] = Logica.resumir(regs, plan, () => 'total');
   const t = tot || { unidades: 0, producidos: 0, disponibles: 0, perdidos: 0, ausentismo: 0, sinSam: 0, plan: 0 };
   $('ekpis').innerHTML = `
-    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>min producidos ÷ min disponibles: ${fmt(t.producidos)} ÷ ${fmt(t.disponibles)}</small>${chipKpi(t.eficiencia)}</div>
+    <div class="kpi${kc(t.eficiencia)}"${dtip(tipA(t))}><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>min producidos ÷ min disponibles: ${fmt(t.producidos)} ÷ ${fmt(t.disponibles)}</small>${chipKpi(t.eficiencia)}</div>
     <div class="kpi${kc(t.eficacia, 1, 0.9)}"><small>Eficacia</small><b class="${t.eficacia == null ? '' : tono(t.eficacia)}">${pct(t.eficacia)}</b><small>${t.plan ? `u de W del plan ÷ u planificadas: ${fmt(t.enPlan)} ÷ ${fmt(t.plan)}${uFuera ? ` · ${fmt(uFuera)} u fuera del plan` : ''}` : 'Sin plan cargado'}</small>${chipKpi(t.eficacia, 1, 0.9, ['Cumplió', 'Cerca del plan', 'Bajo el plan'])}</div>
     <div class="kpi${kc(fw, 0.9, 0.7)}"><small>W del plan trabajadas</small><b class="${fw == null ? '' : tono(fw)}">${wPlan ? `${fmt(wHechas)} de ${fmt(wPlan)}` : '—'}</b><small>${wPlan ? (wFuera ? `${fmt(wFuera)} W hechas fuera del plan` : 'nada fuera del plan') : 'Sin plan con W en el período'}</small></div>
     <div class="kpi"><small>Unidades hechas</small><b>${fmt(t.unidades)}</b><small>${t.sinSam ? `<span class="malo">${fmt(t.sinSam)} sin SAM, fuera de la eficiencia</span>` : 'todas con SAM'}</small></div>
@@ -2476,16 +2503,16 @@ async function verReportes() {
 
   const noAprov = Math.max(t.disponibles - t.producidos, 0);
   $('eminutos').innerHTML = `
-    <div class="kpi"><small>Minutos disponibles</small><b>${fmt(t.disponibles)}</b><small>≈ ${fmt(t.disponibles / 60)} horas reales de trabajo</small></div>
-    <div class="kpi"><small>Minutos producidos</small><b>${fmt(t.producidos)}</b><small>minutos estándar producidos</small></div>
-    <div class="kpi${kc(t.eficiencia)}"><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>producidos ÷ disponibles</small></div>
+    <div class="kpi"${dtip(tipA(t))}><small>Minutos disponibles</small><b>${fmt(t.disponibles)}</b><small>≈ ${fmt(t.disponibles / 60)} horas reales de trabajo</small></div>
+    <div class="kpi"${dtip(tipA(t))}><small>Minutos producidos</small><b>${fmt(t.producidos)}</b><small>minutos estándar producidos</small></div>
+    <div class="kpi${kc(t.eficiencia)}"${dtip(tipA(t))}><small>Eficiencia</small><b class="${tono(t.eficiencia)}">${pct(t.eficiencia)}</b><small>producidos ÷ disponibles</small></div>
     <div class="kpi k-bad"><small>No aprovechados</small><b class="${noAprov > 0 ? 'malo' : ''}">${fmt(noAprov)}</b><small>disponibles menos producidos${t.disponibles ? ' · ' + pct(noAprov / t.disponibles) : ''}</small></div>
     <div class="kpi k-warn"><small>De ellos, improductivos</small><b>${fmt(t.perdidos)}</b><small>paros registrados con motivo</small></div>
     <div class="kpi k-nd"><small>De ellos, ausentismo</small><b>${fmt(t.ausentismo)}</b><small>el resto es diferencia de ritmo</small></div>`;
   document.querySelectorAll('[data-rango]').forEach(el => el.textContent = desde === hasta ? Logica.nombrePeriodo(desde, 'dia') + '.' : `Del ${Logica.nombrePeriodo(desde, 'dia')} al ${Logica.nombrePeriodo(hasta, 'dia')}.`);
   const pmod = Logica.resumir(regs, plan, x => x.centro).filter(a => a.registros && esModulo(a.clave)).sort((a, b) => ordenCentro(a.clave) - ordenCentro(b.clave));
   $('eminmod').innerHTML = '<tr><th>Módulo</th><th class="n">Min disponibles</th><th class="n">Min producidos</th><th class="n">Eficiencia</th><th class="n">No aprovechados</th><th class="n">Improductivos</th><th class="n">Ausentismo</th><th class="n">U sin SAM</th></tr>' +
-    (pmod.map(a => `<tr><td><b>${esc(nombreCentro(a.clave))}</b></td><td class="n">${fmt(a.disponibles)}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${a.disponibles ? pill(a.eficiencia) : '—'}</td><td class="n">${fmt(Math.max(0, a.disponibles - a.producidos))}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? fmt(a.sinSam) : ''}</td></tr>`).join('') || '<tr><td colspan="8">Sin registros de módulos en esas fechas.</td></tr>');
+    (pmod.map(a => `<tr><td><b>${esc(nombreCentro(a.clave))}</b></td><td class="n"${dtip(tipA(a))}>${fmt(a.disponibles)}</td><td class="n"${dtip(tipA(a))}>${fmt(a.producidos)}</td><td class="n"${dtip(tipA(a))}>${a.disponibles ? pill(a.eficiencia) : '—'}</td><td class="n">${fmt(Math.max(0, a.disponibles - a.producidos))}</td><td class="n">${fmt(a.perdidos)}</td><td class="n">${fmt(a.ausentismo)}</td><td class="n">${a.sinSam ? fmt(a.sinSam) : ''}</td></tr>`).join('') || '<tr><td colspan="8">Sin registros de módulos en esas fechas.</td></tr>');
 
   // Resumen de todas las áreas
   await cargarEstado();
@@ -2588,7 +2615,7 @@ async function verMovimientosW(task) {
         <td>${esc(String(r.hora_inicio).slice(0, 5))}–${r.hora_fin ? esc(String(r.hora_fin).slice(0, 5)) : 'ahora'}${r.termino ? ' <span class="ch ok">terminada</span>' : ''}${cs.length ? ` <span class="movcb" title="${esc(cs.map(c => (c.por_nombre || '') + ': ' + (c.antes || '') + ' → ' + (c.despues || '') + (c.motivo ? ' (' + c.motivo + ')' : '')).join('\n'))}">✎ ${cs.length}</span>` : ''}</td>
         <td class="n" title="${esc(tls.map(x => x.talla + ' ' + x.unidades).join(' · '))}"><b>${fmt(r.unidades || 0)}</b>${tls.length ? `<div class="pequeno">${esc(tls.map(x => x.talla + ' ' + x.unidades).join(' · '))}</div>` : ''}</td>
         <td>${pzs.length ? `<b>${fmt(mP, 0)} min</b><div class="pequeno">${pzs.map(x => `${esc(x.motivo)} ${hm(x.inicio)}–${hm(x.fin)}`).join(' · ')}</div>` : '—'}</td>
-        <td class="n">${ef == null ? '—' : pct(ef)}</td><td class="pequeno">${esc(quien(r.por) || '')}</td></tr>`;
+        <td class="n"${dtip(tipR(r))}>${ef == null ? '—' : pct(ef)}</td><td class="pequeno">${esc(quien(r.por) || '')}</td></tr>`;
     }).join('')}</table></div>` : '<p class="pequeno">Esta W no tiene tiempos registrados.</p>'}`;
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '980px');
 }
@@ -2612,12 +2639,12 @@ function pintarDetalle() {
   if (!EDET) return;
   const { lista } = EDET; const niveles = EDET.niveles();
   const agg = (l) => Logica.resumir(l.filter(x => !x._plan), l.filter(x => x._plan), () => 'g')[0] || {};
-  const nums = (a) => `<td class="n">${fmt(a.unidades || 0)}</td><td class="n">${a.plan ? fmt(a.plan) : ''}</td><td class="n">${a.plan ? pill(a.eficacia, 1, 0.9) : ''}</td><td class="n">${fmt(a.producidos)}</td><td class="n">${fmt(a.disponibles)}</td><td class="n">${pill(a.eficiencia ?? null)}</td><td class="n">${fmt(a.perdidos || 0)}</td><td class="n">${fmt(a.ausentismo || 0)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td>`;
+  const nums = (a) => `<td class="n">${fmt(a.unidades || 0)}</td><td class="n">${a.plan ? fmt(a.plan) : ''}</td><td class="n">${a.plan ? pill(a.eficacia, 1, 0.9) : ''}</td><td class="n"${dtip(tipA(a))}>${fmt(a.producidos)}</td><td class="n"${dtip(tipA(a))}>${fmt(a.disponibles)}</td><td class="n"${dtip(tipA(a))}>${pill(a.eficiencia ?? null)}</td><td class="n">${fmt(a.perdidos || 0)}</td><td class="n">${fmt(a.ausentismo || 0)}</td><td class="n">${a.sinSam ? `<span class="malo">${fmt(a.sinSam)}</span>` : ''}</td>`;
   const op = { cols: 10, max: 400, abiertos: EABIERTOS, cuenta: l => l.filter(x => !x._plan).length, filtroHoja: x => !x._plan,
     grupo: (et, l) => { const rs = l.filter(x => !x._plan), est = new Set(rs.map(x => x.estilo).filter(Boolean)).size, pe = rs.length ? rs.reduce((s2, x) => s2 + (Number(x.personas) || 0), 0) / rs.length : 0;
       return `<td>${et}${rs.length ? `<span class="pequeno"> · ${fmt(pe, 0)} pers. · ${est} ${est === 1 ? 'estilo' : 'estilos'}</span>` : ''}</td>${nums(agg(l))}`; },
     hoja: (r, nivel) => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null;
-      return `<tr><td><span class="sang" style="width:${nivel * 18 + 18}px"></span><span class="pequeno">${[esc(Logica.nombrePeriodo(r.fecha, 'dia')), r.estilo ? 'estilo ' + esc(r.estilo) : '', fmt(r.personas, 0) + ' pers.'].filter(Boolean).join(' · ')}</span></td><td class="n">${fmt(r.unidades)}</td><td></td><td></td><td class="n">${fmt(r.minutos_producidos)}</td><td class="n">${fmt(r.minutos_disponibles)}</td><td class="n">${pill(e)}</td><td class="n">${fmt(r.minutos_perdidos || 0)}</td><td class="n">${fmt(r.minutos_ausentismo || 0)}</td><td class="n">${r.sam ? '' : '<span class="malo">sin SAM</span>'}</td></tr>`; } };
+      return `<tr><td><span class="sang" style="width:${nivel * 18 + 18}px"></span><span class="pequeno">${[esc(Logica.nombrePeriodo(r.fecha, 'dia')), r.estilo ? 'estilo ' + esc(r.estilo) : '', fmt(r.personas, 0) + ' pers.'].filter(Boolean).join(' · ')}</span></td><td class="n">${fmt(r.unidades)}</td><td></td><td></td><td class="n"${dtip(tipR(r))}>${fmt(r.minutos_producidos)}</td><td class="n"${dtip(tipR(r))}>${fmt(r.minutos_disponibles)}</td><td class="n"${dtip(tipR(r))}>${pill(e)}</td><td class="n">${fmt(r.minutos_perdidos || 0)}</td><td class="n">${fmt(r.minutos_ausentismo || 0)}</td><td class="n">${r.sam ? '' : '<span class="malo">sin SAM</span>'}</td></tr>`; } };
   $('edetalle').innerHTML = '<tr><th>Grupo</th><th class="n">Unidades</th><th class="n">Plan</th><th class="n">Eficacia</th><th class="n">Min producidos</th><th class="n">Min disponibles</th><th class="n">Eficiencia</th><th class="n">Min improductivos</th><th class="n">Min ausentismo</th><th class="n">U sin SAM</th></tr>' +
     (lista.length ? `<tr class="total"><td>Total · ${fmt(op.cuenta(lista))} registros</td>${nums(agg(lista))}</tr>` + filasAgrupadas(lista, niveles, op) : '<tr><td colspan="10">Sin registros ni plan en el período.</td></tr>');
   activarGrupos($('edetalle'), EABIERTOS, pintarDetalle);
@@ -4628,7 +4655,7 @@ async function reabrirTiempo(r) {
 async function pintarHoyModulo() {
   const { data } = await sb.from('v_registros').select('*').eq('centro', TJ.mod).eq('fecha', hoy()).order('hora_inicio');
   $('thoy').innerHTML = '<tr><th>W</th><th>Estilo</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th>' + (ROL === 'jefa' ? '' : '<th class="n">Eficiencia</th>') + '<th>Pausas y ausentismo</th>' + (ROL === 'jefa' ? '' : '<th></th>') + '</tr>' +
-    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td>${ROL === 'jefa' ? '' : `<td class="n">${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td>`}<td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td>${ROL === 'jefa' ? '' : `<td><button class="btn claro chico" data-reabrir="${r.id}">Volver a abrir</button></td>`}</tr>`; }).join('') : '<tr><td colspan="8">Todavía no hay tiempos finalizados hoy.</td></tr>');
+    ((data || []).length ? data.map(r => { const e = r.minutos_disponibles > 0 && r.sam ? r.minutos_producidos / r.minutos_disponibles : null; return `<tr><td><b>${esc(r.w || '')}</b></td><td>${esc(r.estilo || '')}</td><td>${r.hora_inicio.slice(0, 5)}–${r.hora_fin.slice(0, 5)}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades)}${r.termino ? '<br><span class="terminado">Terminó</span>' : ''}</td>${ROL === 'jefa' ? '' : `<td class="n"${dtip(tipR(r))}>${r.sam ? pill(e) : '<span class="malo">falta SAM</span>'}</td>`}<td class="pequeno">${[r.minutos_pausa ? fmt(r.minutos_pausa) + ' min de pausa' : '', r.minutos_perdidos ? fmt(r.minutos_perdidos) + ' min de paro · ' + esc(r.motivo_perdida || '') : '', r.minutos_ausentismo ? fmt(r.minutos_ausentismo) + ' min de ausentismo' : ''].filter(Boolean).join('<br>')}</td>${ROL === 'jefa' ? '' : `<td><button class="btn claro chico" data-reabrir="${r.id}">Volver a abrir</button></td>`}</tr>`; }).join('') : '<tr><td colspan="8">Todavía no hay tiempos finalizados hoy.</td></tr>');
   $('thoy').querySelectorAll('[data-reabrir]').forEach(b => b.onclick = () => reabrirTiempo((data || []).find(r => String(r.id) === b.dataset.reabrir)));
 }
 
