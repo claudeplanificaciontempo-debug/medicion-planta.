@@ -4841,7 +4841,7 @@ async function iniciarTiempo(task, extra) {
   if ((term || []).length) { const t = term[0], txt = `Esa W ya se dio por terminada el ${Logica.nombrePeriodo(t.fecha, 'dia')} a las ${String(t.hora_fin || '').slice(0, 5)}.`;
     if (ROL === 'jefa') return aviso(txt + ' Si todavía falta algo, pida a supervisión que la vuelva a abrir.', true);
     if (!confirm(txt + ' ¿Iniciarla de nuevo igual?')) return; }
-  if (TJ.abiertos.filter(x => x.fecha === hoy()).length >= 4) return aviso('Este módulo ya tiene 4 W corriendo. Cierre una con Marcar como hecho antes de iniciar otra.', true);
+  if (TJ.abiertos.filter(x => x.fecha === hoy()).length >= 5) return aviso('Este módulo ya tiene 5 W corriendo. Cierre una con Marcar como hecho antes de iniciar otra.', true);
   const hayAsis = TJ.asis.length > 0, pres = presentesHoy(), fuera = fueraAhora();
   const lista = TJ.personas.filter(x => !hayAsis || pres.has(x.id));
   if (!lista.length) return aviso(hayAsis ? 'No hay nadie marcado como presente.' : 'Este módulo no tiene personas cargadas.', true);
@@ -4849,7 +4849,7 @@ async function iniciarTiempo(task, extra) {
   const wDe = (rid) => { const r = TJ.abiertos.find(x => x.id === rid); return r ? ((PEDIDOS.find(y => y.task_id === r.task_id) || {}).w || 'otra W') : 'otra W'; };
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0">¿Quiénes van a trabajar en la W ${esc(p.w || task)}?</h3>
-    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Una persona puede estar en varias W del módulo a la vez (hasta 4 W); su tiempo se reparte entre ellas. Las que están fuera del módulo no se pueden escoger.</p>
+    <p class="pequeno">${hayAsis ? 'Salen las personas que vinieron hoy.' : 'Todavía no marcan la asistencia de hoy; salen todas las personas del módulo.'} Quita a las que no van en esta W. Una persona puede estar en varias W del módulo a la vez (hasta 5 W); su tiempo se reparte entre ellas. Las que están fuera del módulo no se pueden escoger.</p>
     <div class="asis">${lista.map(x => { const oc = TJ.ocupados.get(x.id), fu = fuera.has(x.id), dis = fu; return `<label class="${dis ? 'nopuede' : 'si'}"><input type="checkbox" data-p="${x.id}" ${dis ? 'disabled' : 'checked'}>${esc(x.nombre)}${fu ? ' <small>· fuera del módulo</small>' : oc ? ` <small>· también en ${esc(oc.map(wDe).join(', '))}</small>` : ''}</label>`; }).join('')}</div>
     <div style="margin-top:8px"><select id="epOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
     <div class="botonera"><button class="btn azul grande" id="epOk">Iniciar</button><button class="btn claro" id="epTodos">Quitar a todas</button><button class="btn claro" id="epNo">Cancelar</button></div><div id="epMsg"></div>`;
