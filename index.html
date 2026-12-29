@@ -1184,6 +1184,7 @@ const fmt = (n, d = 0) => n == null || isNaN(n) ? '' : Number(n).toLocaleString(
 const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maximumFractionDigits: 1 }) + ' %';
 // texto del cálculo que aparece al pasar el mouse
 function tipR(r) {
+  if (!r.hora_fin) return 'Este tiempo sigue abierto: el cálculo sale cuando se cierre.';
   const pm = Number(r.minutos_pausa) || 0, tr = r.minutos_trabajados != null ? Number(r.minutos_trabajados) : Math.max(0, Logica.minutosEntre(r.hora_inicio, r.hora_fin) - pm);
   const p = Number(r.personas) || 0, pe = r.personas_ef != null ? Number(r.personas_ef) : p, hh = x => String(x || '').slice(0, 5);
   let t = `Minutos disponibles = personas × minutos trabajados\n${fmt(pe, pe % 1 ? 2 : 0)} personas × ${fmt(tr)} min = ${fmt(r.minutos_disponibles)}\n\nMinutos trabajados: de ${hh(r.hora_inicio)} a ${hh(r.hora_fin)} son ${fmt(tr + pm)} min${pm ? `, menos ${fmt(pm)} min de pausas` : ''}`;
