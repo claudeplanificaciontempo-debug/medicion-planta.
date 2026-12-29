@@ -4839,8 +4839,7 @@ async function iniciarTiempo(task, extra) {
   // Una W que el módulo ya dio por terminada no se vuelve a iniciar por error (pedido de Planificación, 29-dic)
   const { data: term } = await sb.from('registros').select('fecha,hora_fin,unidades').eq('task_id', task).eq('centro', TJ.mod).eq('termino', true).eq('anulado', false).order('creado', { ascending: false }).limit(1).then(x => x, () => ({ data: [] }));
   if ((term || []).length) { const t = term[0], txt = `Esa W ya se dio por terminada el ${Logica.nombrePeriodo(t.fecha, 'dia')} a las ${String(t.hora_fin || '').slice(0, 5)}.`;
-    if (ROL === 'jefa') return aviso(txt + ' Si todavía falta algo, pida a supervisión que la vuelva a abrir.', true);
-    if (!confirm(txt + ' ¿Iniciarla de nuevo igual?')) return; }
+    return aviso(txt + (ROL === 'jefa' ? ' Si todavía falta algo, pida a supervisión que la vuelva a abrir.' : ' Si todavía falta algo, ábrela de nuevo con "Volver a abrir" en Tiempos cerrados.'), true); }
   if (TJ.abiertos.filter(x => x.fecha === hoy()).length >= 5) return aviso('Este módulo ya tiene 5 W corriendo. Cierre una con Marcar como hecho antes de iniciar otra.', true);
   const hayAsis = TJ.asis.length > 0, pres = presentesHoy(), fuera = fueraAhora();
   const lista = TJ.personas.filter(x => !hayAsis || pres.has(x.id));
@@ -4942,15 +4941,16 @@ async function pintarPlanModulo() {
   const ids = filas.map(x => x.task_id);
   const [{ data: pt }, { data: hechos }] = await Promise.all([
     sb.from('pedido_tallas').select('task_id,cortado,validado_en').in('task_id', ids),
-    sb.from('registros').select('task_id,unidades').in('task_id', ids).in('centro', modulosActivos().map(x => x.nombre)).eq('anulado', false)
+    sb.from('registros').select('task_id,unidades,termino,centro').in('task_id', ids).in('centro', modulosActivos().map(x => x.nombre)).eq('anulado', false)
   ]);
+  const terminada = (t) => !TJ.abiertos.some(y => y.task_id === t) && (hechos || []).some(y => y.task_id === t && y.termino && y.centro === mod);
   await urlsFotos(ids.map(i => (PEDIDOS.find(p => p.task_id === i) || {}).foto_path));
   if (ROL === 'jefa') {
     $('tplan').innerHTML = `<div class="jplan">${filas.map(x => {
       const p = PEDIDOS.find(y => y.task_id === x.task_id) || {};
       const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0), ped = Number(p.cantidad) || 0;
       const corriendo = TJ.abiertos.some(y => y.task_id === x.task_id);
-      return `<div class="jw" data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}">${imgFoto(p.foto_path)}<div class="jwi"><b class="ew">${esc(p.w || x.task_id)}</b><div>estilo <b>${esc(p.estilo || '')}</b> · <span class="pequeno">${esc(p.cliente || '')}</span></div><div class="pequeno">Avanzadas <b>${fmt(hecho)}</b>${ped ? ` · faltan <b>${fmt(Math.max(0, ped - hecho))}</b> de ${fmt(ped)}` : ''}</div></div>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul" data-ini="${esc(x.task_id)}">▶ Iniciar</button>`}</div>`;
+      return `<div class="jw" data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}">${imgFoto(p.foto_path)}<div class="jwi"><b class="ew">${esc(p.w || x.task_id)}</b><div>estilo <b>${esc(p.estilo || '')}</b> · <span class="pequeno">${esc(p.cliente || '')}</span></div><div class="pequeno">Avanzadas <b>${fmt(hecho)}</b>${ped ? ` · faltan <b>${fmt(Math.max(0, ped - hecho))}</b> de ${fmt(ped)}` : ''}</div></div>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : terminada(x.task_id) ? '<span class="estado-corre" style="background:#E6F3E7;color:#2E7D32">✓ Terminada</span>' : `<button class="btn azul" data-ini="${esc(x.task_id)}">▶ Iniciar</button>`}</div>`;
     }).join('')}</div>`;
   } else
   $('tplan').innerHTML = `<div class="tabla"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th class="n">Plan</th><th class="n">Hecho</th><th>Corte</th><th></th></tr>${filas.map(x => {
@@ -4958,7 +4958,7 @@ async function pintarPlanModulo() {
     const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0);
     const cort = t.reduce((s, y) => s + (y.cortado || 0), 0), val = t.length && t.every(y => y.validado_en);
     const corriendo = TJ.abiertos.some(y => y.task_id === x.task_id);
-    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : `<button class="btn azul chico" data-ini="${esc(x.task_id)}">Iniciar</button>`}</td></tr>`;
+    return `<tr data-b="${esc([p.w, p.estilo, p.cliente, p.oc].filter(Boolean).join(' ').toLowerCase())}"><td>${imgFoto(p.foto_path)}</td><td><b>${esc(p.w || x.task_id)}</b>${x.periodo === 'semana' ? '<br><span class="pequeno">plan de la semana</span>' : x.periodo === 'fuera' ? `<br><span class="ch ${x.revisado ? 'ok' : 'warn'}">agregada${x.revisado ? ', revisada' : ', por revisar'}</span>` : ''}</td><td>${esc(p.estilo || '')}<br><span class="pequeno">${esc(p.cliente || '')}</span></td><td class="n">${x.unidades == null ? '' : fmt(x.unidades)}</td><td class="n">${fmt(hecho)}</td><td>${val ? `<span class="ch ok">${fmt(cort)} cortadas</span>` : '<span class="ch nd">sin validar</span>'}</td><td>${corriendo ? '<span class="estado-corre corre">Corriendo</span>' : terminada(x.task_id) ? '<span class="ch ok">Terminada</span>' : `<button class="btn azul chico" data-ini="${esc(x.task_id)}">Iniciar</button>`}</td></tr>`;
   }).join('')}</table></div>`;
   $('tplan').querySelectorAll('[data-ini]').forEach(b => b.onclick = async () => { if (TJ.iniciando) return; TJ.iniciando = true; $('tplan').querySelectorAll('[data-ini]').forEach(x => x.disabled = true); try { await iniciarTiempo(b.dataset.ini); } finally { TJ.iniciando = false; $('tplan').querySelectorAll('[data-ini]').forEach(x => x.disabled = false); } });
   filtrarPlan();
