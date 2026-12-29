@@ -687,6 +687,12 @@ body:not(.rol-jefa) .btn.chico:not(#s-tiempos .btn):not(#s-mitrabajo .btn){paddi
 .mtmd{flex:1;display:flex;flex-direction:column;gap:4px;font-size:15px}.mtmd b{font-size:19px;color:var(--tinta)}.mtmd strong{font-size:18px}
 .mtmbar{height:10px;background:#E6EBF2;border-radius:6px;overflow:hidden}.mtmbar i{display:block;height:100%;background:var(--acento)}
 .mtmal{margin-top:4px;background:#C4533F;color:#fff;font-weight:700;font-size:15px;padding:7px 12px;border-radius:6px}.mtmal.w{background:#D69A2D}
+
+/* Tiempos cerrados: períodos rápidos y agrupar (29-dic) */
+.cdbarra{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin:6px 0 4px}
+.cdagr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cdagr>span{font-size:12.5px;color:var(--texto-2);font-weight:600}
+tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{background:#e3e8f1!important}
+.cdfl{display:inline-block;width:14px;color:var(--acento)}
 </style>
 </head>
 <body>
@@ -1040,6 +1046,8 @@ body:not(.rol-jefa) .btn.chico:not(#s-tiempos .btn):not(#s-mitrabajo .btn){paddi
     <div class="tarjeta ancho">
       <h2>Tiempos cerrados</h2>
       <p class="pequeno">Cada tiempo que se cerró en los módulos y centros: la W, el horario, las personas, las unidades y la eficiencia. Marca "Solo W terminadas" para ver las que el módulo dio por terminadas.</p>
+      <div class="cdbarra"><div class="rapidos" id="cdrapidos" style="margin:0"><button class="btn claro chico activo" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button><button class="btn claro chico" data-r="semana">Esta semana</button><button class="btn claro chico" data-r="mes">Este mes</button></div>
+        <div class="cdagr"><span>Agrupar por</span><div class="rapidos" id="cdagrupar" style="margin:0"><button class="btn claro chico activo" data-g="centro">Módulo</button><button class="btn claro chico" data-g="dia">Día</button><button class="btn claro chico" data-g="w">W</button><button class="btn claro chico" data-g="estilo">Estilo</button><button class="btn claro chico" data-g="cliente">Cliente</button><button class="btn claro chico" data-g="por">Registró</button><button class="btn claro chico" data-g="">Sin agrupar</button></div></div></div>
       <div class="fila"><div style="max-width:170px"><label>Desde</label><input id="cddesde" type="date"></div><div style="max-width:170px"><label>Hasta</label><input id="cdhasta" type="date"></div>
         <div style="max-width:220px"><label>Centro</label><select id="cdcentro"></select></div><div><label>Buscar</label><input id="cdbuscar" placeholder="W, estilo o cliente"></div>
         <div style="align-self:end;flex:none"><label class="check" style="margin:0"><input type="checkbox" id="cdterm"><span>Solo W terminadas</span></label></div></div>
@@ -4805,15 +4813,38 @@ async function verCerradas() {
   const cs = l.filter(r => r.sam != null), prod = cs.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0), disp = cs.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0);
   $('cdres').innerHTML = l.length ? `<b>${fmt(l.length)}</b> tiempos · <b>${fmt(l.reduce((a, r) => a + (r.unidades || 0), 0))}</b> u · ${fmt(l.filter(r => r.termino).length)} W terminadas${disp > 0 ? ` · eficiencia <b>${pct(prod / disp)}</b>` : ''}${l.length > cs.length ? ` · ${fmt(l.length - cs.length)} sin SAM` : ''}` : 'No hay tiempos cerrados con estos filtros.';
   await urlsFotos(l.slice(0, 200).map(r => r.foto_path)).catch(() => { });
-  const reabre = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
-  $('cdtabla').innerHTML = l.length ? '<tr><th>Día</th><th>Centro</th><th>Foto</th><th>W</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Terminada</th><th>Registró</th>' + (reabre ? '<th></th>' : '') + '</tr>' + l.slice(0, 500).map(r => { const e = efR(r);
+  const reabre = ['admin', 'supervisor', 'ingeniero'].includes(ROL), ncol = reabre ? 11 : 10;
+  const colEf = (e) => e == null ? '' : e >= 0.8 ? 'color:#2F7D1E' : e >= 0.6 ? 'color:#9A6A00' : 'color:#B0301E';
+  const filaR = (r) => { const e = efR(r);
     return `<tr><td>${esc(Logica.nombrePeriodo(r.fecha, 'dia'))}</td><td>${esc(nombreCentro(r.centro))}</td><td>${imgFoto(r.foto_path)}</td><td><b>${esc(r.w || '')}</b><br><span class="pequeno">estilo ${esc(r.estilo || '')} · ${esc(clienteCorto(r.cliente || ''))}</span></td>
       <td>${esc(String(r.hora_inicio).slice(0, 5))} a ${esc(String(r.hora_fin).slice(0, 5))}${r.minutos_pausa ? `<br><span class="pequeno">${fmt(r.minutos_pausa, 0)} min de pausa</span>` : ''}</td><td class="n">${fmt(r.personas, 0)}</td><td class="n">${fmt(r.unidades || 0)}</td>
-      <td class="n" style="${e == null ? '' : e >= 0.8 ? 'color:#2F7D1E' : e >= 0.6 ? 'color:#9A6A00' : 'color:#B0301E'}">${e == null ? '<span class="malo">falta SAM</span>' : pct(e)}</td><td>${r.termino ? '<span class="ch ok">Sí</span>' : '<span class="pequeno">No, sigue</span>'}</td><td class="pequeno">${esc(quien(r.por))}</td>
-      ${reabre ? `<td><button class="btn claro chico" data-cdre="${r.id}">Volver a abrir</button></td>` : ''}</tr>`; }).join('') + (l.length > 500 ? `<tr><td colspan="11" class="pequeno">Se muestran los 500 más recientes. Acorta las fechas para ver el resto.</td></tr>` : '') : '';
+      <td class="n" style="${colEf(e)}">${e == null ? '<span class="malo">falta SAM</span>' : pct(e)}</td><td>${r.termino ? '<span class="ch ok">Sí</span>' : '<span class="pequeno">No, sigue</span>'}</td><td class="pequeno">${esc(quien(r.por))}</td>
+      ${reabre ? `<td><button class="btn claro chico" data-cdre="${r.id}">Volver a abrir</button></td>` : ''}</tr>`; };
+  const cab = '<tr><th>Día</th><th>Centro</th><th>Foto</th><th>W</th><th>Horario</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">Eficiencia</th><th>Terminada</th><th>Registró</th>' + (reabre ? '<th></th>' : '') + '</tr>';
+  // Agrupar (pedido de Planificación, 29-dic): por módulo por defecto, como en Odoo; cada grupo se pliega con un clic
+  const g = CD_AGR, clave = { centro: r => r.centro, dia: r => r.fecha, w: r => r.w || '—', estilo: r => r.estilo || '—', cliente: r => clienteCorto(r.cliente || '') || '—', por: r => quien(r.por) || '—' }[g];
+  let cuerpo;
+  if (!clave) cuerpo = l.slice(0, 500).map(filaR).join('') + (l.length > 500 ? `<tr><td colspan="${ncol}" class="pequeno">Se muestran los 500 más recientes. Acorta las fechas o agrupa para ver el resto.</td></tr>` : '');
+  else {
+    const grupos = new Map(); for (const r of l) { const k = clave(r); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(r); }
+    const ordC = (c) => { const x = CENTROS.find(y => y.nombre === c) || {}; return [ordenArea(areaDe(c)), x.orden || 999]; };
+    const ks = [...grupos.keys()].sort((a, b) => g === 'dia' ? b.localeCompare(a) : g === 'centro' ? (ordC(a)[0] - ordC(b)[0] || ordC(a)[1] - ordC(b)[1] || String(a).localeCompare(String(b))) : String(a).localeCompare(String(b), 'es', { numeric: true }));
+    const abiertoDef = l.length <= 60;
+    cuerpo = ks.map(k => { const rs = grupos.get(k), c2 = rs.filter(r => r.sam != null), pr = c2.reduce((a, r) => a + Number(r.minutos_producidos || 0), 0), di = c2.reduce((a, r) => a + Number(r.minutos_disponibles || 0), 0), e = di > 0 ? pr / di : null;
+      const id = g + '|' + k, abierto = CD_PLEG.has(id) ? !abiertoDef : abiertoDef;
+      const nom = g === 'centro' ? nombreCentro(k) : g === 'dia' ? Logica.nombrePeriodo(k, 'dia') : k;
+      return `<tr class="cdgrp${abierto ? ' abierto' : ''}" data-cdg="${esc(id)}"><td colspan="6"><span class="cdfl">${abierto ? '▾' : '▸'}</span> <b>${esc(nom)}</b> <span class="pequeno">· ${fmt(rs.length)} ${rs.length === 1 ? 'tiempo' : 'tiempos'} · ${fmt(rs.filter(r => r.termino).length)} W terminadas</span></td><td class="n"><b>${fmt(rs.reduce((a, r) => a + (r.unidades || 0), 0))}</b></td><td class="n" style="${colEf(e)}"><b>${e == null ? '—' : pct(e)}</b></td><td colspan="${ncol - 8}"></td></tr>`
+        + (abierto ? rs.slice(0, 300).map(filaR).join('') + (rs.length > 300 ? `<tr><td colspan="${ncol}" class="pequeno">Se muestran 300 de ${fmt(rs.length)}. Acorta las fechas para ver el resto.</td></tr>` : '') : ''); }).join('');
+  }
+  $('cdtabla').innerHTML = l.length ? cab + cuerpo : '';
+  $('cdtabla').querySelectorAll('[data-cdg]').forEach(tr => tr.onclick = () => { const id = tr.dataset.cdg; CD_PLEG.has(id) ? CD_PLEG.delete(id) : CD_PLEG.add(id); verCerradas(); });
   $('cdtabla').querySelectorAll('[data-cdre]').forEach(b => b.onclick = async () => { await reabrirTiempo(l.find(r => String(r.id) === b.dataset.cdre)); verCerradas(); });
 }
-['cddesde', 'cdhasta', 'cdcentro', 'cdterm'].forEach(k => $(k).onchange = () => verCerradas());
+let CD_AGR = 'centro'; const CD_PLEG = new Set();
+['cdcentro', 'cdterm'].forEach(k => $(k).onchange = () => verCerradas());
+['cddesde', 'cdhasta'].forEach(k => $(k).onchange = () => { $('cdrapidos').querySelectorAll('button').forEach(b => b.classList.remove('activo')); verCerradas(); });
+$('cdrapidos').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const [a, h] = rangoV(b.dataset.r); $('cddesde').value = a; $('cdhasta').value = h; $('cdrapidos').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); CD_PLEG.clear(); verCerradas(); };
+$('cdagrupar').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; CD_AGR = b.dataset.g; $('cdagrupar').querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b)); CD_PLEG.clear(); verCerradas(); };
 $('cdbuscar').oninput = () => { clearTimeout(verCerradas._t); verCerradas._t = setTimeout(verCerradas, 300); };
 async function reabrirTiempo(r) {
   if (!r || ROL === 'jefa') return;
