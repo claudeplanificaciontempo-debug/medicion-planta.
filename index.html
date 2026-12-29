@@ -2820,7 +2820,7 @@ async function registrosVivos(desde, hasta) {
   return ab.map(a => {
     const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, c = CENTROS.find(x => x.nombre === a.centro) || {};
     const ini = aMin(a.hora_inicio), fin = Math.max(ini, ahoraMin), m = minutosPausas((pz || []).filter(x => x.registro_id === a.id), h, ini, fin);
-    const trab = Math.max(0, fin - ini - m.pausa), sam = SAM[p.estilo + '|' + (c.grupo_sam || a.centro)] ?? null, n = MV.has(a.id) && trab > 0 ? MV.get(a.id) / trab : reparto(a);
+    const trab = Math.max(0, fin - ini - m.pausa), sam = Number(SAM[p.estilo + '|' + (c.grupo_sam || a.centro)]) > 0 ? Number(SAM[p.estilo + '|' + (c.grupo_sam || a.centro)]) : null, n = MV.has(a.id) && trab > 0 ? MV.get(a.id) / trab : reparto(a);
     const pAb = (pz || []).find(x => x.registro_id === a.id && !x.fin);
     return { ...a, vivo: true, pausa: pAb ? { motivo: pAb.motivo, inicio: pAb.inicio } : null, pers: n, hora_fin: horaCorta() + ':00', minutos_pausa: m.pausa, minutos_perdidos: m.paro, motivo_perdida: m.motivo, minutos_ausentismo: 0,
       estilo: p.estilo, cliente: p.cliente, w: p.w, oc: p.oc, fecha_entrega: p.fecha_entrega, categoria: p.categoria, categoria_padre: p.categoria_padre, foto_path: p.foto_path,
