@@ -5160,7 +5160,7 @@ async function pintarEnProceso() {
   };
   const totalW = (a) => regsDe(a).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
   const chipW = (a) => { const c = chipsPrep(a.task_id, prW, true); return c ? `<div class="wprep">${c}</div>` : ''; };
-  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button><button class="btn claro" data-bal title="Ver cómo repartir las operaciones entre las personas del módulo">Balanceo</button>'}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
+  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button><button class="btn claro" data-bal title="Ver cómo repartir las operaciones entre las personas del módulo">Balanceo</button>'}${viejo ? '<button class="btn azul" data-seguir title="Cierra ese día a la hora de salida y la misma W sigue hoy">▶ Seguir hoy</button>' : ''}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
   const gruposMT = [...new Set(lista.map(a => a.centro))].sort((x, y) => ordenCentro(x) - ordenCentro(y)).map(c => [c, lista.filter(a => a.centro === c)]);
   const cabMod = (c, ls) => { const pz2 = ls.map(a => pausasDe(a).find(x => !x.fin)), vi = ls.filter(a => a.fecha < hoy()).length, pa = ls.filter((a, i) => pz2[i] && a.fecha >= hoy()).length, tr = ls.length - vi - pa, u = ls.filter(a => a.fecha >= hoy()).reduce((t, a) => t + (Number(a.unidades) || 0), 0);
@@ -5170,7 +5170,7 @@ async function pintarEnProceso() {
       const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, pa = pausasDe(a).find(x => !x.fin), viejo = a.fecha < hoy(), f = faltanDe(a);
       return `<div class="enproc jcard${viejo ? ' viejo' : ''}${MTPLEG.has('r' + a.id) ? ' plegada' : ''}" data-r="${a.id}"><div class="jtop" data-jpleg="${a.id}" style="cursor:pointer">${imgFoto(p.foto_path, 'fotog')}<div style="flex:1"><b class="ew">${MTPLEG.has('r' + a.id) ? '▸' : '▾'} ${esc(p.w || '')}</b><div>estilo <b>${esc(p.estilo || '')}</b></div><div class="pequeno">${esc(p.cliente || '')}</div>${chipW(a)}</div></div>
         <div class="jdatos"><div><small>Tiempo</small><b data-reloj>0:00:00</b></div><div><small>Personas</small><b>${fmt(a.personas, 0)}</b></div><div><small>Avanzadas</small><b>${fmt(totalW(a))} u</b></div><div><small>Faltan</small><b>${f ? fmt(f.falta) + ' u' : '—'}</b></div><div><small>Eficiencia</small><b data-efi>—</b></div></div>
-        ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Pida a un supervisor o a ingeniería que lo cierre con la hora real. Después puede iniciar la W hoy.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
+        ${estadoDe(a, pa, viejo)}${viejo ? '<div class="pequeno" style="margin-top:6px">Si siguen hoy con esta W, toque <b>Seguir hoy</b>: lo de ese día queda guardado y el tiempo vuelve a correr.</div>' : ''}${botonesDe(a, pa, viejo)}</div>`;
     }).join('')}</div>`;
   } else
   caja.innerHTML = `<div class="tarjeta"><div class="tcab"><h3 style="margin:0">En proceso</h3><button class="btn claro chico" data-mgtodo>${MTPLEG.size ? 'Abrir todos' : 'Plegar todos'}</button></div><p class="pequeno">${lista.length === 1 ? 'La W que está corriendo' : lista.length + ' W corriendo'}. Aquí la pones en pausa o la reanudas; en Registrar unidades llenas las tallas y cierras el tiempo.</p><div class="kanban">${gruposMT.map(([c, ls]) => `<div class="kcol${MTPLEG.has(c) ? ' plegada' : ''}">` + cabMod(c, ls) + `<div class="mtgrupo" data-mg="${esc(c)}" style="${MTPLEG.has(c) ? 'display:none' : ''}">` + ls.map(a => {
@@ -5202,7 +5202,34 @@ async function pintarEnProceso() {
     if (bU) bU.onclick = () => abrirCorriendo(a);
     const bB = d.querySelector('[data-bal]'); if (bB) bB.onclick = () => abrirBalPlanta(a.task_id, a.centro, a.id);
     if (bH) bH.onclick = () => abrirCorriendo(a, 'cierre');
+    const bS = d.querySelector('[data-seguir]'); if (bS) bS.onclick = () => seguirHoy(a);
   });
+}
+// Una W que quedó corriendo de otro día porque no se terminó (pedido de Planificación, 29-dic): ese día se cierra
+// a la hora de salida con lo que se registró, y la misma W vuelve a correr hoy con las mismas personas.
+function seguirHoy(a) {
+  const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, jA = jornadaDe(a.centro, a.fecha), jH = jornadaDe(a.centro, hoy());
+  const iniHoy = aMin(jH.ini) <= ahoraMin() ? jH.ini : horaCorta(), jefa = ROL === 'jefa';
+  const v = ventanaGeneral(); v.style.display = '';
+  v.innerHTML = `<h3 style="margin:0 0 6px">Seguir hoy con la ${esc(p.w || 'W')}</h3>
+    <p class="pequeno" style="margin:0 0 10px">El tiempo del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} se cierra a la hora de salida con lo que se registró ese día (${fmt(a.unidades || 0)} u), sin marcar la W como terminada. La misma W vuelve a correr hoy con las mismas ${fmt(a.personas, 0)} personas; las unidades de ayer siguen contando en "Hechas".</p>
+    <div class="fila"><div style="max-width:200px"><label>Fin del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</label><input id="sgfin" type="time" value="${esc(jA.fin)}" ${jefa ? 'readonly tabindex="-1" style="background:#F1F4F8"' : ''}></div>
+      <div style="max-width:200px"><label>Empezó hoy a las</label><input id="sgini" type="time" value="${esc(iniHoy)}"></div></div>
+    <div class="botonera"><button class="btn verde grande" id="sgok">▶ Seguir hoy</button><button class="btn claro" id="sgno">Cancelar</button></div><div id="sgmsg"></div>`;
+  abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '520px');
+  $('sgno').onclick = () => cerrarVentana(v);
+  $('sgok').onclick = async () => {
+    const fin = $('sgfin').value, ini = $('sgini').value;
+    if (!fin || !ini) return msg('sgmsg', 'error', 'Pon las dos horas.');
+    if (aMin(fin) <= aMin(a.hora_inicio.slice(0, 5))) return msg('sgmsg', 'error', `El fin tiene que ser después de las ${a.hora_inicio.slice(0, 5)}.`);
+    if (aMin(ini) > ahoraMin()) return msg('sgmsg', 'error', 'La hora de hoy no puede ser más tarde que ahora.');
+    $('sgok').disabled = true;
+    const { error } = await sb.rpc('seguir_w_hoy', { p_reg: a.id, p_fin: fin, p_inicio: ini });
+    $('sgok').disabled = false;
+    if (error) return msg('sgmsg', 'error', 'No se pudo: ' + esc(error.message));
+    cerrarVentana(v); aviso(`✓ ${esc(p.w || 'La W')} sigue hoy desde las ${esc(ini)}. Lo del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} quedó guardado.`);
+    ESTADO = null; refrescarListas();
+  };
 }
 async function verMiTrabajo() { $('mtlista').innerHTML = '<p class="pequeno">Revisando…</p>'; await Promise.all([pintarRevisionIng().catch(e => { $('mting').innerHTML = '<div class="tarjeta error">No pude leer los cambios de Ingeniería.</div>'; }), pintarEnProceso().catch(e => { $('mtproc').innerHTML = '<div class="tarjeta error">No pude leer lo que está en proceso.</div>'; }), refrescarAvisos()]); pintarAvisos(); }
 $('mtactualizar').onclick = verMiTrabajo;
