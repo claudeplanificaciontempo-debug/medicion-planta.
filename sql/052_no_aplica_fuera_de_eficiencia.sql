@@ -1,3 +1,4 @@
+-- Estado: escrito el 29-dic; se aplica en Supabase cuando Planificación lo apruebe.
 -- SAM "No aplica" (0): esos tiempos no entran en la eficiencia ni cuentan como unidades sin SAM (pedido de Planificación, 29-dic).
 create or replace view public.v_registros as
  SELECT r.id, r.task_id, r.centro, r.fecha, r.hora_inicio, r.hora_fin, r.minutos_pausa, r.personas, r.unidades,

@@ -1,3 +1,4 @@
+-- Estado: escrito el 29-dic; se aplica en Supabase cuando Planificación lo apruebe.
 -- Tiempos que se cerraron sin SAM: cuando el SAM llega por primera vez, queda fijo en esos días.
 -- Así un cambio posterior del SAM ya no mueve días pasados (pedido de Planificación: lo de días cerrados no cambia).
 create or replace function public.fijar_sam_pendiente() returns trigger language plpgsql security definer set search_path to 'public' as $f$
