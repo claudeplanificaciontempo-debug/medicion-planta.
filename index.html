@@ -3095,7 +3095,9 @@ async function pintarTV() {
     registrosVivos(desde, hasta).catch(() => []),
     registrosPorPersona(desde, hasta).catch(() => [])
   ]);
-  const regs = [...regs0, ...vivos, ...porPersonaTV];
+  const regs1 = [...regs0, ...vivos, ...porPersonaTV];
+  // igual que Reportes y la tarjeta del módulo: el tiempo de las personas sin ninguna W corriendo cuenta como no producido (29-dic)
+  const regs = [...regs1, ...(await minutosSinW(regs1).catch(() => []))];
   // Meta de cada centro: la del período si existe; si no, la suma de las diarias.
   const metaDe = (c) => {
     const ms = (metas || []).filter(m => m.centro === c && m.unidades > 0);
