@@ -4401,7 +4401,7 @@ function ppDatos(p) {
   const f = hoy(), d = PP.dia.find(x => x.persona_id === p.id), novino = !!(d && d.no_vino), us = PP.uni.filter(x => x.persona_id === p.id);
   const c = CENTROS.find(x => x.nombre === PP.mod) || {}, g = c.grupo_sam || PP.mod;
   const u = us.reduce((t, x) => t + x.unidades, 0);
-  let prod = 0, sinSam = false; for (const x of us) { const pe = PEDIDOS.find(y => y.task_id === x.task_id) || {}, s = Number(SAM[pe.estilo + '|' + g]); if (s > 0) prod += x.unidades * s; else if (SAM[pe.estilo + '|' + g] !== 0) sinSam = true; }
+  let prod = 0, uSam = 0, sinSam = false; for (const x of us) { const pe = PEDIDOS.find(y => y.task_id === x.task_id) || {}, s = Number(SAM[pe.estilo + '|' + g]); if (s > 0) { prod += x.unidades * s; uSam += x.unidades; } else if (SAM[pe.estilo + '|' + g] !== 0) sinSam = true; }
   const j = jornadaDe(PP.mod, f), ini = aMin(j.ini), finJ = aMin(j.fin), ahora = ahoraMin();
   let disp = 0, ef = null;
   if (!novino && !j.libre) {
@@ -4409,6 +4409,8 @@ function ppDatos(p) {
     const sol = (a, b) => Math.max(0, Math.min(b, fin) - Math.max(a, ini));
     const aus = PP.aus.filter(x => x.persona_id === p.id).reduce((t, x) => t + (x.nota === 'No vino' ? sol(ini, finJ) : sol(aMin(x.sale), x.vuelve ? aMin(x.vuelve) : finJ)), 0);
     disp = Math.max(0, fin - ini - ppAlmuerzoMin(f, fin, PP.alm) - aus);
+    // igual que en Reportes: el tiempo se reparte por unidades y la parte de W sin SAM no entra en la eficiencia
+    if (u > 0 && uSam < u) disp = disp * uSam / u;
     if (disp > 0 && prod > 0) ef = prod / disp;
   }
   const ultIso = us.length ? us[us.length - 1].hora : null, ult = ultIso ? horaDe(ultIso) : null;
