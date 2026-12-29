@@ -2168,6 +2168,9 @@ async function rutasSAM() { if (!RUTASAM || Date.now() - RUTASAM_EN > 300000) { 
 function irASAM(estilo) { SAMVER = null; $('sbuscar').value = estilo || ''; $('sfiltro').value = 'falta'; $('slinea').value = ''; $('scat').value = ''; ir('sam'); }
 async function verSAM() {
   let RUTAS_SAM_V = null; try { RUTAS_SAM_V = await rutasSAM(); } catch (e) { /* sin rutas */ }
+  // lo anotado en Pulido (por persona) también pide SAM de su grupo, aunque la ruta de Odoo no lo tenga (pedido de Planificación, 29-dic)
+  try { const up = await traerTodo('unidades_persona', 'task_id,centro', q => q.eq('anulado', false).gte('fecha', sumarDias(hoy(), -60)));
+    RUTAS_SAM_V = new Map(RUTAS_SAM_V || []); for (const u of up) { const g = (CENTROS.find(c => c.nombre === u.centro) || {}).grupo_sam || u.centro; const st = new Set(RUTAS_SAM_V.get(u.task_id) || []); st.add(g); RUTAS_SAM_V.set(u.task_id, st); } } catch (e) { /* sin pulido */ }
   try { const cs = await traerTodo('cambios', 'clave,antes,despues,motivo,por_nombre,en', q => q.eq('tipo', 'sam').order('en')); CAMBIOS_SAM = new Map(cs.map(c => [c.clave, c])); } catch (e) { /* sin registro */ }
   const grupos = gruposSAM(); const f = $('sfiltro').value; const t = $('sbuscar').value.trim().toLowerCase(); const lin = $('slinea').value; let cat = $('scat').value;
   const base = f === 'todos' ? PEDIDOS : PEDIDOS.filter(abierto);
@@ -4385,6 +4388,7 @@ async function pintarPP(mod) {
   const ids = [...new Set(PP.uni.map(u => u.task_id))].filter(t => !PEDIDOS.some(p => p.task_id === t));
   if (ids.length) { const { data: px } = await sb.from('pedidos').select('task_id,w,estilo,cliente,cantidad,foto_path').in('task_id', ids); if (px) PEDIDOS.push(...px); }
   const filas = PP.pers.map(p => ({ p, ...ppDatos(p) }));
+  await urlsFotos([...new Set(PP.uni.map(x => (PEDIDOS.find(y => y.task_id === x.task_id) || {}).foto_path).filter(Boolean))]).catch(() => { });
   const vinieron = filas.filter(x => !x.novino), u = filas.reduce((t, x) => t + x.u, 0);
   const cs = filas.filter(x => x.ef != null), dA = cs.reduce((t, x) => t + x.disp, 0), efA = dA > 0 && cs.some(x => x.prod > 0) ? cs.reduce((t, x) => t + x.prod, 0) / dA : null;
   const tarde = filas.filter(x => x.tarde);
@@ -4400,11 +4404,28 @@ async function pintarPP(mod) {
     <div class="ppgrid">${filas.map(x => `<button class="ppc ${x.novino ? 'novino' : colEf(x.ef)}${x.tarde ? ' tarde' : ''}" data-pp="${x.p.id}">
       <b>${esc(x.p.nombre)}</b>
       ${x.novino ? '<span class="ppest">No vino hoy</span>' : `<span class="ppnum"><strong>${fmt(x.u)}</strong> u · <strong>${x.ef == null ? '—' : pct(x.ef)}</strong>${x.sinSam ? ' · <span class="malo">falta SAM</span>' : ''}</span><span class="ppult">${x.ult ? 'Anotó a las ' + esc(x.ult) : 'Sin unidades todavía'}</span>`}
-    </button>`).join('')}</div></div>`;
+    </button>`).join('')}</div></div>${ppRefsHtml()}`;
+  caja.querySelectorAll('[data-irsam]').forEach(b => b.onclick = () => irASAM(b.dataset.irsam));
   caja.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => ppPersona(PP.pers.find(x => x.id === +b.dataset.pp)));
   ppBuscador();
   if (TJ.relojPP) clearInterval(TJ.relojPP);
   TJ.relojPP = setInterval(() => { const enW = $('ppw') && $('ppw').value; if ($('s-tiempos').classList.contains('activo') && TJ.mod === mod && !VENTANAS.length && !enW && !$('pptallas').innerHTML) pintarPP(mod); else if (!$('s-tiempos').classList.contains('activo')) { clearInterval(TJ.relojPP); TJ.relojPP = null; } }, 180000);
+}
+// Referencias pulidas hoy, con sus unidades y su SAM (pedido de Planificación, 29-dic)
+function ppRefsHtml() {
+  const g = (CENTROS.find(x => x.nombre === PP.mod) || {}).grupo_sam || PP.mod, m = new Map();
+  for (const x of PP.uni) { const pe = PEDIDOS.find(y => y.task_id === x.task_id) || {}, e = pe.estilo || '—';
+    const a = m.get(e) || { e, ws: new Set(), cli: pe.cliente || '', foto: pe.foto_path, u: 0, pers: new Set() }; a.ws.add((pe.w || x.task_id || '').replace('WH/MO/', '')); a.u += x.unidades; a.pers.add(x.persona_id); if (!a.foto) a.foto = pe.foto_path; m.set(e, a); }
+  if (!m.size) return '';
+  const puede = PANTALLAS.sam && PANTALLAS.sam.roles.includes(ROL);
+  const l = [...m.values()].map(a => ({ ...a, sam: SAM[a.e + '|' + g] })).sort((a, b) => (b.sam == null) - (a.sam == null) || b.u - a.u);
+  const tot = l.reduce((t, a) => t + a.u, 0), totP = l.reduce((t, a) => t + (a.sam > 0 ? a.u * a.sam : 0), 0), falta = l.filter(a => a.sam == null);
+  return `<div class="tarjeta"><h3 style="margin:0 0 4px">Referencias pulidas hoy</h3><p class="pequeno" style="margin:0 0 10px">${fmt(l.length)} estilos · ${fmt(tot)} u${falta.length ? ` · <span class="malo">${fmt(falta.length)} sin SAM de ${esc(nombreGrupo(g))}: su tiempo cuenta como no producido</span>` : ''}</p>
+    <div class="tabla"><table><tr><th>Foto</th><th>Estilo</th><th>W</th><th class="n">Personas</th><th class="n">Unidades</th><th class="n">SAM</th><th class="n">Min producidos</th>${puede ? '<th></th>' : ''}</tr>
+    ${l.map(a => `<tr><td>${imgFoto(a.foto)}</td><td><b>${esc(a.e)}</b><br><span class="pequeno">${esc(clienteCorto(a.cli))}</span></td><td class="pequeno">${[...a.ws].map(esc).join(', ')}</td><td class="n">${fmt(a.pers.size)}</td><td class="n"><b>${fmt(a.u)}</b></td>
+      <td class="n">${a.sam == null ? '<span class="malo">falta SAM</span>' : a.sam === 0 ? '<span class="pequeno">No aplica</span>' : fmt(a.sam, 3)}</td><td class="n">${a.sam > 0 ? fmt(a.u * a.sam) : '—'}</td>
+      ${puede ? `<td>${a.sam == null && a.e !== '—' ? `<button class="btn claro chico" data-irsam="${esc(a.e)}">Poner SAM</button>` : ''}</td>` : ''}</tr>`).join('')}
+    <tr><td></td><td><b>Total</b></td><td></td><td></td><td class="n"><b>${fmt(tot)}</b></td><td></td><td class="n"><b>${fmt(totP)}</b></td>${puede ? '<td></td>' : ''}</tr></table></div></div>`;
 }
 // Minutos y unidades de la persona hoy: desde la entrada hasta ahora, menos sus 30 minutos de almuerzo y las ausencias
 function ppDatos(p) {
