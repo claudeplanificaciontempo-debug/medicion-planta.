@@ -2144,6 +2144,18 @@ async function marcarNoAplica(f) {
   if (error) { f.querySelectorAll('button').forEach(b => b.disabled = false); aviso('No se guardó: ' + esc(error.message), true); return; }
   await registrarCambio('sam', k, antes, 'No aplica', motivo);
   SAM[k] = 0; SAMNOTA[k] = nota;
+  // regla (Planificación, 29-dic): si no aplica, los tiempos cerrados de ese estilo en ese centro dejan de contar (se anulan; se pueden reactivar)
+  try {
+    const cents = (CENTROS || []).filter(c => (c.grupo_sam || c.nombre) === g).map(c => c.nombre), tids = PEDIDOS.filter(p => p.estilo === e).map(p => p.task_id);
+    if (cents.length && tids.length) {
+      const { data: rs } = await sb.from('registros').select('id').in('centro', cents).in('task_id', tids).eq('anulado', false).not('hora_fin', 'is', null);
+      const ids = (rs || []).map(r => r.id);
+      if (ids.length) {
+        const { error: eA } = await sb.from('registros').update({ anulado: true, motivo_anulacion: `SAM «No aplica» en ${nombreGrupo(g)} para el estilo ${e}`, anulado_por: YO.id }).in('id', ids);
+        if (!eA) { for (const id of ids) await registrarCambio('registro_anulado', String(id), 'activo', 'anulado', `SAM «No aplica» en ${nombreGrupo(g)}, estilo ${e}`); aviso(`${fmt(ids.length)} ${ids.length === 1 ? 'tiempo registrado' : 'tiempos registrados'} en ${esc(nombreGrupo(g))} para el estilo ${esc(e)} dejan de contar.`); }
+      }
+    }
+  } catch (x) { }
   CAMBIOS_SAM.set(k, { clave: k, antes: antes == null ? null : String(antes), despues: 'No aplica', motivo, por_nombre: MI_NOMBRE || nombreCuenta(YO.email), en: new Date().toISOString() });
   repintarFilaSAM(f);
   aviso(`✓ Estilo ${esc(e)}: ${esc(nombreGrupo(g))} marcado como «No aplica»`);
