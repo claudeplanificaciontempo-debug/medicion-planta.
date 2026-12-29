@@ -276,6 +276,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .samlock{font-size:14px;opacity:.55;cursor:help;padding:0 6px}
 .avhora{font-size:12.5px;color:#5C6B80;margin-top:6px}.avhora.tarde{color:#8A4B00;background:#FFF4DE;border-radius:8px;padding:5px 8px}
 .lnkfalta{background:none;border:0;padding:0;color:#B0301E;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.iccuadros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}.iccard{text-align:left;background:#fff;border:1.5px solid #DDE3EC;border-radius:12px;padding:10px 14px;cursor:pointer;font:inherit}.iccard small{display:block;color:#5C6B80;font-weight:700}.iccard b{display:block;font-size:22px;color:#12295A}.iccard span{font-size:12.5px;color:#5C6B80}.iccard.pend b{color:#8A4B00}.iccard.ok b{color:#2E7D32}.iccard.sel{border-color:#12295A;box-shadow:0 0 0 2px #12295A22;background:#F6F8FC}
 .pedw{cursor:pointer}.pedw:hover td{background:#F1F6FC}
 .movr{border:1px solid #E3E7ED;border-radius:10px;padding:8px 12px;margin-top:8px}.movh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.movh span{color:#4A5F8D}
 .movd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0}.movd div{background:#F6F8FB;border-radius:8px;padding:4px 8px}.movd small{display:block;font-size:11px;color:#5C6B80}.movd b{font-size:15px}
@@ -703,6 +704,7 @@ body.con-ventana{overflow:hidden}
       <h3>Corte real por tallas</h3>
       <p class="pequeno">Antes de que el módulo empiece, revisa lo que salió de corte por talla (puede ser más que el pedido por los excedentes) y valida. Esas tallas son las que ve la jefa del módulo. Aprovecha para poner el SAM de confección si falta.</p>
       <div class="fila"><div><label>Buscar W</label><input id="icbuscar" placeholder="W, estilo o cliente"></div><div style="max-width:220px"><label>Mostrar</label><select id="icmostrar"><option value="pend">Por validar</option><option value="ok">Validadas</option><option value="">Todas</option></select></div></div>
+      <div id="iccuadros" class="iccuadros"></div>
       <div id="iclista"></div>
       <div id="iceditor"></div>
     </div>
@@ -4877,6 +4879,12 @@ async function pintarCortes() {
   const { data: pt } = ids.length ? await sb.from('pedido_tallas').select('task_id,cortado,pedido,validado_en').in('task_id', ids) : { data: [] };
   const est = (id) => { const r = (pt || []).filter(x => x.task_id === id); return { val: r.length > 0 && r.every(x => x.validado_en), cort: r.reduce((s, x) => s + (x.cortado || 0), 0), n: r.length }; };
   const most = $('icmostrar').value;
+  // tres cuadros: todas, por validar y validadas, con W, unidades y referencias (pedido de Planificación, 29-dic)
+  { const ped = (id) => { const pp = PEDIDOS.find(p => p.task_id === id) || {}; return Number(pp.cantidad) || 0; }, ref = (l) => new Set(l.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).estilo).filter(Boolean)).size;
+    const pend = lista.filter(x => !est(x.task_id).val), ok = lista.filter(x => est(x.task_id).val);
+    const card = (v, tit, l, uTxt, cl) => `<button class="iccard ${cl}${most === v ? ' sel' : ''}" data-icm="${v}"><small>${tit}</small><b>${fmt(l.length)} W</b><span>${uTxt} · ${fmt(ref(l))} ${ref(l) === 1 ? 'referencia' : 'referencias'}</span></button>`;
+    $('iccuadros').innerHTML = card('', 'Todas', lista, fmt(lista.reduce((t, x) => t + ped(x.task_id), 0)) + ' u del pedido', '') + card('pend', 'Por validar', pend, fmt(pend.reduce((t, x) => t + ped(x.task_id), 0)) + ' u del pedido', 'pend') + card('ok', 'Validadas', ok, fmt(ok.reduce((t, x) => t + est(x.task_id).cort, 0)) + ' u cortadas', 'ok');
+    $('iccuadros').querySelectorAll('[data-icm]').forEach(b => b.onclick = () => { $('icmostrar').value = b.dataset.icm; pintarCortes(); }); }
   lista = lista.filter(x => !most || (most === 'ok') === est(x.task_id).val);
   await urlsFotos(lista.map(x => (PEDIDOS.find(p => p.task_id === x.task_id) || {}).foto_path));
   $('iclista').innerHTML = lista.length ? `<div class="tabla" style="max-height:340px"><table><tr><th>Foto</th><th>W</th><th>Estilo</th><th>Módulo en el plan</th><th class="n">Pedido</th><th>Corte</th><th></th></tr>${lista.map(x => {
@@ -5400,27 +5408,53 @@ async function pintarEnProceso() {
 }
 // Una W que quedó corriendo de otro día porque no se terminó (pedido de Planificación, 29-dic): ese día se cierra
 // a la hora de salida con lo que se registró, y la misma W vuelve a correr hoy con las mismas personas.
-function seguirHoy(a) {
+async function seguirHoy(a) {
   const p = PEDIDOS.find(x => x.task_id === a.task_id) || {}, jA = jornadaDe(a.centro, a.fecha), jH = jornadaDe(a.centro, hoy());
-  const iniHoy = aMin(jH.ini) <= ahoraMin() ? jH.ini : horaCorta(), jefa = ROL === 'jefa';
+  const jefa = ROL === 'jefa';
+  // la jefa no escoge la hora: cuenta la hora en que inicia (pedido de Planificación, 29-dic); supervisión y administración sí la pueden poner
+  const iniHoy = jefa ? horaCorta() : (aMin(jH.ini) <= ahoraMin() ? jH.ini : horaCorta());
+  // personas: las del día anterior ya marcadas; se puede quitar a quien no está o marcar a quien sí vino
+  const [{ data: pers }, { data: prev }] = await Promise.all([
+    sb.from('personas').select('id,nombre,centro').eq('centro', a.centro).eq('activo', true).order('nombre'),
+    sb.from('registro_personas').select('persona_id').eq('registro_id', a.id)
+  ]);
+  const antes = new Set((prev || []).map(x => x.persona_id));
+  let lista = pers || [];
+  const otros = [...antes].filter(id => !lista.some(x => x.id === id));
+  if (otros.length) { const { data: ex } = await sb.from('personas').select('id,nombre,centro').in('id', otros); lista = lista.concat(ex || []); }
   const v = ventanaGeneral(); v.style.display = '';
   v.innerHTML = `<h3 style="margin:0 0 6px">Seguir hoy con la ${esc(p.w || 'W')}</h3>
-    <p class="pequeno" style="margin:0 0 10px">El tiempo del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} se cierra a la hora de salida con lo que se registró ese día (${fmt(a.unidades || 0)} u), sin marcar la W como terminada. La misma W vuelve a correr hoy con las mismas ${fmt(a.personas, 0)} personas; las unidades de ayer siguen contando en "Hechas".</p>
+    <p class="pequeno" style="margin:0 0 10px">El tiempo del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} se cierra a la hora de salida con lo que se registró ese día (${fmt(a.unidades || 0)} u), sin marcar la W como terminada. La misma W vuelve a correr hoy; las unidades de ayer siguen sumando.</p>
     <div class="fila"><div style="max-width:200px"><label>Fin del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</label><input id="sgfin" type="time" value="${esc(jA.fin)}" ${jefa ? 'readonly tabindex="-1" style="background:#F1F4F8"' : ''}></div>
-      <div style="max-width:200px"><label>Empezó hoy a las</label><input id="sgini" type="time" value="${esc(iniHoy)}"></div></div>
+      <div style="max-width:200px"><label>Empieza hoy a las</label><input id="sgini" type="time" value="${esc(iniHoy)}" ${jefa ? 'readonly tabindex="-1" style="background:#F1F4F8"' : ''}></div></div>
+    <h4 style="margin:12px 0 4px">¿Quiénes siguen hoy en esta W?</h4>
+    <p class="pequeno" style="margin:0 0 6px">Salen marcadas las de ayer. Quite a quien no vino y marque a quien sí está hoy.</p>
+    <div class="asis">${lista.map(x => `<label class="${antes.has(x.id) ? 'si' : ''}"><input type="checkbox" data-sp="${x.id}" ${antes.has(x.id) ? 'checked' : ''}>${esc(x.nombre)}${x.centro !== a.centro ? ' <small>· de ' + esc(nombreCentro(x.centro)) + '</small>' : ''}</label>`).join('')}</div>
     <div class="botonera"><button class="btn verde grande" id="sgok">▶ Seguir hoy</button><button class="btn claro" id="sgno">Cancelar</button></div><div id="sgmsg"></div>`;
-  abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '520px');
+  abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '640px');
+  const ins = () => [...v.querySelectorAll('input[data-sp]')];
+  const cuenta = () => { const n = ins().filter(i => i.checked).length; $('sgok').textContent = `▶ Seguir hoy con ${n} ${n === 1 ? 'persona' : 'personas'}`; };
+  ins().forEach(i => i.onchange = () => { i.parentElement.classList.toggle('si', i.checked); cuenta(); }); cuenta();
   $('sgno').onclick = () => cerrarVentana(v);
   $('sgok').onclick = async () => {
-    const fin = $('sgfin').value, ini = $('sgini').value;
+    const fin = $('sgfin').value, ini = jefa ? horaCorta() : $('sgini').value;
+    const ids = ins().filter(i => i.checked).map(i => +i.dataset.sp);
     if (!fin || !ini) return msg('sgmsg', 'error', 'Pon las dos horas.');
+    if (!ids.length) return msg('sgmsg', 'error', 'Marca al menos una persona.');
     if (aMin(fin) <= aMin(a.hora_inicio.slice(0, 5))) return msg('sgmsg', 'error', `El fin tiene que ser después de las ${a.hora_inicio.slice(0, 5)}.`);
     if (aMin(ini) > ahoraMin()) return msg('sgmsg', 'error', 'La hora de hoy no puede ser más tarde que ahora.');
     $('sgok').disabled = true;
-    const { error } = await sb.rpc('seguir_w_hoy', { p_reg: a.id, p_fin: fin, p_inicio: ini });
-    $('sgok').disabled = false;
-    if (error) return msg('sgmsg', 'error', 'No se pudo: ' + esc(error.message));
-    cerrarVentana(v); aviso(`✓ ${esc(p.w || 'La W')} sigue hoy desde las ${esc(ini)}. Lo del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} quedó guardado.`);
+    const { data: nuevo, error } = await sb.rpc('seguir_w_hoy', { p_reg: a.id, p_fin: fin, p_inicio: ini });
+    if (error) { $('sgok').disabled = false; return msg('sgmsg', 'error', 'No se pudo: ' + esc(error.message)); }
+    // dejar en el tiempo de hoy solo a las personas elegidas
+    const nid = Number(nuevo);
+    if (nid) {
+      const quitar = [...antes].filter(id => !ids.includes(id)), poner = ids.filter(id => !antes.has(id));
+      if (quitar.length) await sb.from('registro_personas').delete().eq('registro_id', nid).in('persona_id', quitar);
+      if (poner.length) await sb.from('registro_personas').insert(poner.map(pid => ({ registro_id: nid, persona_id: pid })));
+      if (quitar.length || poner.length) await sb.from('registros').update({ personas: ids.length }).eq('id', nid);
+    }
+    cerrarVentana(v); aviso(`✓ ${esc(p.w || 'La W')} sigue hoy desde las ${esc(ini)} con ${ids.length} ${ids.length === 1 ? 'persona' : 'personas'}. Lo del ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))} quedó guardado.`);
     ESTADO = null; refrescarListas();
   };
 }
