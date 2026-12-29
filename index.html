@@ -4415,8 +4415,9 @@ function ppBuscador() {
   const busca = async () => {
     const t = normT($('ppw').value), l = t.length < 2 ? [] : PEDIDOS.filter(pe => normT((pe.w || '') + ' ' + (pe.estilo || '')).includes(t)).sort((a, b) => (b.w || '').localeCompare(a.w || '')).slice(0, 8);
     await urlsFotos(l.map(pe => pe.foto_path).filter(Boolean)).catch(() => { });
-    $('ppwl').innerHTML = l.map(pe => `<button class="ppwb" data-ppt="${esc(pe.task_id)}">${imgFoto(pe.foto_path)}<span><b>${esc(pe.w || '')}</b><br><span class="pequeno">estilo ${esc(pe.estilo || '')} · ${esc(clienteCorto(pe.cliente || ''))}${Number(SAM[pe.estilo + '|' + g]) > 0 ? '' : ' · <span class="malo">falta SAM de pulido</span>'}</span></span></button>`).join('') || (t.length >= 2 ? '<p class="pequeno">No encuentro esa W.</p>' : '');
+    $('ppwl').innerHTML = l.map(pe => `<button class="ppwb" data-ppt="${esc(pe.task_id)}">${imgFoto(pe.foto_path)}<span><b>${esc(pe.w || '')}</b><br><span class="pequeno">estilo ${esc(pe.estilo || '')} · ${esc(clienteCorto(pe.cliente || ''))}${Number(SAM[pe.estilo + '|' + g]) > 0 ? '' : ' · <span class="malo">falta SAM de pulido</span>'}</span></span></button>`).join('') || (t.length >= 2 ? `<div class="aviso">No encuentro esa W: todavía no está en las tareas cargadas.${/^\d{4,6}$/.test(t) ? ` <button class="btn claro chico" id="ppagregar">Agregar la W ${esc(t)}</button>` : ''}</div>` : '');
     $('ppwl').querySelectorAll('[data-ppt]').forEach(b => b.onclick = () => ppTallas(b.dataset.ppt));
+    const ba = $('ppagregar'); if (ba) ba.onclick = () => ppAgregarW(t);
   };
   $('ppw').oninput = () => { $('pptallas').innerHTML = ''; clearTimeout(busca._t); busca._t = setTimeout(busca, 200); };
 }
@@ -4457,6 +4458,20 @@ async function ppTallas(task) {
     const nombres = ps.map(id => (PP.pers.find(p => p.id === id) || {}).nombre || '').map(n => n.split(' ')[0]).join(', ');
     aviso(`✓ ${esc(nombres)}: ${fmt(filas.reduce((s, x) => s + x.unidades, 0))} u de ${esc((pe.w || '').replace('WH/MO/', 'W '))}`);
     $('ppw').value = ''; caja.innerHTML = ''; await pintarPP(PP.mod);
+  };
+}
+// Una W que todavía no llega de Odoo: se agrega a mano, como en los módulos, y Planificación la une con la de Odoo cuando llegue
+function ppAgregarW(w) {
+  const v = ppVentana(`<div class="ppv"><h2>Agregar la W ${esc(w)}</h2><p class="pequeno">Úsalo cuando la W todavía no está en las tareas. Sin el estilo no se puede sacar la eficiencia de lo que se pula de ella.</p>
+    <div class="fila"><div><label>Estilo</label><input id="ppnE" placeholder="Ej.: 4397"></div><div style="max-width:160px"><label>Cantidad</label><input id="ppnC" type="number" min="0"></div></div>
+    <div class="acciones"><button class="btn grande" id="ppnOk">Agregar</button><button class="btn claro" id="ppnNo">Cancelar</button></div><div id="ppnMsg"></div></div>`, '560px');
+  $('ppnNo').onclick = () => cerrarVentana(v);
+  $('ppnOk').onclick = async () => {
+    $('ppnOk').disabled = true;
+    const { data: task, error } = await sb.rpc('agregar_w_manual', { p_w: w, p_estilo: $('ppnE').value.trim(), p_cantidad: parseInt($('ppnC').value) || null, p_centro: PP.mod });
+    if (error) { $('ppnOk').disabled = false; return msg('ppnMsg', 'error', 'No se agregó: ' + esc(error.message)); }
+    if (!PEDIDOS.some(p => p.task_id === task)) { const { data: pn } = await sb.from('pedidos').select('task_id,w,cliente,fecha_entrega,oc,estilo,nombre,categoria_padre,categoria,color,estado,etapa,cantidad,foto_path').eq('task_id', task).maybeSingle(); if (pn) PEDIDOS.push(pn); }
+    cerrarVentana(v); aviso(`✓ W ${esc(w)} agregada`); ppTallas(task);
   };
 }
 // Lo que lleva una persona hoy, quitar un registro y marcar que no vino
