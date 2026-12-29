@@ -270,9 +270,13 @@
       if (r._enPlan !== false) a.enPlan += r.unidades || 0;
       a.perdidos += r.minutos_perdidos || 0;
       a.registros += 1;
-      // la eficiencia solo usa registros con SAM; sin SAM sus unidades quedan aparte en sinSam
-      // «No aplica»: ni eficiencia ni unidades sin SAM (pedido de Planificación, 29-dic)
-      if (r.sam == null) { if (!r.no_aplica) a.sinSam += r.unidades || 0; } else { a.producidos += Number(r.minutos_producidos) || 0; a.disponibles += Number(r.minutos_disponibles) || 0; }
+      // Regla de Planificación (29-dic): el tiempo de W sin SAM cuenta como disponible y no producido (baja la eficiencia
+      // y se avisa); sus unidades se cuentan aparte en sinSam. «No aplica»: no cuenta en nada.
+      if (!r.no_aplica) {
+        a.disponibles += Number(r.minutos_disponibles) || 0;
+        if (r.sam == null) { a.sinSam += r.unidades || 0; a.minSinSam = (a.minSinSam || 0) + (Number(r.minutos_disponibles) || 0); a.conSinSam = true; }
+        else { a.producidos += Number(r.minutos_producidos) || 0; a.conSam = true; }
+      }
     }
     for (const p of plan || []) {
       const id = k(p);
@@ -280,7 +284,7 @@
       a.plan += p.unidades || 0;
     }
     for (const a of Object.values(g)) {
-      a.eficiencia = a.disponibles > 0 ? a.producidos / a.disponibles : null;
+      a.eficiencia = a.disponibles > 0 && (a.conSam || !a.conSinSam) ? a.producidos / a.disponibles : null;
       a.eficacia = a.plan > 0 ? a.enPlan / a.plan : null;
     }
     return Object.values(g);
