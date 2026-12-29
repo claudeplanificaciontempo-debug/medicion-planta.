@@ -591,12 +591,12 @@ input.falta,select.falta{border-color:#D62E3F !important;background:#FDF0F1}
 .jcard .jtop{display:flex;gap:12px;align-items:center}.jcard .jtop .fotog{width:76px;height:76px}
 .jdatos{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 8px}.jdatos>div{background:#F1F7FE;border-radius:10px;padding:8px 10px}.jdatos small{display:block;font-size:13px;color:#5C6B80}.jdatos b{font-size:24px;font-weight:800;color:#12295A;font-variant-numeric:tabular-nums}
 .jcard .botonera select{flex:1 1 200px;max-width:none !important}.jcard .botonera .btn{flex:1 1 160px}
-.jplan{display:flex;flex-direction:column;gap:8px}.jw{display:flex;gap:12px;align-items:center;border:1px solid #E3E7ED;border-radius:12px;padding:10px 12px;background:#fff}.jw .jwi{flex:1;min-width:0}.jw .btn{flex:0 0 auto}
+.jplan{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.jw{display:flex;flex-direction:column;gap:8px;align-items:stretch;border:1px solid #E3E7ED;border-radius:12px;padding:12px;background:#fff}.jw .foto,.jw .fotog{width:100%;height:150px;object-fit:contain;border-radius:8px;background:#F6F7F9}.jw .jwi{flex:1;min-width:0}.jw .btn{width:100%;margin-top:auto}.jw .estado-corre{align-self:flex-start}
 body.rol-jefa #s-tiempos{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.08);padding:4px 0}
 body.rol-jefa #s-tiempos>.tarjeta{border:0;box-shadow:none;margin:0;border-radius:0;background:transparent}
 body.rol-jefa #s-tiempos>.tarjeta+.tarjeta{border-top:1px solid #EEF1F5}
 body.rol-jefa #tasis{padding-top:4px;padding-bottom:4px}
-@media (max-width:600px){.jdatos{grid-template-columns:1fr 1fr}.jw{flex-wrap:wrap}.jw .btn{width:100%}.jcard .jtop .fotog{width:64px;height:64px}}
+@media (max-width:600px){.jdatos{grid-template-columns:1fr 1fr}.jplan{grid-template-columns:1fr 1fr}.jw .foto,.jw .fotog{height:110px}.jcard .jtop .fotog{width:64px;height:64px}}
 .jreg .jregcab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-right:44px}.jreg h3{margin:0;font-size:22px}
 .jregw{display:flex;align-items:center;gap:10px}.jregw .fotog{width:64px;height:64px}.jregw b{font-size:22px;color:#12295A}
 .jreg .tlista{margin-top:12px}.jreg .jguardar{width:100%;margin-top:6px}.jreg .jcerrar{width:100%;margin-top:10px}
@@ -5047,7 +5047,10 @@ async function pintarPlanModulo() {
   const terminada = (t) => !TJ.abiertos.some(y => y.task_id === t) && (hechos || []).some(y => y.task_id === t && y.termino && y.centro === mod);
   await urlsFotos(ids.map(i => (PEDIDOS.find(p => p.task_id === i) || {}).foto_path));
   if (ROL === 'jefa') {
-    $('tplan').innerHTML = `<div class="jplan">${filas.map(x => {
+    // En cuadrícula y sin las W ya terminadas en este módulo (pedido de Planificación, 29-dic); las que corren van primero
+    const filasJ = filas.filter(x => !terminada(x.task_id)).sort((a, b) => TJ.abiertos.some(y => y.task_id === b.task_id) - TJ.abiertos.some(y => y.task_id === a.task_id));
+    if (!filasJ.length) { $('tplan').innerHTML = '<p class="pequeno">Todas las W del plan de este módulo ya están terminadas.</p>'; filtrarPlan(); return; }
+    $('tplan').innerHTML = `<div class="jplan">${filasJ.map(x => {
       const p = PEDIDOS.find(y => y.task_id === x.task_id) || {};
       const hecho = (hechos || []).filter(y => y.task_id === x.task_id).reduce((s, y) => s + (y.unidades || 0), 0), ped = Number(p.cantidad) || 0;
       const corriendo = TJ.abiertos.some(y => y.task_id === x.task_id);
