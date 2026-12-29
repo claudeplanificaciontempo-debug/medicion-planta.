@@ -1183,12 +1183,48 @@ const CLAVE_SB = 'sb_publishable_kVOYZvQfSVT5viTFFz0btA_si1iN4Za';
 const sb = supabase.createClient(URL_SB, CLAVE_SB);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Minutos de las personas del módulo en que no estaban en ninguna W (pedido de Planificación, 29-dic):
+// el módulo tiene sus personas por toda la jornada, menos almuerzo y ausencias; lo que no cae en ninguna W también es tiempo disponible.
+async function minutosSinW(regs) {
+  const dias = new Map();
+  for (const r of regs) { if (!r.id || !esModulo(r.centro)) continue; const k = r.centro + '|' + r.fecha; if (!dias.has(k)) dias.set(k, []); dias.get(k).push(r); }
+  if (!dias.size) return [];
+  const ids = [...new Set(regs.filter(r => r.id && esModulo(r.centro)).map(r => r.id))], fechas = [...new Set([...dias.keys()].map(k => k.split('|')[1]))], cents = [...new Set([...dias.keys()].map(k => k.split('|')[0]))];
+  const enLote = async (tabla, cols, campo, vals) => { const out = []; for (let i = 0; i < vals.length; i += 300) { const { data } = await sb.from(tabla).select(cols).in(campo, vals.slice(i, i + 300)); out.push(...(data || [])); } return out; };
+  const [rp, pz, { data: aus }, { data: asis }] = await Promise.all([
+    enLote('registro_personas', 'registro_id,persona_id', 'registro_id', ids),
+    enLote('pausas', 'registro_id,inicio,fin,motivo', 'registro_id', ids),
+    sb.from('v_ausencias').select('fecha,centro,persona_id,sale,vuelve,nota').in('fecha', fechas).in('centro', cents),
+    sb.from('asistencia').select('fecha,centro,persona_id,presente').in('fecha', fechas).in('centro', cents)
+  ]);
+  const h = hoy(), out = [];
+  for (const [k, rs] of dias) {
+    const [c, f] = k.split('|'), idsD = new Set(rs.map(r => r.id)), rpD = rp.filter(x => idsD.has(x.registro_id));
+    if (!rpD.length) continue; // sin lista de personas no se puede saber quién estaba libre
+    let pers = [...new Set((asis || []).filter(x => x.fecha === f && x.centro === c && x.presente).map(x => x.persona_id))];
+    if (!pers.length) pers = [...new Set(rpD.map(x => x.persona_id))];
+    const j = jornadaDe(c, f); if (j.libre) continue;
+    const ini = aMin(j.ini), fin = f === h ? Math.min(aMin(j.fin), ahoraMin()) : aMin(j.fin); if (fin <= ini) continue;
+    const alm = new Uint8Array(1440);
+    for (const z of pz) if (idsD.has(z.registro_id) && /almuerzo/i.test(z.motivo || '')) { const a = Math.round(minutosDelDia(z.inicio, f)), b = z.fin ? Math.round(minutosDelDia(z.fin, f)) : fin; for (let m = Math.max(0, a); m < Math.min(1440, b); m++) alm[m] = 1; }
+    let libres = 0;
+    for (const pid of pers) {
+      const ocup = new Uint8Array(1440);
+      for (const r of rs) if (rpD.some(x => x.registro_id === r.id && x.persona_id === pid)) { const a = aMin(r.hora_inicio), b = r.vivo || !r.hora_fin ? fin : aMin(r.hora_fin); for (let m = a; m < Math.min(1440, b); m++) ocup[m] = 1; }
+      for (const x of (aus || []).filter(x => x.fecha === f && x.centro === c && x.persona_id === pid)) { const a = x.nota === 'No vino' ? 0 : aMin(x.sale), b = x.vuelve ? aMin(x.vuelve) : 1440; for (let m = a; m < Math.min(1440, b); m++) ocup[m] = 1; }
+      for (let m = ini; m < fin; m++) if (!ocup[m] && !alm[m]) libres++;
+    }
+    if (libres > 0) out.push({ centro: c, fecha: f, sinW: true, w: 'Sin W corriendo', estilo: '', categoria: 'Sin W corriendo', unidades: 0, sam: 1, minutos_producidos: 0, minutos_disponibles: libres, minutos_trabajados: fin - ini, personas: pers.length, minutos_perdidos: 0, minutos_ausentismo: 0, hora_inicio: j.ini + ':00', hora_fin: (f === h ? horaCorta() : j.fin) + ':00', es_modulo: true });
+  }
+  return out;
+}
 let EFMETA_CACHE = null;
 async function efMetaDefecto() { if (EFMETA_CACHE != null) return EFMETA_CACHE; try { const { data } = await sb.from('ing_config').select('valor').eq('clave', 'eficiencia_meta'); const v = data && data[0] ? Number(data[0].valor) : 0; EFMETA_CACHE = (v > 0 ? v : 80) / 100; } catch (e) { EFMETA_CACHE = 0.8; } return EFMETA_CACHE; }
 const fmt = (n, d = 0) => n == null || isNaN(n) ? '' : Number(n).toLocaleString('es-EC', { minimumFractionDigits: d, maximumFractionDigits: d });
 const pct = (x) => x == null ? '—' : (x * 100).toLocaleString('es-EC', { maximumFractionDigits: 1 }) + ' %';
 // texto del cálculo que aparece al pasar el mouse
 function tipR(r, q) {
+  if (r.sinW) return `Minutos en que ${fmt(r.personas)} personas del módulo estaban en la jornada pero en ninguna W (sin contar almuerzo ni ausencias): ${fmt(r.minutos_disponibles)} min.\nCuentan como disponibles y sin producción, igual que en la TV.`;
   if (!r.hora_fin) return 'Este tiempo sigue abierto: el cálculo sale cuando se cierre.';
   const pm = Number(r.minutos_pausa) || 0, tr = r.minutos_trabajados != null ? Number(r.minutos_trabajados) : Math.max(0, Logica.minutosEntre(r.hora_inicio, r.hora_fin) - pm);
   const p = Number(r.personas) || 0, pe = r.personas_ef != null ? Number(r.personas_ef) : p, hh = x => String(x || '').slice(0, 5);
@@ -2466,7 +2502,8 @@ async function verReportes() {
     traerTodo('metas', '*', q => q.gte('fecha', sumarDias(desde, -31)).lte('fecha', hasta)),
     registrosVivos(desde, hasta).catch(() => [])
   ]);
-  regs = [...regs, ...vivos].filter(r => pasa(r.centro)); ULTIMOS = regs;
+  regs = [...regs, ...vivos].filter(r => pasa(r.centro));
+  regs = [...regs, ...(await minutosSinW(regs).catch(() => []))]; ULTIMOS = regs;
   // Plan por días y plan por semana (guardado en el lunes). El semanal se reparte de lunes a viernes para la eficacia
   const planSem = plan.filter(p => p.periodo === 'semana' && pasa(p.centro) && Logica.finPeriodo(p.fecha, 'semana') >= desde);
   const planDia = plan.filter(p => (p.periodo || 'dia') === 'dia' && pasa(p.centro) && p.fecha >= desde);
@@ -2485,7 +2522,7 @@ async function verReportes() {
     const efDe = (c, f) => { const r = metasTodas.find(m => m.centro === c && (m.periodo || 'dia') === 'dia' && m.fecha === f && Number(m.eficiencia) > 0); return r ? Number(r.eficiencia) / 100 : EFD; };
     const cubierta = (c, f) => metas.some(m => m.centro === c && f >= m.fecha && f <= m.fin);
     const g = new Map();
-    for (const r of regs) { if (r.vivo || !r.hora_fin || r.sam == null || !(Number(r.sam) > 0) || cubierta(r.centro, r.fecha)) continue;
+    for (const r of regs) { if (r.sinW || r.vivo || !r.hora_fin || r.sam == null || !(Number(r.sam) > 0) || cubierta(r.centro, r.fecha)) continue;
       const k = r.centro + '|' + r.fecha, a = g.get(k) || { centro: r.centro, fecha: r.fecha, fin: r.fecha, periodo: 'dia', unidades: 0, real: 0, capacidad: true };
       a.unidades += Number(r.minutos_disponibles || 0) * efDe(r.centro, r.fecha) / Number(r.sam); a.real += r.unidades || 0; g.set(k, a); }
     for (const a of g.values()) { a.unidades = Math.round(a.unidades); if (a.unidades > 0) cumpl.push({ ...a, enCurso: a.fecha >= h && a.real < a.unidades }); } }
@@ -2497,10 +2534,10 @@ async function verReportes() {
   const kp = x => x.task_id + '|' + x.fecha + '|' + x.centro;
   const ks = x => x.task_id + '|' + Logica.inicioPeriodo(x.fecha, 'semana') + '|' + x.centro;
   const planW = planDia.filter(p => p.task_id), semW = planSem.filter(p => p.task_id);
-  const setPlan = new Set(planW.map(kp)), setSem = new Set(semW.map(ks)), setRegs = new Set(regs.map(kp)), setRegsSem = new Set(regs.map(ks));
+  const setPlan = new Set(planW.map(kp)), setSem = new Set(semW.map(ks)), setRegs = new Set(regs.filter(r => !r.sinW).map(kp)), setRegsSem = new Set(regs.filter(r => !r.sinW).map(ks));
   const diasConPlan = new Set(planW.map(p => p.fecha + '|' + p.centro)), semConPlan = new Set(semW.map(p => p.fecha + '|' + p.centro));
   const wHechas = [...setPlan].filter(k => setRegs.has(k)).length + [...setSem].filter(k => setRegsSem.has(k)).length, wPlan = setPlan.size + setSem.size;
-  const wFuera = new Set(regs.filter(r => {
+  const wFuera = new Set(regs.filter(r => !r.sinW).filter(r => {
     const hayPlan = semConPlan.has(Logica.inicioPeriodo(r.fecha, 'semana') + '|' + r.centro) || diasConPlan.has(r.fecha + '|' + r.centro);
     return hayPlan && !setSem.has(ks(r)) && !setPlan.has(kp(r));
   }).map(ks)).size;
