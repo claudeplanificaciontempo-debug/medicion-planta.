@@ -5042,9 +5042,11 @@ function pintarCorriendo() {
   if (a.fecha < hoy() || simple) { /* tiempo de otro día: solo se cierra; la jefa pausa desde Mi trabajo */ }
   else if (abiertaP) $('treanudar').onclick = async () => {
     $('treanudar').disabled = true;
-    const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', abiertaP.id).is('fin', null);
-    if (error) { $('treanudar').disabled = false; return aviso('No se guardó: ' + esc(error.message), true); }
-    aviso('Trabajo reanudado.'); await cargarCorriendo(a.id); refrescarListas();
+    const ok = await reanudarConPersonas(a, abiertaP.id);
+    if ($('treanudar')) $('treanudar').disabled = false; if (!ok) return;
+    const ab = await sb.from('registros').select('id').eq('task_id', a.task_id).eq('centro', a.centro).is('hora_fin', null).eq('anulado', false).maybeSingle().then(x => x.data, () => null);
+    if (ab && ab.id !== a.id) { cerrarVentana(); refrescarListas(); return; }
+    await cargarCorriendo(a.id); refrescarListas();
   };
   else {
     $('tpausar').onclick = async () => {
@@ -6140,7 +6142,7 @@ async function pintarEnProceso() {
   caja.querySelectorAll('.enproc').forEach(d => {
     const a = lista.find(x => String(x.id) === d.dataset.r);
     const bR = d.querySelector('[data-reanudar]'), bP = d.querySelector('[data-pausar]'), sm = d.querySelector('[data-motivo]');
-    if (bR) bR.onclick = async () => { bR.disabled = true; const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', bR.dataset.reanudar).is('fin', null); if (error) { bR.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Trabajo reanudado.'); pintarEnProceso(); refrescarAvisos(); };
+    if (bR) bR.onclick = async () => { bR.disabled = true; const ok = await reanudarConPersonas(a, +bR.dataset.reanudar); bR.disabled = false; if (ok) { pintarEnProceso(); refrescarAvisos(); } };
     if (sm) sm.onchange = () => sm.classList.remove('falta');
     if (bP) bP.onclick = async () => { if (!sm.value) { sm.classList.add('falta'); sm.focus(); return aviso('Escoge el motivo de la pausa.', true); } bP.disabled = true; if (await hayPausaAbierta(a.id)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); return pintarEnProceso(); } const { error } = await sb.from('pausas').insert({ registro_id: a.id, inicio: new Date().toISOString(), motivo: sm.value }); if (DUPLICADO(error)) { aviso('Esta W ya está en pausa. Solo queda reanudar.', true); return pintarEnProceso(); } if (error) { bP.disabled = false; return aviso('No se guardó: ' + esc(error.message), true); } aviso('Pausa puesta: ' + esc(sm.value) + '.'); pintarEnProceso(); refrescarAvisos(); };
     const bU = d.querySelector('[data-unid]'), bH = d.querySelector('[data-hecho]');
@@ -6148,6 +6150,60 @@ async function pintarEnProceso() {
     const bB = d.querySelector('[data-bal]'); if (bB) bB.onclick = () => abrirBalPlanta(a.task_id, a.centro, a.id);
     if (bH) bH.onclick = () => abrirCorriendo(a, 'cierre');
     const bS = d.querySelector('[data-seguir]'); if (bS) bS.onclick = () => seguirHoy(a);
+  });
+}
+// Al reanudar después de una pausa se vuelve a escoger quiénes siguen (pedido de Planificación, 30-dic).
+// Si son las mismas personas, solo se cierra la pausa; si cambian, el tiempo se parte en un tramo nuevo desde ahora.
+async function reanudarConPersonas(a, pausaId) {
+  const [{ data: pers }, { data: prev }] = await Promise.all([
+    sb.from('personas').select('id,nombre,centro').eq('centro', a.centro).eq('activo', true).order('nombre'),
+    sb.from('registro_personas').select('persona_id').eq('registro_id', a.id)]);
+  const antes = new Set((prev || []).map(x => x.persona_id)); let lista = pers || [];
+  const ext = [...antes].filter(id => !lista.some(x => x.id === id));
+  if (ext.length) { const { data: ex } = await sb.from('personas').select('id,nombre,centro').in('id', ext); lista = lista.concat(ex || []); }
+  const p = PEDIDOS.find(x => x.task_id === a.task_id) || {};
+  return new Promise((listo) => {
+    const v = ventanaGeneral(); v.style.display = '';
+    v.innerHTML = `<h3 style="margin:0 0 6px">Reanudar la ${esc(p.w || 'W')}</h3>
+      <p class="pequeno" style="margin:0 0 6px">¿Quiénes siguen en esta W? Salen marcadas las que estaban antes de la pausa. Quite a quien ya no sigue y marque a quien entra.</p>
+      <div class="asis">${lista.map(x => `<label class="${antes.has(x.id) ? 'si' : ''}"><input type="checkbox" data-rp="${x.id}" ${antes.has(x.id) ? 'checked' : ''}>${esc(x.nombre)}${x.centro !== a.centro ? ' <small>· de ' + esc(nombreCentro(x.centro)) + '</small>' : ''}</label>`).join('')}</div>
+      <div style="margin-top:8px"><select id="rpOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
+      <div class="botonera"><button class="btn azul grande" id="rpok">▶ Reanudar</button><button class="btn claro" id="rpno">Cancelar</button></div><div id="rpmsg"></div>`;
+    let hecho = false;
+    abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; if (!hecho) listo(false); }, '640px');
+    const ins = () => [...v.querySelectorAll('input[data-rp]')];
+    const cuenta = () => { const n = ins().filter(i => i.checked).length; $('rpok').textContent = `▶ Reanudar con ${n} ${n === 1 ? 'persona' : 'personas'}`; };
+    ins().forEach(i => i.onchange = () => { i.parentElement.classList.toggle('si', i.checked); cuenta(); }); cuenta();
+    (async () => {
+      const [{ data: otras }, { data: ocu }] = await Promise.all([
+        sb.from('personas').select('id,nombre,centro').eq('activo', true).neq('centro', a.centro).order('centro').order('nombre'), sb.rpc('personas_ocupadas')]);
+      const sel = $('rpOtro'); if (!sel) return;
+      const ocupada = new Map((ocu || []).map(x => [x.persona_id, x])), grupos = {};
+      (otras || []).filter(x => !lista.some(y => y.id === x.id)).forEach(x => (grupos[x.centro] = grupos[x.centro] || []).push(x));
+      sel.innerHTML += Object.keys(grupos).map(c => `<optgroup label="${esc(nombreCentro(c))}">${grupos[c].map(x => { const o = ocupada.get(x.id); return `<option value="${x.id}" ${o ? 'disabled' : ''}>${esc(x.nombre)}${o ? ' (trabajando en ' + esc(nombreCentro(o.centro)) + ')' : ''}</option>`; }).join('')}</optgroup>`).join('');
+      if (!Object.keys(grupos).length) sel.style.display = 'none';
+      sel.onchange = () => { const id = +sel.value; if (!id) return; sel.value = ''; if (v.querySelector(`input[data-rp="${id}"]`)) return;
+        const x = (otras || []).find(y => y.id === id); if (!x) return; const l = document.createElement('label'); l.className = 'si';
+        l.innerHTML = `<input type="checkbox" data-rp="${x.id}" checked>${esc(x.nombre)} <small>· de ${esc(nombreCentro(x.centro))}</small>`; v.querySelector('.asis').appendChild(l);
+        const i = l.querySelector('input'); i.onchange = () => { l.classList.toggle('si', i.checked); cuenta(); }; const op = sel.querySelector(`option[value="${id}"]`); if (op) op.disabled = true; cuenta(); };
+    })().catch(() => { const s2 = $('rpOtro'); if (s2) s2.style.display = 'none'; });
+    $('rpno').onclick = () => cerrarVentana(v);
+    $('rpok').onclick = async () => {
+      const ids = ins().filter(i => i.checked).map(i => +i.dataset.rp);
+      if (!ids.length) return msg('rpmsg', 'error', 'Marca al menos una persona.');
+      $('rpok').disabled = true;
+      const igual = ids.length === antes.size && ids.every(id => antes.has(id));
+      if (igual) {
+        const { error } = await sb.from('pausas').update({ fin: new Date().toISOString() }).eq('id', pausaId).is('fin', null);
+        if (error) { $('rpok').disabled = false; return msg('rpmsg', 'error', 'No se guardó: ' + esc(error.message)); }
+        aviso('Trabajo reanudado.');
+      } else {
+        const { error } = await sb.rpc('cambiar_personas_w', { p_reg: a.id, p_personas: ids });
+        if (error) { $('rpok').disabled = false; return msg('rpmsg', 'error', 'No se pudo: ' + esc(error.message)); }
+        aviso(`✓ ${esc(p.w || 'La W')} sigue con ${ids.length} ${ids.length === 1 ? 'persona' : 'personas'}. Lo de antes de la pausa quedó guardado.`);
+      }
+      hecho = true; cerrarVentana(v); listo(true);
+    };
   });
 }
 // Una W que quedó corriendo de otro día porque no se terminó (pedido de Planificación, 29-dic): ese día se cierra
