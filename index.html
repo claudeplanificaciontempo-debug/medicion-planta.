@@ -1336,7 +1336,7 @@ async function resumenPersonas(desde, hasta, regsMod, ppPers) {
     lotes('registro_personas', 'registro_id,persona_id', 'registro_id', ids), lotes('pausas', 'registro_id,inicio,fin,motivo', 'registro_id', ids),
     traerTodo('v_ausencias', 'fecha,centro,persona_id,sale,vuelve,nota', q => q.gte('fecha', desde).lte('fecha', hasta)).catch(() => []),
     traerTodo('personas', 'id,nombre,centro')]);
-  const nom = new Map(pers.map(x => [x.id, x]));
+  const nom = new Map(pers.map(x => [x.id, x])), ALMMIN = await almuerzoMinimo();
   const finDe = (r) => r.vivo || !r.hora_fin ? (r.fecha === h ? ahoraMin() : aMin(jornadaDe(r.centro, r.fecha).fin)) : aMin(r.hora_fin);
   const porDia = new Map(); for (const r of rs) { if (!porDia.has(r.fecha)) porDia.set(r.fecha, []); porDia.get(r.fecha).push(r); }
   for (const [f, rD] of porDia) {
@@ -1362,6 +1362,7 @@ async function resumenPersonas(desde, hasta, regsMod, ppPers) {
       // si su propio módulo no se midió ese día (vino a ayudar a otro), solo cuenta el tiempo que estuvo en las W
       const casaMedida = rD.some(r => r.centro === casa);
       let disp = 0, enW = 0; for (let m = 0; m < 1440; m++) { if (fuera(pid, m)) continue; if (c[m]) { disp++; enW++; } else if (casaMedida && !j.libre && m >= ji && m < jf && !alm[m]) disp++; }
+      { const fa = faltaAlmuerzo(f, ji, jf, m => alm[m] && !fuera(pid, m), m => !fuera(pid, m), ALMMIN); disp -= fa; enW = Math.max(0, enW - fa); }
       // tiempo en W de «No aplica» no cuenta en nada
       for (const r of rD) if (r.no_aplica && quien.get(r.id).includes(pid)) { const t = minPR.get(pid + '|' + r.id) || 0; disp -= t; enW -= t; }
       x.disp += disp; x.minW += enW;
@@ -1473,7 +1474,7 @@ async function minutosSinW(regs) {
     sb.from('v_ausencias').select('fecha,centro,persona_id,sale,vuelve,nota').in('fecha', fechas).in('centro', cents),
     sb.from('asistencia').select('fecha,centro,persona_id,presente').in('fecha', fechas).in('centro', cents)
   ]);
-  const h = hoy(), out = [];
+  const h = hoy(), out = [], ALMMIN = await almuerzoMinimo();
   for (const [k, rs] of dias) {
     const [c, f] = k.split('|'), idsD = new Set(rs.map(r => r.id)), rpD = rp.filter(x => idsD.has(x.registro_id));
     if (!rpD.length) continue; // sin lista de personas no se puede saber quién estaba libre
@@ -1483,16 +1484,28 @@ async function minutosSinW(regs) {
     const ini = aMin(j.ini), fin = f === h ? Math.min(aMin(j.fin), ahoraMin()) : aMin(j.fin); if (fin <= ini) continue;
     const alm = new Uint8Array(1440);
     for (const z of pz) if (idsD.has(z.registro_id) && /almuerzo/i.test(z.motivo || '')) { const a = Math.round(minutosDelDia(z.inicio, f)), b = z.fin ? Math.round(minutosDelDia(z.fin, f)) : fin; for (let m = Math.max(0, a); m < Math.min(1440, b); m++) alm[m] = 1; }
-    let libres = 0;
+    let libres = 0, falta = 0;
     for (const pid of pers) {
       const ocup = new Uint8Array(1440);
       for (const r of rs) if (rpD.some(x => x.registro_id === r.id && x.persona_id === pid)) { const a = aMin(r.hora_inicio), b = r.vivo || !r.hora_fin ? fin : aMin(r.hora_fin); for (let m = a; m < Math.min(1440, b); m++) ocup[m] = 1; }
-      for (const x of (aus || []).filter(x => x.fecha === f && x.centro === c && x.persona_id === pid)) { const a = x.nota === 'No vino' ? 0 : aMin(x.sale), b = x.vuelve ? aMin(x.vuelve) : 1440; for (let m = a; m < Math.min(1440, b); m++) ocup[m] = 1; }
+      const ausA = new Uint8Array(1440);
+      for (const x of (aus || []).filter(x => x.fecha === f && x.centro === c && x.persona_id === pid)) { const a = x.nota === 'No vino' ? 0 : aMin(x.sale), b = x.vuelve ? aMin(x.vuelve) : 1440; for (let m = a; m < Math.min(1440, b); m++) { ocup[m] = 1; ausA[m] = 1; } }
       for (let m = ini; m < fin; m++) if (!ocup[m] && !alm[m]) libres++;
+      falta += faltaAlmuerzo(f, ini, fin, m => alm[m] && !ausA[m], m => !ausA[m], ALMMIN);
     }
+    // almuerzo mínimo (pedido de Planificación, 30-dic): si el almuerzo marcado dura menos de 30 min, igual se restan 30
+    if (falta > 0) out.push({ centro: c, fecha: f, sinW: true, ajusteAlm: true, w: 'Almuerzo mínimo ' + ALMMIN + ' min', estilo: '', categoria: 'Sin W corriendo', unidades: 0, sam: 1, minutos_producidos: 0, minutos_disponibles: -falta, minutos_trabajados: 0, personas: pers.length, minutos_perdidos: 0, minutos_ausentismo: 0, hora_inicio: j.ini + ':00', hora_fin: (f === h ? horaCorta() : j.fin) + ':00', es_modulo: true });
     if (libres > 0) out.push({ centro: c, fecha: f, sinW: true, w: 'Sin W corriendo', estilo: '', categoria: 'Sin W corriendo', unidades: 0, sam: 1, minutos_producidos: 0, minutos_disponibles: libres, minutos_trabajados: fin - ini, personas: pers.length, minutos_perdidos: 0, minutos_ausentismo: 0, hora_inicio: j.ini + ':00', hora_fin: (f === h ? horaCorta() : j.fin) + ':00', es_modulo: true });
   }
   return out;
+}
+// Almuerzo mínimo de los módulos (pedido de Planificación, 30-dic): si lo marcado dura menos, se resta la diferencia.
+// Solo cuenta en días en que la persona estuvo al menos 5 h 30 (si no, no le tocó almorzar en la planta).
+let ALMMIN_CACHE = null;
+async function almuerzoMinimo() { if (ALMMIN_CACHE != null) return ALMMIN_CACHE; try { const { data } = await sb.from('ing_config').select('valor').eq('clave', 'almuerzo_minutos'); const v = data && data[0] ? Number(data[0].valor) : 0; ALMMIN_CACHE = v > 0 ? v : 30; } catch (e) { ALMMIN_CACHE = 30; } return ALMMIN_CACHE; }
+function faltaAlmuerzo(f, ini, fin, esAlm, presente, min) {
+  let alm = 0, pres = 0; for (let m = ini; m < fin; m++) { if (presente(m)) pres++; if (esAlm(m)) alm++; }
+  if (pres < 330) return 0; return Math.max(0, min - alm);
 }
 let EFMETA_CACHE = null;
 async function efMetaDefecto() { if (EFMETA_CACHE != null) return EFMETA_CACHE; try { const { data } = await sb.from('ing_config').select('valor').eq('clave', 'eficiencia_meta'); const v = data && data[0] ? Number(data[0].valor) : 0; EFMETA_CACHE = (v > 0 ? v : 80) / 100; } catch (e) { EFMETA_CACHE = 0.8; } return EFMETA_CACHE; }
