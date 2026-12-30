@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Medición de planta</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- 30-dic: librerías copiadas en el mismo sitio (antes venían de cdn.jsdelivr.net; si esa página tarda, toda la app se quedaba en blanco) -->
+<script src="lib/supabase.min.js"></script>
+<script src="lib/papaparse.min.js"></script>
+<script src="lib/chart.umd.min.js"></script>
 <script src="logica.js"></script>
 <style>
 :root{--grafito:#23262D;--grafito2:#3A3F49;--bronce:#A68A5B;--crema:#F4F0E8;--blanco:#fff;--rojo:#B24A3A;--verde:#4F7A4A;--ambar:#C08A2E;--linea:#DDD6C8}
@@ -739,6 +740,7 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
   <div id="quien"></div>
 </header>
 <main>
+  <div id="arranque" class="tarjeta" style="display:none"><b>Cargando…</b> <span id="arrpaso"></span> <span id="arrseg" class="pequeno"></span><div id="arrlento" style="display:none;margin-top:8px"></div></div>
   <div id="login" class="tarjeta" style="display:none">
     <h2>Entrar</h2>
     <label>Correo o ID de operario</label><input id="lcorreo" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
@@ -1688,10 +1690,20 @@ async function traerTodo(tabla, columnas = '*', filtro) {
 }
 
 // ---------- Sesión ----------
+// 30-dic: aviso de carga con el paso y los segundos, para saber dónde se queda si tarda
+const ARR = { t0: performance.now(), paso: '', pasos: [], reloj: null };
+function arrPaso(txt) {
+  const now = performance.now(); if (ARR.paso) ARR.pasos.push(ARR.paso + ' ' + ((now - ARR.tp) / 1000).toFixed(1) + ' s');
+  ARR.paso = txt; ARR.tp = now; if ($('arrpaso')) $('arrpaso').textContent = txt;
+  if (!ARR.reloj) { $('arranque').style.display = 'block'; ARR.reloj = setInterval(() => { const sg = Math.round((performance.now() - ARR.t0) / 1000); $('arrseg').textContent = '(' + sg + ' s)'; if (sg >= 20 && $('arrlento').style.display === 'none') { $('arrlento').style.display = 'block'; $('arrlento').innerHTML = '<span class="pequeno">Está tardando más de lo normal. Si sigue así, toma una foto de este cuadro para revisarlo.</span> <button class="btn claro" onclick="location.reload()">Recargar</button>'; } }, 1000); }
+}
+function arrFin() { arrPaso(''); clearInterval(ARR.reloj); ARR.reloj = null; $('arranque').style.display = 'none'; const total = ((performance.now() - ARR.t0) / 1000).toFixed(1); console.log('Carga inicial ' + total + ' s: ' + ARR.pasos.join(' · ')); try { localStorage.setItem('medicion_ultima_carga', new Date().toISOString() + ' · ' + total + ' s · ' + ARR.pasos.join(' · ')); } catch (e) { } }
 async function iniciar() {
+  arrPaso('revisando la sesión');
   const { data } = await sb.auth.getSession();
-  if (!data.session) { mostrarLogin(); return; }
+  if (!data.session) { arrFin(); mostrarLogin(); return; }
   YO = data.session.user;
+  arrPaso('leyendo tu usuario');
   const r = await sb.rpc('mi_rol');
   ROL = r.data || 'ninguno';
   document.body.classList.toggle('rol-jefa', ROL === 'jefa');
@@ -1700,13 +1712,15 @@ async function iniciar() {
   $('quien').innerHTML = `<button type="button" class="minombre miclave" id="bmiclave" title="${esc(nombreCuenta(YO.email))} · toca para cambiar tu clave">${esc(miNombre || nombreCuenta(YO.email))} <span class="mcl">▾</span></button> <span class="chip">${esc(ROL === 'jefa' && MI_VE_REP ? 'Supervisora de área' : nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bmiclave').onclick = cambiarMiClave;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
-  if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { $('pendiente').style.display = 'block'; return; }
+  if (!['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia', 'jefa'].includes(ROL)) { arrFin(); $('pendiente').style.display = 'block'; return; }
+  arrPaso('trayendo pedidos, centros y SAM');
   await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
   if (['admin', 'supervisor', 'ingeniero'].includes(ROL)) cargarIng().then(() => { statsIng(); return rellenarSAMIng(); }).catch(() => { }); // SAM de Ingeniería que falta en la pestaña SAM
   // Supervisora de área (29-dic): una jefa que además ve la reportería
   if (MI_VE_PROG && !PANTALLAS.programa.roles.includes(ROL)) PANTALLAS.programa.roles.push(ROL);
   if (ROL === 'jefa' && MI_VE_REP) for (const k of PANT_REPORTES) if (!PANTALLAS[k].roles.includes('jefa')) PANTALLAS[k].roles.push('jefa');
-  armarMenu();
+  arrPaso('abriendo la pantalla');
+  try { await Promise.race([armarMenu(), new Promise(r => setTimeout(r, 90000))]); } catch (e) { console.error(e); } finally { arrFin(); }
   if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
   urlsFotos(PEDIDOS.filter(abierto).map(p => p.foto_path)).catch(() => { });
 }
@@ -1801,7 +1815,7 @@ function armarMenu() {
     m.appendChild(b);
   }
   if (!window.MENU_LISTO) { window.MENU_LISTO = true; document.addEventListener('click', cerrarSubmenu); window.addEventListener('resize', cerrarSubmenu); $('menu').addEventListener('scroll', cerrarSubmenu); window.addEventListener('scroll', cerrarSubmenu, true); }
-  ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0]);
+  return ir(location.hash.slice(1) && PANTALLAS[location.hash.slice(1)]?.roles.includes(ROL) ? location.hash.slice(1) : visibles[0]);
 }
 const TAB_PANT = (t) => Object.keys(PANTALLAS).find(k => PANTALLAS[k].tab === t) || 'ausentismo';
 function ir(id) {
@@ -1813,7 +1827,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id || (b.dataset.hijos || '').split(',').includes(id)));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, programa: verPrograma, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[tab ? 'ingenieros' : id]();
+  return ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, programa: verPrograma, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[tab ? 'ingenieros' : id]();
 }
 
 async function cargarBase() {
@@ -2142,8 +2156,13 @@ $('vlimpiar').onclick = () => { const [a, b] = rangoV('mes'); $('vdesde').value 
 
 // ---------- Pedidos ----------
 let ESTADO = null;
-async function cargarEstado() {
-  if (ESTADO && Date.now() - ESTADO.t < 120000) return ESTADO;
+let ESTADO_VA = null; // 30-dic: si dos pantallas lo piden a la vez, se trae una sola vez
+function cargarEstado() {
+  if (ESTADO && Date.now() - ESTADO.t < 120000) return Promise.resolve(ESTADO);
+  if (!ESTADO_VA) ESTADO_VA = cargarEstado0().finally(() => { ESTADO_VA = null; });
+  return ESTADO_VA;
+}
+async function cargarEstado0() {
   const [ots, rutas, regs, repW] = await Promise.all([
     traerTodo('ots', 'w,centro,fecha_inicio,fecha_fin,estado'),
     traerTodo('rutas', 'task_id,centro,orden,anulado'),
