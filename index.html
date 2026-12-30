@@ -1531,7 +1531,8 @@ const PANTALLAS = {
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
   cargar: { nombre: 'Cargar archivos', roles: ['admin', 'supervisor'] },
-  validar: { nombre: 'Validar Odoo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
+  // 30-dic, Planificación: en la medición solo cuenta lo registrado en el sistema; de Odoo solo se toman los centros (rutas)
+  validar: { nombre: 'Validar Odoo', roles: [] },
   centros: { nombre: 'Centros', roles: ['admin', 'supervisor'] },
   reportes: { nombre: 'Reportes', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   tv: { nombre: 'TV', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
@@ -2506,10 +2507,10 @@ $('cots').onchange = async (ev) => {
     await cargarBase();
     await armarRutas();
     ESTADO = null;
-    let pasadas = { n: 0, u: 0 }; try { pasadas = await pasarOdooAReportes(ots, porW); } catch (e) { aviso('Las órdenes se cargaron, pero no pude pasar las cerradas a Reportes: ' + esc(e.message), true); }
+    const pasadas = { n: 0, u: 0 }; // ya no se pasan órdenes de Odoo a Reportes (pedido de Planificación, 30-dic)
     await sb.from('cargas').update({ detalle: { estado: 'completa', pasadas_a_reportes: pasadas.n, w: ws.length, w_antiguas: antiguas, w_sin_pedido: sinPedido.slice(0, 100), centros_nuevos: nuevos } }).eq('id', carga);
     const cerradas = ots.filter(o => Logica.otCerrada(o) && !esModulo(o.centro) && o.fecha_fin >= sumarDias(hoy(), -7)).length;
-    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W.${fases.length ? ` Fases movidas: ${fmt(movidas)} W.` : ''} Pasaron a Reportes ${fmt(pasadas.n)} órdenes cerradas (${fmt(pasadas.u)} u); si alguna está mal, recházala en Validar Odoo. Bodegas omitidas: ${fmt(bodegas.length)}.${antiguas ? ` W viejas que no se guardan (cerradas antes del ${corte.split('-').reverse().join('-')}): ${fmt(antiguas)}.` : ''}${canceladas.length ? ` Canceladas omitidas: ${fmt(canceladas.length)}.` : ''} ${sinPedido.length ? `W que no están en las tareas (no se guardan): ${fmt(sinPedido.length)}.` : ''}${agregadas ? ` W cerradas sin tarea agregadas (solo cantidades): ${fmt(agregadas)}; valídalas en Validar Odoo.` : ''}${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
+    msg('cots_msg', 'ok', `Listo: ${fmt(ots.length)} órdenes de trabajo de ${ws.length} W.${fases.length ? ` Fases movidas: ${fmt(movidas)} W.` : ''} Bodegas omitidas: ${fmt(bodegas.length)}.${antiguas ? ` W viejas que no se guardan (cerradas antes del ${corte.split('-').reverse().join('-')}): ${fmt(antiguas)}.` : ''}${canceladas.length ? ` Canceladas omitidas: ${fmt(canceladas.length)}.` : ''} ${sinPedido.length ? `W que no están en las tareas (no se guardan): ${fmt(sinPedido.length)}.` : ''}${agregadas ? ` W cerradas sin tarea agregadas (solo cantidades): ${fmt(agregadas)}; valídalas en Validar Odoo.` : ''}${nuevos.length ? ' Centros nuevos: ' + esc(nuevos.join(', ')) + '.' : ''}`);
     aviso(`✓ Órdenes de trabajo cargadas: ${fmt(ots.length)} de ${fmt(ws.length)} W`);
   } catch (e) { msg('cots_msg', 'error', 'No se cargó: ' + esc(e.message)); aviso('No se cargó el archivo de órdenes de trabajo', true); await cerrarCarga(carga, { estado: 'error', error: e.message }); }
   ev.target.value = ''; $('cots_cerradas').checked = false; verCargas();
