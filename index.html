@@ -1659,7 +1659,8 @@ const PANTALLAS = {
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
-  programa: { nombre: 'Programación', roles: ['admin', 'supervisor', 'ingeniero', 'gerencia'] },
+  // 30-dic: solo Planificación (admin) y quien tenga «ve_programa» en su perfil
+  programa: { nombre: 'Programación', roles: ['admin'] },
   cargar: { nombre: 'Cargar archivos', roles: ['admin', 'supervisor'] },
   // 30-dic, Planificación: en la medición solo cuenta lo registrado en el sistema; de Odoo solo se toman los centros (rutas)
   validar: { nombre: 'Validar Odoo', roles: [] },
@@ -1692,7 +1693,7 @@ async function iniciar() {
   ROL = r.data || 'ninguno';
   document.body.classList.toggle('rol-jefa', ROL === 'jefa');
   let miNombre = '';
-  try { const pf = await sb.from('perfiles').select('nombre,modulo,revisa_ing,ve_reportes').eq('id', YO.id).maybeSingle(); MI_VE_REP = !!(pf.data && pf.data.ve_reportes); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_REVISA = !!(pf.data && pf.data.revisa_ing); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
+  try { const pf = await sb.from('perfiles').select('nombre,modulo,revisa_ing,ve_reportes,ve_programa').eq('id', YO.id).maybeSingle(); MI_VE_REP = !!(pf.data && pf.data.ve_reportes); MI_VE_PROG = !!(pf.data && pf.data.ve_programa); miNombre = String((pf.data && pf.data.nombre) || '').trim(); MI_NOMBRE = miNombre; MI_REVISA = !!(pf.data && pf.data.revisa_ing); MI_MODULO = (pf.data && pf.data.modulo) || null; } catch (e) { }
   $('quien').innerHTML = `<button type="button" class="minombre miclave" id="bmiclave" title="${esc(nombreCuenta(YO.email))} · toca para cambiar tu clave">${esc(miNombre || nombreCuenta(YO.email))} <span class="mcl">▾</span></button> <span class="chip">${esc(ROL === 'jefa' && MI_VE_REP ? 'Supervisora de área' : nombreRol(ROL))}</span><button class="btn claro" id="bsalir">Salir</button>`;
   $('bmiclave').onclick = cambiarMiClave;
   $('bsalir').onclick = async () => { try { localStorage.removeItem(FOTOS_CLAVE); } catch (e) { } await sb.auth.signOut(); location.reload(); };
@@ -1700,6 +1701,7 @@ async function iniciar() {
   await Promise.all([cargarBase(), cargarJornada().catch(() => { })]);
   if (['admin', 'supervisor', 'ingeniero'].includes(ROL)) cargarIng().then(() => { statsIng(); return rellenarSAMIng(); }).catch(() => { }); // SAM de Ingeniería que falta en la pestaña SAM
   // Supervisora de área (29-dic): una jefa que además ve la reportería
+  if (MI_VE_PROG && !PANTALLAS.programa.roles.includes(ROL)) PANTALLAS.programa.roles.push(ROL);
   if (ROL === 'jefa' && MI_VE_REP) for (const k of PANT_REPORTES) if (!PANTALLAS[k].roles.includes('jefa')) PANTALLAS[k].roles.push('jefa');
   armarMenu();
   if (PANTALLAS.mitrabajo.roles.includes(ROL)) { refrescarAvisos(); setInterval(refrescarAvisos, 180000); }
@@ -1735,7 +1737,7 @@ function cambiarMiClave() {
 const DOMINIO_OPERARIO = '@operario.planta.local';
 const correoLogin = (v) => { v = v.trim(); return v.includes('@') ? v : v.toLowerCase() + DOMINIO_OPERARIO; };
 const nombreCuenta = (e) => String(e || '').endsWith(DOMINIO_OPERARIO) ? 'ID ' + e.slice(0, -DOMINIO_OPERARIO.length) : e;
-let MI_VE_REP = false; const PANT_REPORTES = ['reportes', 'tv'];
+let MI_VE_PROG = false, MI_VE_REP = false; const PANT_REPORTES = ['reportes', 'tv'];
 function nombreRol(r) { return { admin: 'Administradora', supervisor: 'Supervisor', ingeniero: 'Ingeniero', operativo: 'Operario', jefa: 'Jefa de módulo', jefa_rep: 'Supervisora de área (su centro y reportes)', gerencia: 'Gerencia', pendiente: 'Sin permiso' }[r] || r; }
 function mostrarLogin() {
   $('login').style.display = 'block';
@@ -3161,7 +3163,7 @@ function etapaProg(p) {
 }
 const ETAPA_TXT = { cosiendo: 'En confección', proceso: 'En serigrafía o bordado', corte: 'En corte', material: 'Tela o insumos pendientes' };
 async function verPrograma() {
-  const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
+  const puede = ROL === 'admin' || MI_VE_PROG;
   $('pgkpis').innerHTML = '<div class="kpi"><small>Calculando…</small></div>';
   const h = hoy(), mods = CENTROS.filter(c => esModulo(c.nombre) && c.activo !== false).sort((a, b) => (a.orden || 0) - (b.orden || 0)).map(c => c.nombre);
   const [rutas, regs, pers, vr, cfgR, aj] = await Promise.all([
