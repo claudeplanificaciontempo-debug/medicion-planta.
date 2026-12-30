@@ -4261,6 +4261,7 @@ function balancear(ops, N) {
   return { puestos, total, avisos: r.avisos, n: r.n };
 }
 let BAL = { modo: 'ing' };
+const BAL_CACHE = new Map();
 // el balanceo es solo del Ensamble (pedido de Planificación, 28-dic); si la hoja no marca Ensamble, toma toda la Confección
 const esEnsamble = (o) => normT(o.subproceso) === 'ensamble';
 function datosBalanceo() {
@@ -4274,7 +4275,10 @@ function pintarBalanceo() {
   const N = Math.max(1, Math.round(num($('ibalop').value) || 10)), J = num($('ibalmin').value) || 480, E = Math.min(100, Math.max(1, num($('ibalef').value) || 80)) / 100;
   const { ops, sinTiempo, fuera, sinEns } = datosBalanceo();
   if (!ops.length) { $('ibalres').innerHTML = '<div class="ivacio">Esta referencia no tiene operaciones de Ensamble con tiempo.</div>'; return null; }
-  const r = balancear(ops, N);
+  // 30-dic: el reparto sugerido se calcula una vez por hoja y número de operarios; mover una operación ya no lo recalcula
+  const kBal = N + '#' + ops.map(o => o.id + ':' + o.maq + ':' + o.min.toFixed(4) + ':' + o.seq).join(',');
+  if (!BAL_CACHE.has(kBal)) { if (BAL_CACHE.size > 30) BAL_CACHE.clear(); BAL_CACHE.set(kBal, JSON.stringify(balancear(ops, N))); }
+  const r = JSON.parse(BAL_CACHE.get(kBal));
   // Rebalanceo a mano (28-dic): una operación se puede pasar a otro puesto; se rehace la carga de cada puesto
   BAL.mov = BAL.mov || {};
   const movidas = Object.entries(BAL.mov).filter(([, t]) => r.puestos.some(p => p.n === Number(t)));
@@ -4340,7 +4344,7 @@ $('ibalbtn').onclick = () => {
   $('ibalv').style.display = ''; pintarBalanceo();
   abrirVentana($('ibalv'), () => { $('ibalv').style.display = 'none'; }, '1200px');
 };
-['ibalop', 'ibalmin', 'ibalef'].forEach(k => $(k).oninput = () => pintarBalanceo());
+let TBALIN = null; ['ibalop', 'ibalmin', 'ibalef'].forEach(k => $(k).oninput = () => { clearTimeout(TBALIN); TBALIN = setTimeout(pintarBalanceo, 300); });
 $('ibalimp').onclick = () => {
   const b = pintarBalanceo(); if (!b) return;
   const f = BAL.foto || fotoEst(BAL.ref), fu = f && FOTOS[f] ? FOTOS[f] : '';
@@ -4925,6 +4929,7 @@ async function pintarCorriendoLista() {
   c.querySelectorAll('[data-irmt]').forEach(b => b.onclick = () => ir('mitrabajo'));
   $('tirmt').onclick = () => ir('mitrabajo');
   const tic = () => { let vivo = false; c.querySelectorAll('[data-rel]').forEach(el => { const a = l.find(x => String(x.id) === el.closest('[data-r]').dataset.r); if (!a) return; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); if (sg.vivo) vivo = true; }); return vivo && document.body.contains(c); };
+  if (TJ.relojReg) clearInterval(TJ.relojReg); TJ.relojReg = null; // 30-dic: si la pantalla se pintó dos veces a la vez, no deja relojes de más corriendo
   if (tic()) TJ.relojReg = setInterval(() => { if (!tic()) { clearInterval(TJ.relojReg); TJ.relojReg = null; } }, 1000);
 }
 async function ponerReparto(lista) {
@@ -5063,6 +5068,7 @@ function pintarCorriendo() {
     const a1 = $('trtrab'), a2 = $('trpausa'); if (!a1 || !CR) return false;
     const sg = segundosTiempo(a, CR.pausas); a1.textContent = hms(sg.trab); a2.textContent = hms(sg.pausa); pintarEfi($('trefi'), eficienciaViva(a, CR.pausas, CR.vivoU)); return sg.vivo;
   };
+  if (CR && CR.reloj) { clearInterval(CR.reloj); CR.reloj = null; }
   if (tic()) CR.reloj = setInterval(() => { if (!tic() && CR) { clearInterval(CR.reloj); CR.reloj = null; } }, 1000);
   if (a.fecha < hoy() || simple) { /* tiempo de otro día: solo se cierra; la jefa pausa desde Mi trabajo */ }
   else if (abiertaP) $('treanudar').onclick = async () => {
@@ -6159,6 +6165,7 @@ async function pintarEnProceso() {
       ${botonesDe(a, pa, viejo)}</div>`;
   }).join('') + '</div></div>').join('')}</div></div>`;
   const tic = () => { let vivo = false, alguno = false; caja.querySelectorAll('.enproc').forEach(d => { const a = lista.find(x => String(x.id) === d.dataset.r), el = d.querySelector('[data-reloj]'); if (!a || !el) return; alguno = true; const sg = segundosTiempo(a, pausasDe(a)); el.textContent = hms(sg.trab); pintarEfi(d.querySelector('[data-efi]'), eficienciaViva(a, pausasDe(a))); if (sg.vivo) vivo = true; }); return alguno && vivo; };
+  if (TJ.relojMT) clearInterval(TJ.relojMT); TJ.relojMT = null;
   if (tic()) TJ.relojMT = setInterval(() => { if (!tic()) { clearInterval(TJ.relojMT); TJ.relojMT = null; } }, 1000);
   caja.querySelectorAll('[data-jpleg]').forEach(t => t.onclick = () => { const k = 'r' + t.dataset.jpleg, d = t.closest('.jcard'); MTPLEG.has(k) ? MTPLEG.delete(k) : MTPLEG.add(k); guardarPleg(); d.classList.toggle('plegada', MTPLEG.has(k)); const ew = t.querySelector('.ew'); ew.textContent = ew.textContent.replace(/^[▸▾]/, MTPLEG.has(k) ? '▸' : '▾'); });
   const btJ = caja.querySelector('[data-jtodo]'); if (btJ) btJ.onclick = () => { const abrir = lista.some(a => MTPLEG.has('r' + a.id)); lista.forEach(a => abrir ? MTPLEG.delete('r' + a.id) : MTPLEG.add('r' + a.id)); guardarPleg(); pintarEnProceso(); };
