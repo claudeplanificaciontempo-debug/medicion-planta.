@@ -1140,6 +1140,7 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
     </div>
     <div class="kpis" id="ekpis"></div>
     <div class="tarjeta ancho"><h3>Resumen de todas las áreas</h3><p class="pequeno">Lo hecho en el período en cada área, frente a su meta, y lo que está pendiente hoy en los pedidos abiertos. Todos los módulos cuentan como Confección. Toca un área para ver solo esa.</p><div class="tabla"><table id="eareas"></table></div></div>
+    <div class="tarjeta ancho" id="eppcard" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Pulido por persona</h3><button class="btn claro chico" id="eppxls">Descargar (CSV para Excel)</button></div><p class="pequeno" id="epptxt" style="margin:4px 0 10px"></p><div class="tabla"><table id="epp"></table></div></div>
     <div class="tarjeta ancho"><h3>Minutos disponibles frente a minutos producidos</h3><p class="pequeno">Disponibles = personas × tiempo trabajado sin pausas. Producidos = unidades × SAM (minutos estándar). Solo cuentan los registros con SAM.</p><div class="rapidos rapidos-eco" style="margin:8px 0"><button class="btn claro chico" data-r="hoy">Hoy</button><button class="btn claro chico" data-r="ayer">Ayer</button><button class="btn claro chico" data-r="semana">Esta semana</button><button class="btn claro chico" data-r="semanap">Semana pasada</button><button class="btn claro chico" data-r="mes">Este mes</button><button class="btn claro chico" data-r="mesp">Mes pasado</button></div><p class="pequeno"><b data-rango></b></p><div class="kpis" id="eminutos"></div><h4 style="margin:16px 0 6px">Por módulo</h4><div class="tabla"><table id="eminmod"></table></div></div>
     <div class="tarjeta ancho"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Ranking de módulos</h3><div style="display:flex;gap:8px;align-items:center"><label style="margin:0">Ordenar por</label><select id="rkorden" style="width:auto"><option value="ef">Eficiencia</option><option value="cump">Cumplimiento de meta</option><option value="u">Unidades</option></select></div></div><p class="pequeno">Del mejor al peor en las fechas elegidas. Eficiencia = minutos producidos ÷ minutos disponibles; cumplimiento = unidades ÷ meta de los días con meta.</p><div class="tabla"><table id="eranking"></table></div></div>
     <div class="tarjeta ancho"><h3>Eficiencia por línea de prenda</h3><p class="pequeno">Minutos producidos ÷ minutos disponibles de cada línea, de la mejor a la peor.</p><div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start" class="dosc"><div><canvas id="geflinea"></canvas></div><div class="tabla"><table id="eflinea"></table></div></div></div>
@@ -1304,6 +1305,25 @@ function efSuma(rs) {
   return { prod, disp, ef: conSam && disp > 0 ? prod / disp : null, sinSamMin, sinSamEst: [...est] };
 }
 const avisoSinSam = (s) => s && s.sinSamMin > 0 ? `${fmt(s.sinSamMin, 0)} min en W sin SAM${s.sinSamEst.length ? ' (estilo ' + s.sinSamEst.join(', ') + ')' : ''}: cuentan como no producidos hasta poner el SAM` : '';
+// Reporte de Pulido por persona (pedido de Planificación, 30-dic): mismo cálculo que la pantalla de Pulido, sumado en el período
+let EPP = [];
+function pintarPulidoPersonas(l) {
+  const card = $('eppcard'); if (!card) return;
+  EPP = l.map(a => ({ ...a, ef: a.disp > 0 && a.prod > 0 ? a.prod / a.disp : a.disp > 0 ? 0 : null, ndias: a.dias.size, estilos: [...a.est.entries()].sort((x, y) => y[1] - x[1]) })).sort((a, b) => (b.ef ?? -1) - (a.ef ?? -1) || b.u - a.u);
+  card.hidden = !EPP.length; if (!EPP.length) return;
+  const T = EPP.reduce((t, a) => ({ u: t.u + a.u, prod: t.prod + a.prod, disp: t.disp + a.disp, uSin: t.uSin + a.uSin }), { u: 0, prod: 0, disp: 0, uSin: 0 });
+  const col = (e) => e == null ? '' : e >= 0.8 ? 'color:#2F7D1E' : e >= 0.6 ? 'color:#9A6A00' : 'color:#B0301E';
+  $('epptxt').innerHTML = `${fmt(EPP.length)} personas · ${fmt(T.u)} u · eficiencia del área <b style="${col(T.disp ? T.prod / T.disp : null)}">${pct(T.disp ? T.prod / T.disp : null)}</b>. A cada persona se le cuenta su jornada menos 30 minutos de almuerzo y sus ausencias; el tiempo de lo pulido sin SAM cuenta como no producido.${T.uSin ? ` <span class="malo">${fmt(T.uSin)} u son de estilos sin SAM.</span>` : ''}`;
+  $('epp').innerHTML = '<tr><th>Persona</th><th class="n">Días</th><th class="n">Unidades</th><th class="n">Min disponibles</th><th class="n">Min producidos</th><th class="n">Eficiencia</th><th class="n">U sin SAM</th><th>Estilos que más pulió</th></tr>'
+    + EPP.map(a => `<tr><td><b>${esc(a.nombre)}</b>${CENTROS.filter(c => esPorPersona(c.nombre)).length > 1 ? `<br><span class="pequeno">${esc(nombreCentro(a.centro))}</span>` : ''}</td><td class="n">${fmt(a.ndias)}</td><td class="n"><b>${fmt(a.u)}</b></td><td class="n">${fmt(a.disp)}</td><td class="n">${fmt(a.prod)}</td><td class="n" style="${col(a.ef)};font-weight:700">${pct(a.ef)}</td><td class="n">${a.uSin ? `<span class="malo">${fmt(a.uSin)}</span>` : ''}</td><td class="pequeno">${a.estilos.slice(0, 4).map(([e, n]) => `${esc(e)} (${fmt(n)})`).join(', ')}</td></tr>`).join('')
+    + `<tr><td><b>Total</b></td><td></td><td class="n"><b>${fmt(T.u)}</b></td><td class="n"><b>${fmt(T.disp)}</b></td><td class="n"><b>${fmt(T.prod)}</b></td><td class="n" style="${col(T.disp ? T.prod / T.disp : null)};font-weight:700">${pct(T.disp ? T.prod / T.disp : null)}</td><td class="n">${T.uSin ? fmt(T.uSin) : ''}</td><td></td></tr>`;
+  $('eppxls').onclick = () => {
+    const filas = EPP.map(a => ({ Persona: a.nombre, Centro: nombreCentro(a.centro), Dias: a.ndias, Unidades: a.u, 'Min disponibles': Math.round(a.disp), 'Min producidos': Math.round(a.prod), 'Eficiencia %': a.ef == null ? '' : Math.round(a.ef * 1000) / 10, 'Unidades sin SAM': a.uSin, Estilos: a.estilos.map(([e, n]) => `${e} (${n})`).join(', ') }));
+    const cols = Object.keys(filas[0] || {}), q = (v) => typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = '\ufeff' + cols.join(';') + '\n' + filas.map(f => cols.map(c => q(f[c])).join(';')).join('\n');
+    const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); el.download = `pulido_por_persona_${$('edesde').value || hoy()}_${$('ehasta').value || hoy()}.csv`; el.click();
+  };
+}
 async function registrosPorPersona(desde, hasta) {
   const cents = CENTROS.filter(c => esPorPersona(c.nombre)).map(c => c.nombre); if (!cents.length) return [];
   const [dias, uni, aus, cfg] = await Promise.all([
@@ -1316,7 +1336,7 @@ async function registrosPorPersona(desde, hasta) {
   const ids = [...new Set(uni.map(u => u.task_id))].filter(t => !PEDIDOS.some(p => p.task_id === t));
   if (ids.length) { const { data: px } = await sb.from('pedidos').select('task_id,w,estilo,cliente,cantidad,foto_path,categoria,categoria_padre,oc,fecha_entrega').in('task_id', ids); if (px) PEDIDOS.push(...px); }
   // Todas las personas activas del centro cuentan en los días en que se anotó algo en ese centro, menos las que no vinieron
-  const { data: persC } = await sb.from('personas').select('id,centro').in('centro', cents).eq('activo', true);
+  const { data: persC } = await sb.from('personas').select('id,centro,nombre').in('centro', cents).eq('activo', true); const porP = new Map();
   const diasAct = new Set([...uni.map(u => u.centro + '|' + u.fecha), ...dias.map(d => d.centro + '|' + d.fecha)]), lista = [];
   for (const k of diasAct) { const [c, f] = k.split('|'); for (const p of (persC || []).filter(x => x.centro === c)) { const d = dias.find(x => x.fecha === f && x.persona_id === p.id); lista.push(d || { centro: c, fecha: f, persona_id: p.id }); } }
   for (const d of lista) {
@@ -1341,9 +1361,15 @@ async function registrosPorPersona(desde, hasta) {
       r.unidades += x.n; r.minutos_disponibles += parte; r.minutos_trabajados = Math.max(r.minutos_trabajados, fin - ini); r.personasSet.add(d.persona_id);
       if (x.sam) r.minutos_producidos = (r.minutos_producidos || 0) + x.n * x.sam;
       grupos.set(k, r);
+      // lo mismo, sumado por persona (reporte de Pulido por persona, 30-dic)
+      if (!x.noap) { const kp = d.persona_id + '|' + c, a = porP.get(kp) || { persona_id: d.persona_id, centro: c, nombre: ((persC || []).find(y => y.id === d.persona_id) || {}).nombre || '', dias: new Set(), u: 0, prod: 0, disp: 0, uSin: 0, est: new Map() };
+        a.dias.add(f); a.disp += parte; a.u += x.n; if (x.sam) a.prod += x.n * x.sam; else if (!x.sinU) { a.uSin += x.n; }
+        if (x.n && x.pe.estilo) a.est.set(x.pe.estilo, (a.est.get(x.pe.estilo) || 0) + x.n); porP.set(kp, a); }
     }
   }
-  return [...grupos.values()].map(r => { const n = r.personasSet.size; delete r.personasSet; return { ...r, personas: n, personas_ef: r.minutos_trabajados > 0 ? r.minutos_disponibles / r.minutos_trabajados : n }; });
+  const out = [...grupos.values()].map(r => { const n = r.personasSet.size; delete r.personasSet; return { ...r, personas: n, personas_ef: r.minutos_trabajados > 0 ? r.minutos_disponibles / r.minutos_trabajados : n }; });
+  out.personas = [...porP.values()];
+  return out;
 }
 async function minutosSinW(regs) {
   const dias = new Map();
@@ -2724,6 +2750,7 @@ async function verReportes() {
     registrosVivos(desde, hasta).catch(() => [])
   ]);
   const porPers = await registrosPorPersona(desde, hasta).catch(() => []);
+  pintarPulidoPersonas((porPers.personas || []).filter(a => pasa(a.centro)));
   regs = [...regs, ...vivos, ...porPers].filter(r => pasa(r.centro));
   regs = [...regs, ...(await minutosSinW(regs).catch(() => []))]; ULTIMOS = regs;
   // Plan por días y plan por semana (guardado en el lunes). El semanal se reparte de lunes a viernes para la eficacia
