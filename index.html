@@ -1043,6 +1043,23 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
   </section>
 
   <!-- METAS -->
+  <section id="s-programa">
+    <div class="tarjeta">
+      <h2>Programación de módulos</h2>
+      <p class="pequeno">Propuesta automática: cada W pendiente de coser se asigna a un módulo y a unos días. Tiempo = unidades pendientes × SAM de confección; capacidad del módulo por día = personas × (jornada − almuerzo) × eficiencia. Orden: lo que ya está en un módulo, luego por fecha de entrega. Puedes cambiar el módulo o la prioridad de cualquier W y la propuesta se rehace.</p>
+      <div class="fila" style="align-items:flex-end;flex-wrap:wrap;gap:12px">
+        <div style="max-width:170px"><label title="Si el módulo ya tiene 3 días medidos, se usa su eficiencia real del último mes">Eficiencia para programar (%)</label><input id="pgef" type="number" min="20" max="120" value="70"></div>
+        <div style="max-width:190px"><label>Días entre corte y módulo</label><input id="pgholg" type="number" min="0" max="15" value="1"></div>
+        <div style="max-width:230px"><label>Días extra si pasa por serigrafía o bordado</label><input id="pgextra" type="number" min="0" max="20" value="2"></div>
+        <div style="max-width:150px"><label>Días a ver</label><input id="pgdias" type="number" min="5" max="40" value="15"></div>
+        <label style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><input type="checkbox" id="pgmat" checked> Incluir W con tela o corte pendiente</label>
+      </div>
+      <div id="pgkpis" class="kpis" style="margin-top:12px"></div>
+    </div>
+    <div class="tarjeta ancho"><h3 style="margin:0 0 6px">Carga por módulo y día</h3><p class="pequeno" style="margin:0 0 8px">Cada cuadro es una W en ese día con las unidades que alcanzaría a coser. Rojo: llega después de su fecha de entrega. Ámbar: SAM estimado. El porcentaje es lo ocupado del día.</p><div class="tabla" id="pggantt"></div></div>
+    <div class="tarjeta ancho"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Orden de producción</h3><input id="pgbus" placeholder="Buscar W, estilo, cliente o módulo" style="max-width:260px"></div><p class="pequeno" id="pgnota" style="margin:4px 0 8px"></p><div class="tabla"><table id="pgorden"></table></div></div>
+    <div class="tarjeta ancho"><h3 style="margin:0 0 6px">Para corte</h3><p class="pequeno" style="margin:0 0 8px">Fecha en que cada W tiene que estar cortada para que llegue a su módulo a tiempo: el día que empieza en el módulo, menos los días entre corte y módulo, menos los días extra si pasa por serigrafía o bordado.</p><div class="tabla"><table id="pgcorte"></table></div></div>
+  </section>
   <section id="s-metas">
     <div class="tarjeta">
       <h2>Metas</h2>
@@ -1629,6 +1646,7 @@ const PANTALLAS = {
   pedidos: { nombre: 'Pedidos', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'] },
   sam: { nombre: 'SAM', roles: ['admin', 'supervisor', 'ingeniero', 'operativo'] },
   metas: { nombre: 'Metas', roles: ['admin', 'supervisor'] },
+  programa: { nombre: 'Programación', roles: ['admin', 'supervisor', 'ingeniero', 'gerencia'] },
   cargar: { nombre: 'Cargar archivos', roles: ['admin', 'supervisor'] },
   // 30-dic, Planificación: en la medición solo cuenta lo registrado en el sistema; de Odoo solo se toman los centros (rutas)
   validar: { nombre: 'Validar Odoo', roles: [] },
@@ -1738,7 +1756,7 @@ const MENU = [
   ['mitrabajo'],
   ['Producción', ['tiempos', 'cerradas', 'ausentismo', 'personas', 'corte']],
   ['Ingeniería', ['sam', 'ingenieria', 'balanceo']],
-  ['Planificación', ['pedidos', 'maquila', 'fueraplan', 'metas', 'horario', 'centros', 'cargar', 'validar']],
+  ['Planificación', ['programa', 'pedidos', 'maquila', 'fueraplan', 'metas', 'horario', 'centros', 'cargar', 'validar']],
   ['Reportes', ['reportes', 'tv']],
   ['usuarios']
 ];
@@ -1777,7 +1795,7 @@ function ir(id) {
   document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('activo', b.dataset.p === id || (b.dataset.hijos || '').split(',').includes(id)));
   location.hash = id;
   if (id !== 'tv') pararTV();
-  ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[tab ? 'ingenieros' : id]();
+  ({ cerradas: verCerradas, tiempos: verTiempos, mitrabajo: verMiTrabajo, ingenieros: verIngenieros, registro: verRegistro, pedidos: verPedidos, sam: verSAM, metas: verMetas, programa: verPrograma, cargar: verCargas, validar: verValidar, centros: verCentros, ingenieria: verIngenieria, reportes: verReportes, tv: verTV, usuarios: verUsuarios })[tab ? 'ingenieros' : id]();
 }
 
 async function cargarBase() {
@@ -3117,6 +3135,115 @@ function pintarGraficos({ regs, plan, metas, cumpl, t, mot, orden, linea, planCo
 // ---------- Metas ----------
 const modulos = () => CENTROS.filter(c => c.es_modulo && c.activo !== false);
 const centrosMeta = () => CENTROS.filter(c => c.medir && c.activo !== false).sort((a, b) => ordenArea(areaDe(a.nombre)) - ordenArea(areaDe(b.nombre)) || (a.orden || 999) - (b.orden || 999));
+// ===== Programación de módulos (pedido de Planificación, 30-dic) =====
+const PG = { ajustes: [], sinTabla: false };
+function etapaProg(p) {
+  const e = String(p.etapa || '');
+  if (p.estado === 'done' || p.estado === 'cancel' || /factur|export|empaque|pulido|terminad|servicios|botones|plancha|maquila|cotiza/i.test(e)) return null;
+  if (/ensamble|confecci/i.test(e)) return 'cosiendo';
+  if (/serigraf|bordado|sublim|estampad/i.test(e)) return 'proceso';
+  if (/corte|insumos/i.test(e)) return 'corte';
+  if (/^\s*[0-3]/.test(e) || /tejedur|tintorer|macro|planifica|trazo|aeropuerto/i.test(e)) return 'material';
+  return null;
+}
+const ETAPA_TXT = { cosiendo: 'En confección', proceso: 'En serigrafía o bordado', corte: 'En corte', material: 'Tela o insumos pendientes' };
+async function verPrograma() {
+  const puede = ['admin', 'supervisor', 'ingeniero'].includes(ROL);
+  $('pgkpis').innerHTML = '<div class="kpi"><small>Calculando…</small></div>';
+  const h = hoy(), mods = CENTROS.filter(c => esModulo(c.nombre) && c.activo !== false).sort((a, b) => (a.orden || 0) - (b.orden || 0)).map(c => c.nombre);
+  const [rutas, regs, pers, vr, cfgR, aj] = await Promise.all([
+    traerTodo('rutas', 'task_id,centro,anulado'), traerTodo('registros', 'task_id,centro,unidades,termino,hora_fin', q => q.eq('anulado', false)),
+    traerTodo('personas', 'centro', q => q.eq('activo', true)), traerTodo('v_registros', '*', q => q.gte('fecha', sumarDias(h, -30)).lte('fecha', h)).catch(() => []),
+    sb.from('ing_config').select('clave,valor').then(x => x.data || [], () => []), sb.from('programa_ajustes').select('*').then(x => x, () => ({ error: true }))]);
+  if (typeof cargarJornada === 'function' && !HDIAS.length) await cargarJornada().catch(() => { });
+  PG.sinTabla = !!aj.error; PG.ajustes = aj.data || [];
+  const ALM = (() => { const f = cfgR.find(x => x.clave === 'almuerzo_minutos'); return f && Number(f.valor) > 0 ? Number(f.valor) : 30; })();
+  const efDef = Math.max(0.2, Number($('pgef').value || 70) / 100), holg = Math.max(0, +$('pgholg').value || 0), extra = Math.max(0, +$('pgextra').value || 0), verN = Math.min(40, Math.max(5, +$('pgdias').value || 15)), conMat = $('pgmat').checked;
+  const nPers = new Map(); for (const x of pers) nPers.set(x.centro, (nPers.get(x.centro) || 0) + 1);
+  // eficiencia real del módulo en el último mes, si tiene al menos 3 días medidos
+  const efMod = new Map(); for (const m of mods) { const rs = vr.filter(r => r.centro === m), dias = new Set(rs.map(r => r.fecha)).size, e = efSuma(rs).ef; efMod.set(m, dias >= 3 && e > 0.2 ? e : efDef); }
+  const rutaDe = new Map(); for (const r of rutas) { if (r.anulado) continue; if (!rutaDe.has(r.task_id)) rutaDe.set(r.task_id, new Set()); rutaDe.get(r.task_id).add(r.centro); }
+  const hecho = new Map(), corre = new Map(), termin = new Set();
+  for (const r of regs) { if (!esModulo(r.centro)) continue; hecho.set(r.task_id, (hecho.get(r.task_id) || 0) + (r.unidades || 0)); if (!r.hora_fin) corre.set(r.task_id, r.centro); if (r.termino) termin.add(r.task_id); }
+  // SAM estimado: promedio de la misma categoría, o de todo lo que tiene SAM
+  const samC = (p) => { const v = SAM[p.estilo + '|CONFECCION']; return v === 0 ? 0 : Number(v) > 0 ? Number(v) : null; };
+  const conS = PEDIDOS.filter(p => samC(p) > 0), prom = (l) => l.length ? l.reduce((t, p) => t + samC(p), 0) / l.length : 5;
+  const promCat = new Map(); for (const p of conS) { const k = p.categoria || ''; if (!promCat.has(k)) promCat.set(k, []); promCat.get(k).push(p); }
+  const ajDe = new Map(PG.ajustes.map(a => [a.task_id, a]));
+  const espera = [], lista = [];
+  for (const p of PEDIDOS) {
+    if (!abierto(p) || !p.task_id) continue; const ru = rutaDe.get(p.task_id); if (!ru || ![...ru].some(c => esModulo(c))) continue;
+    const cl = corre.has(p.task_id) ? 'cosiendo' : etapaProg(p); if (!cl || termin.has(p.task_id)) continue;
+    const pend = Math.max(0, (Number(p.cantidad) || 0) - (hecho.get(p.task_id) || 0)); if (!pend) continue;
+    let sam = samC(p), est = false; if (sam === 0) continue; if (sam == null) { sam = prom(promCat.get(p.categoria || '') || conS); est = true; }
+    const x = { p, cl, pend, sam, est, ru, aj: ajDe.get(p.task_id), corre: corre.get(p.task_id) || null, seg: [] };
+    if (cl === 'material' && !conMat) espera.push(x); else lista.push(x);
+  }
+  const rango = { cosiendo: 0, proceso: 1, corte: 1, material: 2 };
+  lista.sort((a, b) => (a.aj && a.aj.prioridad != null ? a.aj.prioridad : 1e6) - (b.aj && b.aj.prioridad != null ? b.aj.prioridad : 1e6) || !!b.corre - !!a.corre || rango[a.cl] - rango[b.cl]
+    || String(a.p.fecha_entrega || '9999').localeCompare(String(b.p.fecha_entrega || '9999')) || String(a.p.w).localeCompare(String(b.p.w), 'es', { numeric: true }));
+  // calendario de días hábiles y capacidad de cada módulo por día (minutos × eficiencia)
+  // Sábado, domingo y 1 de enero no se trabajan, salvo que Horario diga otra cosa para ese día
+  const libreProg = (m, f) => { const d = diaSemana(f), hd = HDIAS.find(x => x.fecha === f && (x.centro === m || !x.centro)) || HDIAS.find(x => !x.fecha && x.dia === d && (x.centro === m || !x.centro));
+    if (hd) return !!hd.libre; return d >= 6 || f.slice(5) === '01-01' || jornadaDe(m, f).libre; };
+  const dias = []; for (let i = 0; dias.length < 160 && i < 400; i++) { const f = sumarDias(h, i); if (!libreProg(mods[0] || 'MODULO 1', f)) dias.push(f); }
+  const capDe = (m, f) => { const j = jornadaDe(m, f); if (libreProg(m, f)) return 0; const ji = aMin(j.ini), jf = aMin(j.fin); let min = jf - ji - ALM; if (f === h) min = Math.max(0, jf - Math.max(ji, ahoraMin()) - (ahoraMin() < 13 * 60 ? ALM : 0)); return Math.max(0, min) * (nPers.get(m) || 0) * efMod.get(m); };
+  const usado = new Map(mods.map(m => [m, dias.map(() => 0)])), cap = new Map(mods.map(m => [m, dias.map(f => capDe(m, f))]));
+  const simula = (m, minutos, aplicar, x) => { const u = usado.get(m), c = cap.get(m); let rest = minutos, ini = null, fin = null;
+    for (let i = 0; i < dias.length && rest > 0.5; i++) { const libre = c[i] - u[i]; if (libre <= 0.5) continue; const t = Math.min(libre, rest); if (ini == null) ini = i; fin = i; rest -= t; if (aplicar) { u[i] += t; x.seg.push({ i, min: t, u: t / x.sam }); } }
+    return { ini, fin: rest > 0.5 ? null : fin }; };
+  for (const x of lista) {
+    const min = x.pend * x.sam; let m = (x.aj && x.aj.modulo && mods.includes(x.aj.modulo)) ? x.aj.modulo : x.corre;
+    if (!m) { let mejor = null; for (const k of mods) { if (!(nPers.get(k) > 0)) continue; const r = simula(k, min, false); const v = r.fin == null ? 1e9 : r.fin; if (!mejor || v < mejor.v) mejor = { k, v }; } m = mejor ? mejor.k : mods[0]; }
+    x.mod = m; x.auto = !(x.aj && x.aj.modulo) && !x.corre; const r = simula(m, min, true, x); x.ini = r.ini == null ? null : dias[r.ini]; x.fin = r.fin == null ? null : dias[r.fin]; x.horas = min / 60;
+    x.tarde = !!(x.p.fecha_entrega && (!x.fin || x.fin > x.p.fecha_entrega));
+    const iE = x.p.fecha_entrega ? dias.findIndex(f => f >= x.p.fecha_entrega) : -1; x.holgura = x.fin && iE >= 0 ? iE - dias.indexOf(x.fin) : null;
+    const proc = [...x.ru].some(c => /SERIGRAF|BORDADO|SUBLIM/i.test(c)) && x.cl !== 'proceso';
+    x.cortar = (x.cl === 'material' || x.cl === 'corte') && r.ini != null ? dias[Math.max(0, r.ini - holg - (proc ? extra : 0))] : null; x.cortarVencido = x.cortar && r.ini - holg - (proc ? extra : 0) < 0;
+  }
+  PG.lista = lista; PG.dias = dias; PG.mods = mods; PG.usado = usado; PG.cap = cap; PG.espera = espera; PG.efMod = efMod; PG.nPers = nPers; PG.puede = puede;
+  pintarPrograma(verN);
+}
+function pintarPrograma(verN) {
+  const { lista, dias, mods, usado, cap, espera, efMod, nPers, puede } = PG, fd = (f) => f ? Logica.nombrePeriodo(f, 'dia').replace(/\s+\d{4}$/, '') : '—';
+  const tarde = lista.filter(x => x.tarde), est = lista.filter(x => x.est), hasta = mods.map(m => { const u = usado.get(m); let k = -1; u.forEach((v, i) => { if (v > 0.5) k = i; }); return k; });
+  const finMax = Math.max(-1, ...hasta);
+  $('pgkpis').innerHTML = `<div class="kpi"><small>W programadas</small><b>${fmt(lista.length)}</b><small>${fmt(lista.reduce((t, x) => t + x.pend, 0))} u pendientes de coser</small></div>
+    <div class="kpi"><small>Horas de costura</small><b>${fmt(lista.reduce((t, x) => t + x.horas, 0))}</b><small>con el SAM de cada W</small></div>
+    <div class="kpi"><small>Módulos ocupados hasta</small><b>${finMax >= 0 ? esc(fd(dias[finMax])) : '—'}</b><small>${fmt(mods.filter(m => nPers.get(m) > 0).length)} módulos con personas</small></div>
+    <div class="kpi"><small>Llegan tarde</small><b style="color:${tarde.length ? '#B0301E' : '#2F7D1E'}">${fmt(tarde.length)}</b><small>terminan después de su entrega</small></div>
+    <div class="kpi"><small>SAM estimado</small><b style="color:${est.length ? '#A65A00' : ''}">${fmt(est.length)}</b><small>W sin SAM de confección</small></div>
+    ${espera.length ? `<div class="kpi"><small>Esperando tela</small><b>${fmt(espera.length)}</b><small>no se programan (casilla de arriba)</small></div>` : ''}`;
+  // carga por módulo y día
+  const N = Math.min(verN, dias.length), cols = dias.slice(0, N);
+  const chips = (m, i) => lista.filter(x => x.mod === m).flatMap(x => x.seg.filter(s => s.i === i).map(s => ({ x, s })));
+  $('pggantt').innerHTML = `<table class="pggrid"><tr><th>Módulo</th>${cols.map(f => `<th class="n" style="min-width:92px">${esc(fd(f))}</th>`).join('')}</tr>${mods.map(m => `<tr><td><b>${esc(nombreCentro(m))}</b><br><span class="pequeno">${fmt(nPers.get(m) || 0)} pers. · ${pct(efMod.get(m))}</span></td>${cols.map((f, i) => { const c = cap.get(m)[i], u = usado.get(m)[i], oc = c > 0 ? u / c : null;
+    return `<td style="vertical-align:top;background:${c <= 0 ? '#F3F3F3' : oc > 0.95 ? '#F1F6EE' : ''}">${c > 0 ? `<div class="pequeno" style="text-align:right">${pct(oc)}</div>` : ''}${chips(m, i).map(({ x, s }) => `<div title="${esc(`W ${x.p.w} · estilo ${x.p.estilo} · ${x.p.cliente || ''}\n${fmt(s.u)} u este día · entrega ${x.p.fecha_entrega || 'sin fecha'}${x.est ? '\nSAM estimado' : ''}`)}" style="font-size:11px;margin:2px 0;padding:2px 5px;border-radius:6px;background:${x.tarde ? '#FBE3E0' : x.est ? '#FDF0DC' : '#E8EEF8'};color:${x.tarde ? '#B0301E' : '#1B2A41'};white-space:nowrap">${esc(String(x.p.w).replace('WH/MO/', ''))} · ${fmt(s.u)}</div>`).join('')}</td>`; }).join('')}</tr>`).join('')}</table>`;
+  // orden
+  $('pgnota').innerHTML = PG.sinTabla ? '<span class="malo">Todavía no se pueden guardar los cambios de módulo o prioridad: falta crear la tabla en la base. La propuesta sí se calcula.</span>' : puede ? 'Cambia el módulo o el número de prioridad de una W y la propuesta se rehace. "Auto" deja que el sistema elija el módulo que la termina antes.' : '';
+  const opt = (x) => `<option value="">Auto${x.auto ? ' (' + esc(nombreCentro(x.mod)) + ')' : ''}</option>` + mods.map(m => `<option value="${esc(m)}" ${x.aj && x.aj.modulo === m ? 'selected' : ''}>${esc(nombreCentro(m))}</option>`).join('');
+  $('pgorden').innerHTML = `<tr><th class="n">Prioridad</th><th>W</th><th>Estilo · cliente</th><th>Etapa en Odoo</th><th class="n">Pendientes</th><th class="n">SAM</th><th class="n">Horas</th><th>Módulo</th><th>Inicio</th><th>Fin</th><th>Entrega</th><th class="n">Holgura</th></tr>`
+    + lista.map((x, k) => `<tr data-b="${esc([x.p.w, x.p.estilo, x.p.cliente, nombreCentro(x.mod)].join(' ').toLowerCase())}">
+      <td class="n">${puede && !PG.sinTabla ? `<input type="number" min="1" data-pgpri="${esc(x.p.task_id)}" value="${x.aj && x.aj.prioridad != null ? x.aj.prioridad : ''}" placeholder="${k + 1}" style="width:58px">` : k + 1}</td>
+      <td><b>${esc(String(x.p.w).replace('WH/MO/', ''))}</b>${x.corre ? '<br><span class="ch ok">corriendo</span>' : ''}</td><td>${esc(x.p.estilo || '')}<br><span class="pequeno">${esc(clienteCorto(x.p.cliente || ''))}</span></td>
+      <td class="pequeno">${esc(ETAPA_TXT[x.cl])}<br>${esc(x.p.etapa || '')}</td><td class="n">${fmt(x.pend)}</td><td class="n">${x.est ? `<span style="color:#A65A00" title="Sin SAM de confección: se usa el promedio de su categoría">~${fmt(x.sam, 2)}</span>` : fmt(x.sam, 2)}</td><td class="n">${fmt(x.horas, 1)}</td>
+      <td>${puede && !PG.sinTabla && !x.corre ? `<select data-pgmod="${esc(x.p.task_id)}">${opt(x)}</select>` : esc(nombreCentro(x.mod))}</td>
+      <td>${esc(fd(x.ini))}</td><td>${x.fin ? esc(fd(x.fin)) : '<span class="malo">no alcanza</span>'}</td><td>${x.p.fecha_entrega ? esc(fd(x.p.fecha_entrega)) : '<span class="pequeno">sin fecha</span>'}</td>
+      <td class="n" style="font-weight:700;color:${x.holgura == null ? '' : x.holgura < 0 || x.tarde ? '#B0301E' : x.holgura <= 2 ? '#9A6A00' : '#2F7D1E'}">${x.holgura == null ? '' : (x.holgura > 0 ? '+' : '') + fmt(x.holgura) + ' d'}</td></tr>`).join('')
+    + (espera.length ? `<tr><td colspan="12" class="pequeno"><b>Esperando tela o insumos (${fmt(espera.length)}):</b> ${espera.map(x => esc(String(x.p.w).replace('WH/MO/', ''))).join(', ')}</td></tr>` : '');
+  const guardar = async (task, cambio) => { const a = PG.ajustes.find(y => y.task_id === task) || { task_id: task, modulo: null, prioridad: null, fijo: false };
+    const fila = { ...a, ...cambio, actualizado: new Date().toISOString() }; delete fila.por;
+    const { error } = (fila.modulo == null && fila.prioridad == null) ? await sb.from('programa_ajustes').delete().eq('task_id', task) : await sb.from('programa_ajustes').upsert(fila);
+    if (error) return aviso('No se guardó: ' + esc(error.message), true); verPrograma(); };
+  $('pgorden').querySelectorAll('[data-pgmod]').forEach(sl => sl.onchange = () => guardar(sl.dataset.pgmod, { modulo: sl.value || null }));
+  $('pgorden').querySelectorAll('[data-pgpri]').forEach(inp => inp.onchange = () => guardar(inp.dataset.pgpri, { prioridad: inp.value === '' ? null : Math.max(1, +inp.value) }));
+  const bus = $('pgbus'); bus.oninput = () => { const t = bus.value.trim().toLowerCase(); $('pgorden').querySelectorAll('[data-b]').forEach(tr => tr.style.display = !t || tr.dataset.b.includes(t) ? '' : 'none'); }; if (bus.value) bus.oninput();
+  // corte
+  const cl = lista.filter(x => x.cortar).sort((a, b) => a.cortar.localeCompare(b.cortar));
+  $('pgcorte').innerHTML = cl.length ? `<tr><th>Cortar antes de</th><th>W</th><th>Estilo · cliente</th><th class="n">Unidades</th><th>Etapa en Odoo</th><th>Pasa por</th><th>Entra al módulo</th><th>Módulo</th></tr>` + cl.map(x => `<tr><td style="font-weight:700;color:${x.cortarVencido ? '#B0301E' : ''}">${esc(fd(x.cortar))}${x.cortarVencido ? '<br><span class="pequeno">ya debería estar cortada</span>' : ''}</td><td><b>${esc(String(x.p.w).replace('WH/MO/', ''))}</b></td><td>${esc(x.p.estilo || '')}<br><span class="pequeno">${esc(clienteCorto(x.p.cliente || ''))}</span></td><td class="n">${fmt(x.pend)}</td><td class="pequeno">${esc(x.p.etapa || '')}</td><td class="pequeno">${esc([...x.ru].filter(c => /SERIGRAF|BORDADO|SUBLIM/i.test(c)).map(nombreCentro).join(', '))}</td><td>${esc(fd(x.ini))}</td><td>${esc(nombreCentro(x.mod))}</td></tr>`).join('') : '<tr><td class="pequeno">No hay W pendientes de cortar en la propuesta.</td></tr>';
+}
+['pgef', 'pgholg', 'pgextra', 'pgmat'].forEach(id => { const e = document.getElementById(id); if (e) e.onchange = () => verPrograma(); });
+{ const e = document.getElementById('pgdias'); if (e) e.onchange = () => PG.lista ? pintarPrograma(Math.min(40, Math.max(5, +e.value || 15))) : verPrograma(); }
 async function verMetas() {
   if (!$('mfecha').value) $('mfecha').value = hoy();
   const per = $('mperiodo').value; const f = Logica.inicioPeriodo($('mfecha').value, per); $('mfecha').value = f;
