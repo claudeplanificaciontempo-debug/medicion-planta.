@@ -286,7 +286,7 @@ tr.grupo:hover td{background:#E7ECF3!important}
 .ppfila input[data-c="nombre"]{height:32px;min-height:0;padding:4px 8px;font-weight:700;border-color:transparent;background:transparent}.ppfila input[data-c="nombre"]:focus,.ppfila input[data-c="nombre"]:hover{border-color:#C9D3E3;background:#fff}
 .ppfila select{height:32px;min-height:0;padding:2px 6px;font-size:13px}.pptog{display:flex;align-items:center;gap:4px;font-size:12px;color:#5C6B80;white-space:nowrap}.pptog input{width:16px;height:16px;min-height:0}
 .dresumen{background:#F6F8FB;border:1px solid #E3E7ED;border-radius:10px;padding:10px 12px;font-size:13.5px;max-height:50vh;overflow:auto}.dresumen ul{margin:4px 0 0;padding-left:18px}.dresumen .mas{color:#3B6D11}.dresumen .menos{color:#A32D2D}
-body.sololee #iarmar .iadd,body.sololee #iaMsg,body.sololee #ipegdet,body.sololee #iguardar,body.sololee #ipasar,body.sololee #icopiar,body.sololee #inueva,body.sololee #inuevabox,body.sololee #ippmbox,body.sololee #ibase .oed,body.sololee #ifotoin{display:none!important}
+body.sololee #iarmar .iadd,body.sololee #iaMsg,body.sololee #ipegdet,body.sololee #iguardar,body.sololee #ipasar,body.sololee #icopiar,body.sololee #inueva,body.sololee #inuevabox,body.sololee #ippmbox,body.sololee #ibase .oed,body.sololee #ifotoin,body.sololee .idel,body.sololee .ianueva,body.sololee .iref.nueva,body.sololee #ipegcargar,body.sololee #ipegcancel,body.sololee [data-a="guardar"],body.sololee [data-a="unir"],body.sololee [data-a="borrar"],body.sololee #ibalsinmov,body.sololee .samops{display:none!important}
 .rvsol{display:flex;gap:10px;align-items:flex-start;border:1px solid #E3E7ED;border-left:6px solid #C46A63;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}.rvsol>div{flex:1}.rvsol.hecha{border-left-color:#B8C2D0;opacity:.75}
 .rvcam{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;padding:7px 4px;border-bottom:1px solid #EEF1F5;font-size:13px}.rvcam.nuevo{background:#FFFBF0}.rvcam .q{color:#5C6B80;font-size:12px}
 .samcli{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
@@ -3795,6 +3795,7 @@ function formOpIng(o) {
       ${otras.length ? `<span class="der"><span class="pequeno">¿Está repetida?</span><select data-a="unircon"><option value="">Unir con…</option>${otras.map(x => `<option value="${x.id}">${esc(x.nombre)}${x.minutos != null ? ' · ' + fmt(x.minutos, 3) + ' min' : ''}</option>`).join('')}</select><button class="btn claro" data-a="unir">${ROL === 'admin' ? 'Unir' : 'Pedir unir'}</button></span>` : ''}</div></div>`;
 }
 async function guardarOpIng(id) {
+  if (SOLO_LEE_ING()) return aviso('Tu usuario solo puede ver Ingeniería.', true);
   const box = $('ibase').querySelector(`[data-ed="${id}"]`), o = ING.ops.find(x => x.id === id); if (!box || !o) return;
   const v = (f) => box.querySelector(`[data-f="${f}"]`);
   const cambio = { nombre: v('nombre').value.trim(), subproceso: v('subproceso').value.trim() || null, maquina: v('maquina').value.trim() || null, grupo: v('grupo').value, activo: v('activo').checked };
@@ -3819,6 +3820,7 @@ async function guardarOpIng(id) {
 }
 $('ibase').onclick = async (e) => {
   const a = e.target.closest('[data-a]');
+  if (a && SOLO_LEE_ING()) return; // Gerencia solo mira (pedido de Planificación, 30-dic)
   if (a) {
     const id = Number(a.closest('[data-ed]').dataset.ed);
     if (a.dataset.a === 'guardar') return guardarOpIng(id);
@@ -3935,6 +3937,7 @@ $('ipegarbtn').onclick = () => {
   pintarPegado();
 };
 async function cargarPegado() {
+  if (SOLO_LEE_ING()) return aviso('Tu usuario solo puede ver Ingeniería.', true);
   const b = $('ipegcargar'); b.disabled = true;
   const alRef = !!ING.sel, ahora = new Date().toISOString();
   const unico = new Map();
@@ -4049,7 +4052,7 @@ function pintarRef() {
   const subFuera = filas.filter(f => f.o.grupo === 'CONFECCION' && !subEns(f.o)).reduce((a2, f) => { const m = minLinea(f.o, f.l); return m == null ? a2 : a2 + m; }, 0);
   $('itotales').innerHTML = `<div class="itsum"><small>SAM total de la prenda</small><b>${fmt(total, 3)}</b><small>min${nf ? ` · <span class="ifalta">${nf} sin tiempo</span>` : ''}</small></div>` +
     Object.entries(t).sort((a, b) => ordGrupoIng(a[0]) - ordGrupoIng(b[0])).map(([g, m]) => { const sm = SAM[ING.sel + '|' + g]; return `<div class="itc" title="${sm != null ? 'En SAM hoy: ' + fmt(sm, 3) : 'Todavía no está en SAM'}"><small>${esc(nombreGrupo(g))}${g === 'CONFECCION' && soloEns ? ' (ensamble)' : ''}</small><b>${fmt(m, 3)}</b>${g === 'CONFECCION' && soloEns && subFuera > 0 ? `<small class="pequeno">aparte: subensamble y otros ${fmt(subFuera, 3)}</small>` : ''}${sm != null ? `<i class="${Math.abs(sm - m) < 0.0005 ? 'ok' : 'dif'}">en SAM ${fmt(sm, 3)}</i>` : '<i>no está en SAM</i>'}</div>`; }).join('');
-  $('ihoja').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { ING.lin.delete(Number(b.dataset.del)); pintarRef(); });
+  $('ihoja').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (SOLO_LEE_ING()) return; ING.lin.delete(Number(b.dataset.del)); pintarRef(); });
   $('ihoja').querySelectorAll('[data-l]').forEach(el => el.onchange = () => {
     const l = ING.lin.get(Number(el.dataset.l)); if (!l) return; const v = num(el.value), c = el.dataset.c;
     if (c === 'veces') l.veces = v && v > 0 ? v : 1;
@@ -4451,6 +4454,7 @@ $('icopiar').onclick = async () => {
 };
 $('icopbus').oninput = pintarCopiar;
 async function guardarRef(op = {}) {
+  if (SOLO_LEE_ING()) return aviso('Tu usuario solo puede ver Ingeniería.', true);
   const ref = ING.sel; if (!ref) return false;
   if (!$('inombre').value.trim()) { msg('imsg', 'error', 'Pon el nombre de la referencia antes de guardar.'); $('inombre').focus(); return false; }
   if (!ING.fotoNueva && !fotoEst(ref)) { msg('imsg', 'error', 'Falta la foto de la prenda: súbela arriba, junto al nombre.'); return false; }
