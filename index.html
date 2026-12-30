@@ -1306,7 +1306,9 @@ tr.cdgrp td{background:var(--saldo)!important;cursor:pointer}tr.cdgrp:hover td{b
 <script>
 const URL_SB = 'https://xetdvabosuvehertywgo.supabase.co';
 const CLAVE_SB = 'sb_publishable_kVOYZvQfSVT5viTFFz0btA_si1iN4Za';
-const sb = supabase.createClient(URL_SB, CLAVE_SB);
+// Sin el candado del navegador entre pestañas (30-dic): con varias pestañas abiertas (TV, Mi trabajo, Reportes) cada pedido
+// esperaba a que otra pestaña soltara la sesión y la página podía quedarse cargando varios minutos.
+const sb = supabase.createClient(URL_SB, CLAVE_SB, { auth: { lock: async (_nombre, _espera, fn) => await fn() } });
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Minutos de las personas del módulo en que no estaban en ninguna W (pedido de Planificación, 29-dic):
