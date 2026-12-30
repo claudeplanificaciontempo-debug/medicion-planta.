@@ -1355,7 +1355,7 @@ async function resumenPersonas(desde, hasta, regsMod, ppPers) {
     const minPR = new Map(), tot = new Map();
     for (const pid of pids) { const c = cnt.get(pid); for (const r of rD) if (quien.get(r.id).includes(pid)) { const a = act.get(r.id); let t = 0; for (let m = 0; m < 1440; m++) if (a[m] && c[m] && !fuera(pid, m)) t += 1 / c[m]; minPR.set(pid + '|' + r.id, t); tot.set(r.id, (tot.get(r.id) || 0) + t); } }
     for (const pid of pids) {
-      const x = nueva(pid), pp = nom.get(pid) || {}; x.nombre = pp.nombre || x.nombre; x.centro = pp.centro || x.centro; x.dias.add(f);
+      const x = nueva(pid), pp = nom.get(pid) || {}; x.nombre = pp.nombre || x.nombre; x.centro = pp.centro || x.centro;
       const casa = esModulo(x.centro) ? x.centro : (rD.find(r => quien.get(r.id).includes(pid)) || {}).centro, j = jornadaDe(casa, f);
       const ji = aMin(j.ini), jf = f === h ? Math.min(aMin(j.fin), ahoraMin()) : aMin(j.fin), c = cnt.get(pid);
       const alm = new Uint8Array(1440); for (const r of rD) if (r.centro === casa || quien.get(r.id).includes(pid)) { const al = almC.get(r.centro); if (al) for (let m = 0; m < 1440; m++) if (al[m]) alm[m] = 1; }
@@ -1365,6 +1365,7 @@ async function resumenPersonas(desde, hasta, regsMod, ppPers) {
       { const fa = faltaAlmuerzo(f, ji, jf, m => alm[m] && !fuera(pid, m), m => !fuera(pid, m), ALMMIN); disp -= fa; enW = Math.max(0, enW - fa); }
       // tiempo en W de «No aplica» no cuenta en nada
       for (const r of rD) if (r.no_aplica && quien.get(r.id).includes(pid)) { const t = minPR.get(pid + '|' + r.id) || 0; disp -= t; enW -= t; }
+      if (disp > 0) x.dias.add(f); // un día en que no vino no cuenta como día trabajado
       x.disp += disp; x.minW += enW;
       for (const r of rD) { if (!quien.get(r.id).includes(pid) || r.no_aplica) continue; const t = minPR.get(pid + '|' + r.id) || 0, T = tot.get(r.id) || 0, u = T > 0 ? (r.unidades || 0) * t / T : 0, sam = r.sam != null ? Number(r.sam) : null;
         x.u += u; if (sam != null) x.prod += u * sam; else x.uSin += u; x.donde.set(r.centro, (x.donde.get(r.centro) || 0) + t);
