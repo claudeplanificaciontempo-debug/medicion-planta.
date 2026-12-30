@@ -6173,11 +6173,34 @@ async function seguirHoy(a) {
     <h4 style="margin:12px 0 4px">¿Quiénes siguen hoy en esta W?</h4>
     <p class="pequeno" style="margin:0 0 6px">Salen marcadas las de ayer. Quite a quien no vino y marque a quien sí está hoy.</p>
     <div class="asis">${lista.map(x => `<label class="${antes.has(x.id) ? 'si' : ''}"><input type="checkbox" data-sp="${x.id}" ${antes.has(x.id) ? 'checked' : ''}>${esc(x.nombre)}${x.centro !== a.centro ? ' <small>· de ' + esc(nombreCentro(x.centro)) + '</small>' : ''}</label>`).join('')}</div>
+    <div style="margin-top:8px"><select id="sgOtro" style="max-width:420px"><option value="">+ Agregar una persona de otro módulo…</option></select></div>
     <div class="botonera"><button class="btn verde grande" id="sgok">▶ Seguir hoy</button><button class="btn claro" id="sgno">Cancelar</button></div><div id="sgmsg"></div>`;
   abrirVentana(v, () => { v.style.display = 'none'; v.innerHTML = ''; }, '640px');
   const ins = () => [...v.querySelectorAll('input[data-sp]')];
   const cuenta = () => { const n = ins().filter(i => i.checked).length; $('sgok').textContent = `▶ Seguir hoy con ${n} ${n === 1 ? 'persona' : 'personas'}`; };
   ins().forEach(i => i.onchange = () => { i.parentElement.classList.toggle('si', i.checked); cuenta(); }); cuenta();
+  // personas de otros módulos que vienen a ayudar hoy (pedido de Planificación, 30-dic), igual que al iniciar una W
+  (async () => {
+    const [{ data: otras }, { data: ocu }] = await Promise.all([
+      sb.from('personas').select('id,nombre,centro').eq('activo', true).neq('centro', a.centro).order('centro').order('nombre'),
+      sb.rpc('personas_ocupadas')]);
+    const sel = $('sgOtro'); if (!sel) return;
+    const ocupada = new Map((ocu || []).map(x => [x.persona_id, x])), grupos = {};
+    (otras || []).filter(x => !lista.some(y => y.id === x.id)).forEach(x => (grupos[x.centro] = grupos[x.centro] || []).push(x));
+    sel.innerHTML += Object.keys(grupos).map(c => `<optgroup label="${esc(nombreCentro(c))}">${grupos[c].map(x => { const o = ocupada.get(x.id); return `<option value="${x.id}" ${o ? 'disabled' : ''}>${esc(x.nombre)}${o ? ' (trabajando en ' + esc(nombreCentro(o.centro)) + ')' : ''}</option>`; }).join('')}</optgroup>`).join('');
+    if (!Object.keys(grupos).length) sel.style.display = 'none';
+    sel.onchange = () => {
+      const id = +sel.value; if (!id) return; sel.value = '';
+      if (v.querySelector(`input[data-sp="${id}"]`)) return;
+      const x = (otras || []).find(y => y.id === id); if (!x) return;
+      const l = document.createElement('label'); l.className = 'si';
+      l.innerHTML = `<input type="checkbox" data-sp="${x.id}" checked>${esc(x.nombre)} <small>· de ${esc(nombreCentro(x.centro))}</small>`;
+      v.querySelector('.asis').appendChild(l);
+      const i = l.querySelector('input'); i.onchange = () => { l.classList.toggle('si', i.checked); cuenta(); };
+      const op = sel.querySelector(`option[value="${id}"]`); if (op) op.disabled = true;
+      cuenta();
+    };
+  })().catch(() => { const s2 = $('sgOtro'); if (s2) s2.style.display = 'none'; });
   $('sgno').onclick = () => cerrarVentana(v);
   $('sgok').onclick = async () => {
     const fin = $('sgfin').value, ini = jefa ? horaCorta() : $('sgini').value;
