@@ -1646,7 +1646,7 @@ let ELEGIDO = null;
 
 const PANTALLAS = {
   tiempos: { nombre: 'Registrar', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
-  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa'] },
+  mitrabajo: { nombre: 'Mi trabajo', roles: ['admin', 'supervisor', 'ingeniero', 'operativo', 'jefa', 'gerencia'] }, // gerencia solo mira (30-dic)
   ingenieros: { nombre: 'Control de planta', roles: [] }, // sus pestañas pasaron a ser opciones de cada menú (pedido de Planificación, 29-dic)
   ausentismo: { nombre: 'Ausentismo', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'aus', d: 'Quién faltó o salió antes en cada módulo, y a qué hora.' },
   personas: { nombre: 'Personas por módulo', roles: ['admin', 'supervisor', 'ingeniero'], tab: 'pers', d: 'Las personas de cada módulo y centro.' },
@@ -6002,7 +6002,7 @@ async function resolverSolicitud(id, aprobar) {
 }
 // ---------- Mi trabajo: lo que está en proceso ----------
 const DUPLICADO = (e) => e && (e.code === '23505' || /duplicate key|unique/i.test(e.message || ''));
-const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero', 'operativo'].includes(ROL);
+const PUEDE_PROC = () => ['jefa', 'admin', 'supervisor', 'ingeniero', 'operativo', 'gerencia'].includes(ROL);
 let MTPLEG; try { MTPLEG = new Set(JSON.parse(localStorage.getItem('mtpleg') || '[]')); } catch (e) { MTPLEG = new Set(); }
 const guardarPleg = () => { try { localStorage.setItem('mtpleg', JSON.stringify([...MTPLEG])); } catch (e) { } };
 // Eficiencia de los módulos en Mi trabajo (pedido de Planificación, 29-dic): la jefa ve su módulo; los demás, los módulos que trabajan hoy.
@@ -6107,7 +6107,7 @@ async function pintarEnProceso() {
   };
   const totalW = (a) => regsDe(a).reduce((s2, x) => s2 + (Number(x.unidades) || 0), 0);
   const chipW = (a) => { const c = chipsPrep(a.task_id, prW, true); return c ? `<div class="wprep">${c}</div>` : ''; };
-  const botonesDe = (a, pa, viejo) => `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button><button class="btn claro" data-bal title="Ver cómo repartir las operaciones entre las personas del módulo">Balanceo</button>'}${viejo ? '<button class="btn azul" data-seguir title="Cierra ese día a la hora de salida y la misma W sigue hoy">▶ Seguir hoy</button>' : ''}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
+  const botonesDe = (a, pa, viejo) => ROL === 'gerencia' ? '' : `<div class="botonera">${viejo ? '' : pa ? `<button class="btn azul" data-reanudar="${pa.id}">▶ Reanudar</button>` : `<select data-motivo style="max-width:220px"><option value="">Motivo de la pausa…</option>${opcionesMotivo(true)}</select><button class="btn naranja" data-pausar>❚❚ Pausar</button>`}${viejo ? '' : '<button class="btn pastel" data-unid>Registrar unidades</button><button class="btn claro" data-bal title="Ver cómo repartir las operaciones entre las personas del módulo">Balanceo</button>'}${viejo ? '<button class="btn azul" data-seguir title="Cierra ese día a la hora de salida y la misma W sigue hoy">▶ Seguir hoy</button>' : ''}${viejo && ROL === 'jefa' ? '' : `<button class="btn verde" data-hecho>${viejo ? '✓ Marcar como hecho (de ese día)' : '✓ Marcar como hecho'}</button>`}</div>`;
   const estadoDe = (a, pa, viejo) => viejo ? `<span class="estado-corre viejo">Quedó sin cerrar el ${esc(Logica.nombrePeriodo(a.fecha, 'dia'))}</span>` : `<span class="estado-corre ${pa ? 'pausa' : 'corre'}">${pa ? 'En pausa: ' + esc(pa.motivo) + ' desde las ' + horaDe(pa.inicio) : 'Trabajando'}</span>`;
   const gruposMT = [...new Set(lista.map(a => a.centro))].sort((x, y) => ordenCentro(x) - ordenCentro(y)).map(c => [c, lista.filter(a => a.centro === c)]);
   const cabMod = (c, ls) => { const pz2 = ls.map(a => pausasDe(a).find(x => !x.fin)), vi = ls.filter(a => a.fecha < hoy()).length, pa = ls.filter((a, i) => pz2[i] && a.fecha >= hoy()).length, tr = ls.length - vi - pa, u = ls.filter(a => a.fecha >= hoy()).reduce((t, a) => t + (Number(a.unidades) || 0), 0);
